@@ -11,7 +11,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rv_user}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rv_user} -d ${POSTGRES_DB:-recordatorio_vital}"]
       interval: 5s
       timeout: 5s
       retries: 5
