@@ -1,0 +1,25 @@
+# Node
+node_modules/
+npm-debug.log*
+dist/
+build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Entorno
+.env
+*.env
+!*.env.example
+
+# Sistema / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Datos y modelos
+*.sqlite
+models/*.pkl

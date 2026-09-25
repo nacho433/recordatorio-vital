@@ -1,0 +1,15 @@
+{
+  "name": "recordatorio-vital",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Recordatorio Vital: app de asistencia diaria para adultos mayores",
+  "license": "MIT",
+  "workspaces": [
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "up": "docker-compose up --build",
+    "down": "docker-compose down"
+  }
+}

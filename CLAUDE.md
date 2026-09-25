@@ -1,0 +1,144 @@
+# CLAUDE.md — Contexto del proyecto Recordatorio Vital
+
+Este archivo es la carta de proyecto para que Claude colabore en el desarrollo. Claude Code lo lee automáticamente. Contiene todo lo necesario para trabajar de forma coherente con el anteproyecto de tesina que da origen a este sistema.
+
+---
+
+## 1. Visión general
+
+"Recordatorio Vital" es una aplicación de asistencia diaria para adultos mayores. Su propósito es mejorar la adherencia terapéutica y la seguridad en el hogar, preservando la autonomía de la persona y dando tranquilidad al cuidador mediante información objetiva.
+
+El sistema:
+
+1. Recuerda la toma de medicamentos y las citas médicas y estudios.
+2. Permite confirmar por voz o con un toque.
+3. Aprende patrones de comportamiento para anticipar olvidos y alertar de forma proactiva.
+4. Monitorea presión arterial y detecta caídas con un wearable.
+5. Mantiene informado al cuidador con un panel web en tiempo real.
+6. Adapta la interfaz a las capacidades de cada persona y ofrece un asistente conversacional que la guía.
+
+Es una tesina desarrollada por una sola persona, por lo que las decisiones deben equilibrar ambición técnica con viabilidad real.
+
+## 2. Glosario del dominio
+
+- **Adulto mayor:** usuario principal, quien toma la medicación y usa el wearable.
+- **Cuidador:** familiar o persona cercana que acompaña; usa el panel web.
+- **Adherencia:** grado en que la persona sigue correctamente su régimen de medicación.
+- **Recordatorio (reminder_instance):** ocurrencia concreta que debe notificarse (una toma o un evento de salud).
+- **Evento de salud agendado:** cita médica, estudio o análisis (evento único con fecha).
+- **Alerta proactiva:** aviso anticipado (30-90 min) generado por el modelo de adherencia.
+- **Alerta de tendencia:** aviso preventivo generado por el análisis de presión arterial.
+
+## 3. Arquitectura
+
+Microservicios sobre una única instancia de PostgreSQL con un esquema por servicio. Los clientes (app móvil y panel web) acceden por un **API Gateway** que centraliza autenticación y ruteo.
+
+Mecanismos de comunicación:
+
+- **Sincrónico (REST vía gateway):** cuando el cliente necesita respuesta inmediata.
+- **Asincrónico (bus de eventos):** para desacoplar y aislar fallos (ver catálogo de eventos).
+- **Tiempo real (WebSockets/Socket.IO):** para actualizar el panel del cuidador al instante.
+
+El motor de accesibilidad corre en el cliente. El asistente conversacional llama a la API de Claude a través de un proxy en el backend, de modo que la credencial nunca esté en el dispositivo.
+
+## 4. Inventario de servicios
+
+| Servicio | Tecnología | Puerto | Responsabilidad |
+|---|---|---|---|
+| gateway | Node/Express | 3000 | Entrada única, verificación de JWT, ruteo, control de acceso |
+| auth | Node/Express | 3001 | Usuarios, roles, relaciones cuidador–adulto mayor, sesiones, perfiles de accesibilidad |
+| reminders | Node/Express | 3002 | Medicamentos, horarios, citas y estudios; generación de recordatorios; confirmaciones |
+| notifications | Node/Express | 3003 | Push/SMS/voz, log de envíos, escalamiento de alertas |
+| voice | Node/Express | 3004 | Integración Speech-to-Text / Text-to-Speech |
+| reports | Node/Express | 3005 | Agregación de métricas para el panel (sin tablas propias) |
+| prediction | Python/FastAPI | 8001 | IA de adherencia: entrenamiento, inferencia, alertas proactivas |
+| health | Python/FastAPI | 8002 | Ingesta de presión y caídas; IA de tendencia de presión; esquema aislado |
+
+## 5. Modelo de datos (referencia)
+
+Convenciones: claves primarias UUID; claves foráneas reales **solo dentro de un mismo esquema**; entre servicios se referencia por `user_id` sin cruzar la frontera. Las tablas de serie temporal se particionan por fecha y se indexan por usuario y marca temporal.
+
+- **auth:** `users`, `caregiver_relationships`, `accessibility_profiles`, `auth_sessions`.
+- **reminders:** `medications`, `medication_schedules`, `appointments`, `reminder_instances` (serie temporal; feed unificado y base de adherencia).
+- **notifications:** `device_tokens`, `notification_log` (serie temporal), `escalation_rules`.
+- **prediction:** `adherence_features`, `risk_predictions` (serie temporal), `model_registry`.
+- **health (aislado y cifrado):** `vital_readings` (serie temporal), `fall_events`, `health_alerts`.
+- **voice:** `voice_interactions` (opcional). Las confirmaciones por voz se reflejan en `reminder_instances.canal_confirmacion`.
+
+El detalle de columnas está en el documento de modelo de datos del proyecto. Al crear migraciones, respetá esos nombres y tipos.
+
+## 6. Catálogo de eventos del bus
+
+Definidos en `packages/shared/src/events.js`:
+
+- `reminders.toma_confirmada`, `reminders.toma_omitida`, `reminders.cita_proxima`
+- `prediction.riesgo_adherencia`
+- `health.tendencia_pa_riesgo`, `health.caida_detectada`
+- `notifications.enviada`
+
+Ejemplos de flujo: al confirmarse una toma, `reminders` publica `toma_confirmada` y `prediction` la consume para actualizar su análisis; cuando `health` detecta una caída, publica `caida_detectada` y `notifications` reacciona con máxima prioridad.
+
+## 7. Reglas y restricciones que no se negocian
+
+Estas reglas provienen del anteproyecto y de su defensa. Si alguna tarea las contradice, avisá antes de implementar.
+
+1. **El sistema nunca diagnostica.** No sugiere dosis, no interpreta clínicamente, no decide cuándo ver al médico. La IA de presión solo detecta tendencias y sugiere consultar a un profesional. El asistente redirige cualquier consulta médica al médico o al cuidador.
+2. **Los recordatorios funcionan offline.** Se programan como notificaciones locales en el dispositivo; nunca dependen de la conexión. Solo las funciones colaborativas y de análisis requieren internet.
+3. **Referencias entre servicios por ID, no por clave foránea que cruce esquemas.** La consistencia se resuelve por el bus de eventos.
+4. **Los datos de salud están aislados y cifrados** en su propio esquema, con acceso restringido y superficie mínima.
+5. **La presión del wearable no es de grado médico:** es una estimación por tendencias (Samsung Galaxy Watch vía Health Connect, solo Android). No leer presión por BLE directo.
+6. **El motor de accesibilidad es por reglas explícitas, no un modelo opaco,** con tres niveles discretos (estandar, asistido, maximo), y nunca reubica elementos ni altera la estructura de la interfaz.
+7. **La app base es multiplataforma (iOS/Android), pero las funciones de salud del wearable son solo Android/Samsung** en esta fase.
+8. **Datos sintéticos para entrenar:** el modelo de adherencia se entrena con escenarios sintéticos (prueba de concepto), no con datos reales, dado el tamaño de muestra.
+
+## 8. Convenciones de código
+
+- **Estructura por servicio Node:** `src/index.js` (bootstrap), `src/routes/`, `src/controllers/`, `src/services/` (lógica), `src/data/` (acceso a datos y migraciones), `src/events/` (publicación/suscripción).
+- **Servicios Python:** `app/main.py` (FastAPI), `app/routers/`, `app/models/`, `app/ml/` (entrenamiento e inferencia).
+- **Validación:** validar la entrada en cada endpoint. **Autenticación:** JWT verificada en el gateway y reverificada por servicio.
+- **Errores:** respuestas de error consistentes (código, mensaje); nunca exponer detalles internos ni datos sensibles.
+- **Tests:** cada servicio con sus pruebas; una funcionalidad no está terminada sin tests.
+- **Nombres:** tablas y columnas en español según el modelo de datos; código y variables en inglés o español, pero consistente por servicio.
+- **Commits:** mensajes claros que referencien la fase o funcionalidad.
+- **Secretos:** siempre en variables de entorno, nunca en el repositorio. La clave de la API de Claude vive solo en el backend.
+
+## 9. Seguridad y privacidad
+
+- Cifrado de datos sensibles, con tratamiento reforzado del esquema `health`.
+- Control de acceso por rol (adulto_mayor, cuidador, admin) y permisos diferenciados en las relaciones de cuidado.
+- Minimizar la retención de datos del asistente conversacional; si se registran conversaciones, tratarlas como datos sensibles.
+- Consentimiento informado y anonimización según las consideraciones éticas de la tesina.
+
+## 10. Plan de fases
+
+0. **Entorno y fundaciones** (actual): monorepo, docker-compose, convenciones.
+1. **Base de datos:** esquemas y migraciones; primero auth y reminders.
+2. **Núcleo backend:** gateway, auth, reminders, notifications, bus de eventos.
+3. **App móvil base:** auth, lista y confirmación, notificaciones offline, sync.
+4. **Panel web:** dashboard, gestión remota, tiempo real, reportes.
+5. **Voz:** STT/TTS, confirmación por voz.
+6. **Módulo de salud:** Health Connect, ingesta de presión y caídas.
+7. **IA:** datos sintéticos, modelo de adherencia, modelo de presión, asistente conversacional.
+8. **Motor de accesibilidad:** telemetría, tres niveles, persistencia.
+9. **Integración, pruebas y despliegue:** e2e, carga, Cloud Run, Cloud SQL, Firebase.
+
+La IA (fase 7) va después de tener datos fluyendo: el modelo de adherencia necesita `reminder_instances` reales y el de presión necesita `vital_readings`.
+
+## 11. Cómo quiero que colabores
+
+- Trabajemos **fase por fase, en pasos chicos y verificables**. No avances a la fase siguiente sin cerrar la actual.
+- **Antes de generar código extenso, proponé el enfoque y esperá mi confirmación.**
+- Respetá siempre el modelo de datos y las reglas de la sección 7; si algo las contradice, avisame en vez de improvisar.
+- **Explicá las decisiones técnicas de forma breve,** porque tengo que defender este proyecto ante un tribunal.
+- Señalá con honestidad los riesgos, los límites y lo que convenga simplificar para un desarrollador único.
+- Cuando propongas una dependencia nueva, justificá por qué y qué alternativa hay.
+
+## 12. Definición de "terminado"
+
+Una funcionalidad está terminada cuando: cumple su objetivo, tiene validación de entrada y manejo de errores, tiene tests que pasan, respeta el modelo de datos y las reglas del proyecto, no expone secretos, y quedó documentada de forma mínima (endpoint o comportamiento).
+
+## 13. Estado actual
+
+**Fase 0 en curso.** El monorepo, la estructura de carpetas, el `docker-compose`, el paquete compartido y los esqueletos de servicios ya están creados. Cada servicio expone `/health`.
+
+**Próximo paso:** Fase 1 — definir e implementar las migraciones de los esquemas `auth` y `reminders`, con las tablas del modelo de datos. Empecemos por ahí cuando arranquemos.

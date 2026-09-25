@@ -1,0 +1,71 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rv_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rv_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-recordatorio_vital}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rv_user}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  gateway:
+    build: ./services/gateway
+    ports: ["3000:3000"]
+    env_file: ./services/gateway/.env.example
+    depends_on: [postgres, redis]
+
+  auth:
+    build: ./services/auth
+    ports: ["3001:3001"]
+    env_file: ./services/auth/.env.example
+    depends_on: [postgres, redis]
+
+  reminders:
+    build: ./services/reminders
+    ports: ["3002:3002"]
+    env_file: ./services/reminders/.env.example
+    depends_on: [postgres, redis]
+
+  notifications:
+    build: ./services/notifications
+    ports: ["3003:3003"]
+    env_file: ./services/notifications/.env.example
+    depends_on: [postgres, redis]
+
+  voice:
+    build: ./services/voice
+    ports: ["3004:3004"]
+    env_file: ./services/voice/.env.example
+    depends_on: [postgres, redis]
+
+  reports:
+    build: ./services/reports
+    ports: ["3005:3005"]
+    env_file: ./services/reports/.env.example
+    depends_on: [postgres, redis]
+
+  prediction:
+    build: ./services/prediction
+    ports: ["8001:8000"]
+    depends_on: [postgres, redis]
+
+  health:
+    build: ./services/health
+    ports: ["8002:8000"]
+    depends_on: [postgres, redis]
+
+volumes:
+  pgdata:
