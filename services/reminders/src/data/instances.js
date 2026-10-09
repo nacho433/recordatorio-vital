@@ -1,0 +1,100 @@
+// Acceso a datos: reminders.reminder_instances (serie temporal particionada)
+const { getPool } = require('@rv/shared');
+
+const COLUMNS = `id, user_id, tipo_origen, origen_id, programado_para, estado, confirmado_en, canal_confirmacion, created_at`;
+
+// Inserta en bloque; las ya existentes se ignoran gracias al índice único
+async function insertMany(rows) {
+  if (!rows.length) return 0;
+  const { rowCount } = await getPool().query(
+    `INSERT INTO reminders.reminder_instances (user_id, tipo_origen, origen_id, programado_para)
+     SELECT * FROM unnest($1::uuid[], $2::varchar[], $3::uuid[], $4::timestamptz[])
+     ON CONFLICT (tipo_origen, origen_id, programado_para) DO NOTHING`,
+    [rows.map((r) => r.user_id), rows.map((r) => r.tipo_origen), rows.map((r) => r.origen_id), rows.map((r) => r.programado_para)],
+  );
+  return rowCount;
+}
+
+// Al cambiar o desactivar un origen, sus instancias futuras sin resolver se descartan
+async function deleteFuturePending(tipo_origen, origen_id, now) {
+  await getPool().query(
+    `DELETE FROM reminders.reminder_instances
+      WHERE tipo_origen = $1 AND origen_id = $2 AND estado = 'pendiente' AND programado_para > $3`,
+    [tipo_origen, origen_id, now],
+  );
+}
+
+// Feed unificado: tomas y citas con los datos necesarios para mostrarlas
+// y para programar la notificación local en el dispositivo
+async function feed(userId, from, to) {
+  const { rows } = await getPool().query(
+    `SELECT ri.id, ri.tipo_origen, ri.origen_id, ri.programado_para, ri.estado,
+            ri.confirmado_en, ri.canal_confirmacion,
+            CASE WHEN ri.tipo_origen = 'medicacion' THEN
+              json_build_object('nombre', m.nombre, 'dosis', m.dosis, 'instrucciones', m.instrucciones)
+            ELSE
+              json_build_object('titulo', a.titulo, 'categoria', a.categoria, 'lugar', a.lugar,
+                                'profesional_especialidad', a.profesional_especialidad, 'fecha_hora', a.fecha_hora)
+            END AS detalle
+       FROM reminders.reminder_instances ri
+       LEFT JOIN reminders.medications m ON ri.tipo_origen = 'medicacion' AND m.id = ri.origen_id
+       LEFT JOIN reminders.appointments a ON ri.tipo_origen = 'cita' AND a.id = ri.origen_id
+      WHERE ri.user_id = $1 AND ri.programado_para >= $2 AND ri.programado_para <= $3
+      ORDER BY ri.programado_para`,
+    [userId, from, to],
+  );
+  return rows;
+}
+
+async function findForUpdate(client, userId, id) {
+  const { rows } = await client.query(
+    `SELECT ${COLUMNS} FROM reminders.reminder_instances WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+    [id, userId],
+  );
+  return rows[0];
+}
+
+async function markConfirmed(client, id, { confirmado_en, canal }) {
+  const { rows } = await client.query(
+    `UPDATE reminders.reminder_instances
+        SET estado = 'confirmado', confirmado_en = $2, canal_confirmacion = $3
+      WHERE id = $1 RETURNING ${COLUMNS}`,
+    [id, confirmado_en, canal],
+  );
+  return rows[0];
+}
+
+// Tomas vencidas sin confirmar → omitido. lookbackDays acota la búsqueda a
+// particiones recientes.
+async function markOmitted(now, omissionMinutes, lookbackDays = 7) {
+  const { rows } = await getPool().query(
+    `UPDATE reminders.reminder_instances
+        SET estado = 'omitido'
+      WHERE tipo_origen = 'medicacion' AND estado IN ('pendiente', 'notificado')
+        AND programado_para <= $1::timestamptz - make_interval(mins => $2)
+        AND programado_para > $1::timestamptz - make_interval(days => $3)
+      RETURNING ${COLUMNS}`,
+    [now, omissionMinutes, lookbackDays],
+  );
+  return rows;
+}
+
+// Avisos de cita cuyo momento llegó → notificado, con los datos de la cita
+async function takeDueAppointmentNotices(now, lookbackDays = 7) {
+  const { rows } = await getPool().query(
+    `UPDATE reminders.reminder_instances ri
+        SET estado = 'notificado'
+       FROM reminders.appointments a
+      WHERE ri.tipo_origen = 'cita' AND a.id = ri.origen_id AND ri.estado = 'pendiente'
+        AND ri.programado_para <= $1
+        AND ri.programado_para > $1::timestamptz - make_interval(days => $2)
+      RETURNING ri.id, ri.user_id, ri.origen_id, ri.programado_para,
+                a.titulo, a.lugar, a.categoria, a.fecha_hora, a.estado AS estado_cita`,
+    [now, lookbackDays],
+  );
+  return rows;
+}
+
+module.exports = {
+  insertMany, deleteFuturePending, feed, findForUpdate, markConfirmed, markOmitted, takeDueAppointmentNotices,
+};
