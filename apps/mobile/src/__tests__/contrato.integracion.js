@@ -1,0 +1,141 @@
+// Test de contrato app ↔ backend: usa el cliente API y los endpoints de la app
+// contra el gateway real (docker compose levantado). No corre con `npm test`;
+// se ejecuta con `npm run test:contrato`.
+import { createApiClient } from '../api/client';
+import { createEndpoints } from '../api/endpoints';
+import { createSession } from '../auth/session';
+import { aFilaLocal, rangoDelDia } from '../feed/mapeo';
+import { crearDbDePrueba } from '../testing/sqlJsDb';
+import { createMotor } from '../sync/motor';
+import * as colaRepo from '../db/colaRepo';
+
+const BASE = process.env.RV_API_URL || 'http://localhost:3000';
+jest.setTimeout(30000);
+
+function memoryStore() {
+  const m = new Map();
+  return {
+    getItemAsync: async (k) => (m.has(k) ? m.get(k) : null),
+    setItemAsync: async (k, v) => { m.set(k, v); },
+    deleteItemAsync: async (k) => { m.delete(k); },
+  };
+}
+
+// jest-expo reemplaza el fetch global por un mock: este fetch mínimo sobre
+// node:http habla con el gateway real
+const http = require('node:http');
+
+function fetchReal(url, { method = 'GET', headers = {}, body } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(url, { method, headers }, (res) => {
+      let data = '';
+      res.on('data', (c) => { data += c; });
+      res.on('end', () => resolve({
+        ok: res.statusCode < 400,
+        status: res.statusCode,
+        json: async () => JSON.parse(data),
+      }));
+    });
+    req.on('error', reject);
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
+function cliente() {
+  const session = createSession(memoryStore());
+  const endpoints = createEndpoints(createApiClient({ baseUrl: BASE, session, fetchImpl: fetchReal }));
+  return { session, endpoints };
+}
+
+async function registrar(c, rol) {
+  const sufijo = `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+  const tokens = await c.endpoints.register({
+    nombre_completo: rol === 'cuidador' ? 'Juan Contrato' : 'Rosa Contrato',
+    email: `${rol}.${sufijo}@contrato.com`,
+    password: 'clave-segura-1',
+    rol,
+  });
+  await c.session.saveTokens(tokens);
+  return tokens.user;
+}
+
+describe('contrato app ↔ backend', () => {
+  const adulto = cliente();
+  const cuidador = cliente();
+  let rosa;
+  let juan;
+
+  beforeAll(async () => {
+    rosa = await registrar(adulto, 'adulto_mayor');
+    juan = await registrar(cuidador, 'cuidador');
+  });
+
+  it('vínculo: el cuidador invita y el adulto acepta eligiendo el permiso', async () => {
+    const inv = await cuidador.endpoints.invite(rosa.email, 'lectura');
+    expect(inv.estado).toBe('pendiente');
+    const rels = await adulto.endpoints.relationships();
+    expect(rels[0].cuidador_nombre).toBe('Juan Contrato');
+    const acc = await adulto.endpoints.acceptRelationship(inv.id, 'lectura');
+    expect(acc.estado).toBe('activo');
+  });
+
+  it('carga de remedio y cita, y el feed se mapea a filas locales', async () => {
+    await adulto.endpoints.createMedication(rosa.id, { nombre: 'Enalapril', dosis: '10 mg', horarios: [{ hora: '08:00' }, { hora: '20:00' }] });
+    await adulto.endpoints.createAppointment(rosa.id, {
+      categoria: 'consulta', titulo: 'Cardiólogo', fecha_hora: new Date(Date.now() + 20 * 3600 * 1000).toISOString(),
+    });
+    const desde = new Date().toISOString();
+    const hasta = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
+    const feed = await adulto.endpoints.feed(rosa.id, { from: desde, to: hasta });
+    const filas = feed.map((i) => aFilaLocal(i, rosa.id, desde));
+    expect(filas.some((f) => f.titulo === 'Enalapril 10 mg')).toBe(true);
+    expect(filas.some((f) => f.tipo_origen === 'cita' && f.titulo.startsWith('Cardiólogo — '))).toBe(true);
+    expect(filas.every((f) => f.programado_para.endsWith('Z'))).toBe(true);
+  });
+
+  it('motor de sync real: confirmación local que sube al backend con el instante del teléfono', async () => {
+    let db;
+    const motor = createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints: adulto.endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+    });
+    const r1 = await motor.sincronizar();
+    expect(r1.feedActualizado).toBe(true);
+    expect(r1.alarmas).toBeGreaterThan(0);
+
+    const [toma] = (await db.getAllAsync("SELECT id FROM feed_cache WHERE tipo_origen = 'medicacion' ORDER BY programado_para"));
+    await motor.confirmar(toma.id);
+    await motor.sincronizar();
+    expect(await colaRepo.contarPendientes(db)).toBe(0);
+
+    // el backend la tiene confirmada por toque
+    const feed = await adulto.endpoints.feed(rosa.id, { from: rangoDelDia().desde, to: new Date(Date.now() + 48 * 3600 * 1000).toISOString() });
+    expect(feed.find((i) => i.id === toma.id)).toMatchObject({ estado: 'confirmado', canal_confirmacion: 'toque' });
+  });
+
+  it('el cuidador con permiso de lectura ve el día de la persona pero no puede cargar', async () => {
+    const { desde, hasta } = rangoDelDia();
+    await expect(cuidador.endpoints.feed(rosa.id, { from: desde, to: hasta })).resolves.toEqual(expect.any(Array));
+    await expect(cuidador.endpoints.createMedication(rosa.id, { nombre: 'X', horarios: [{ hora: '09:00' }] }))
+      .rejects.toMatchObject({ status: 403 });
+  });
+
+  it('registro de dispositivo, historial de alertas y acuse de recibo', async () => {
+    const disp = await cuidador.endpoints.registerDevice('android', `token-contrato-${Date.now()}-abcdef`);
+    expect(disp.id).toBeDefined();
+    const log = await cuidador.endpoints.notificationLog(juan.id);
+    expect(Array.isArray(log)).toBe(true);
+    await expect(cuidador.endpoints.ackNotification('00000000-0000-4000-8000-000000000000')).rejects.toMatchObject({ status: 404 });
+    await cuidador.endpoints.deactivateDevice(disp.id);
+  });
+
+  it('una sesión vencida se renueva sola con el refresh token', async () => {
+    // simula access token vencido: se descarta el que está en memoria
+    await adulto.session.saveTokens({ accessToken: 'vencido' });
+    const me = await adulto.endpoints.me();
+    expect(me.id).toBe(rosa.id);
+  });
+});

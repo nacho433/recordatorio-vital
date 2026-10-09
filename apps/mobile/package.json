@@ -29,7 +29,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "test": "jest",
-    "doctor": "expo-doctor"
+    "doctor": "expo-doctor",
+    "test:contrato": "jest --testMatch \"**/*.integracion.js\" --runInBand"
   },
   "private": true,
   "devDependencies": {
