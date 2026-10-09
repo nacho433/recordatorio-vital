@@ -25,4 +25,9 @@ module.exports = {
     }
     res.json(await notificationLog.listByRecipient(req.valid.params.userId, from, to));
   }),
+  ack: asyncHandler(async (req, res) => {
+    const entry = await notificationLog.markDelivered(req.valid.params.id, req.user.id);
+    if (!entry) throw notFound('Aviso no encontrado');
+    res.json(entry);
+  }),
 };

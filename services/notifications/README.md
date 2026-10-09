@@ -10,6 +10,7 @@ Consume eventos del bus, aplica las reglas de escalamiento, envía avisos push y
 | POST | `/notifications/device-tokens` | `{ plataforma: 'android' \| 'ios' \| 'web', push_token }`. Si el token ya existía, se reasigna al usuario actual |
 | DELETE | `/notifications/device-tokens/:id` | Desactiva un dispositivo propio |
 | GET | `/notifications/users/:userId/log?from&to` | Avisos recibidos por ese usuario (por defecto los últimos 7 días; máximo 31). El gateway controla el acceso |
+| POST | `/notifications/log/:id/ack` | Acuse de recibo desde la app del destinatario: `enviado` → `entregado`. Es idempotente; solo puede hacerlo el destinatario |
 
 ## Eventos que consume (grupo `notifications`)
 
@@ -40,15 +41,21 @@ INSERT INTO notifications.escalation_rules (user_id, condicion, demora_minutos, 
 ```
 
 ## Push
-- La interfaz es `send({ tokens, titulo, cuerpo, prioridad }) → { estado_entrega }`.
-- En Fase 2 hay un **stub**: no envía nada real y registra `enviado`, o `fallido` si el destinatario no tiene dispositivos. FCM se agrega en Fase 3 con la misma interfaz.
+- La interfaz es .
+-  (por defecto): no envía nada real; registra , o  si no hay dispositivos.
+- : Firebase Cloud Messaging con .
+  - Las credenciales de la cuenta de servicio se leen de . En Docker, ese archivo va en  (montado en , fuera del repo).
+  - Canales de Android:  (caídas, prioridad máxima) y  (el resto).
+  - Los tokens que FCM rechaza (app desinstalada, token vencido) se desactivan solos.
+  - Si FCM no responde, el evento queda sin ack en el bus y se reintenta.
+- El push lleva  (el id del registro en ). La app lo usa para el acuse de recibo y para abrir el detalle.
 - El contenido de los avisos no se registra en logs.
 - Los textos informan hechos y sugieren contactar a la persona; nunca interpretan clínicamente (regla 7.1).
 
 ## Variables de entorno
-`DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `INTERNAL_TOKEN`, `AUTH_URL`.
+`DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `INTERNAL_TOKEN`, `AUTH_URL`, `PUSH_PROVIDER`, `GOOGLE_APPLICATION_CREDENTIALS`.
 
 ## Límites conocidos
-- `estado_entrega = 'entregado'` requiere el acuse del proveedor real (Fase 3).
+- `entregado` solo se marca cuando la app procesa el push (en primer plano o al tocarlo). Si el sistema la tiene cerrada del todo y el aviso no se toca, queda `enviado`.
 - Una caída reprocesada después de un fallo parcial puede repetir el aviso a algún cuidador, porque no tiene instancia para deduplicar. Para una caída es preferible avisar de más que de menos.
 - Si un adulto mayor no tiene cuidadores activos, los avisos para cuidadores no tienen destinatario (queda en el log del servicio).

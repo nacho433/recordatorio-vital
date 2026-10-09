@@ -3,6 +3,7 @@
 // ejecutan al recibir el evento; las demás se agendan en la cola diferida.
 // Antes de avisar por una toma omitida se verifica que no se haya confirmado
 // mientras tanto (confirmación tardía, p. ej. sincronización offline).
+const crypto = require('node:crypto');
 const { EVENTS } = require('@rv/shared');
 const rules = require('../data/escalationRules');
 const deviceTokens = require('../data/deviceTokens');
@@ -46,9 +47,15 @@ function createEscalationService({ authClient, pushProvider, bus, delayQueue, co
       const key = { reminder_instance_id: instanceId, destinatario_id, nivel_escalamiento: nivel };
       if (await notificationLog.exists(key)) continue; // ya enviado (evento reprocesado)
 
+      // El id del aviso viaja en el push para que la app confirme la recepción
+      const id = crypto.randomUUID();
       const tokens = await deviceTokens.activeTokens(destinatario_id);
-      const { estado_entrega } = await pushProvider.send({ tokens, titulo, cuerpo, prioridad });
-      const entry = await notificationLog.insert({ ...key, canal: 'push', estado_entrega, enviado_en: now() });
+      const { estado_entrega, tokensInvalidos = [] } = await pushProvider.send({
+        tokens, titulo, cuerpo, prioridad,
+        data: { notification_id: id, condicion, adulto_id: payload.user_id, instance_id: instanceId },
+      });
+      if (tokensInvalidos.length) await deviceTokens.deactivateByPushTokens(tokensInvalidos);
+      const entry = await notificationLog.insert({ id, ...key, canal: 'push', estado_entrega, enviado_en: now() });
       sent.push(entry);
       try {
         await bus.publish(EVENTS.NOTIFICACION_ENVIADA, { ...entry, condicion, prioridad });

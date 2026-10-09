@@ -25,5 +25,7 @@ router.post('/notifications/device-tokens', validate({ body: schemas.registerTok
 router.delete('/notifications/device-tokens/:id', validate({ params: schemas.idParam }), c.deactivateToken);
 
 router.get('/notifications/users/:userId/log', validate({ params: schemas.userParam, query: schemas.range }), c.log);
+// Acuse de recibo del push (lo envía la app del destinatario)
+router.post('/notifications/log/:id/ack', validate({ params: schemas.idParam }), c.ack);
 
 module.exports = router;

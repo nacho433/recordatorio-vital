@@ -23,3 +23,6 @@ venv/
 # Datos y modelos
 *.sqlite
 models/*.pkl
+
+# Credenciales locales (Firebase, etc.)
+secrets/

@@ -1,5 +1,5 @@
 # Build con contexto en la raíz del monorepo para incluir el workspace @rv/shared
-FROM node:20-alpine
+FROM node:22-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/

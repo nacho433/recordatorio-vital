@@ -71,6 +71,9 @@ services:
       dockerfile: services/notifications/Dockerfile
     ports: ["3003:3003"]
     env_file: ./services/notifications/.env.example
+    # Credenciales de Firebase para PUSH_PROVIDER=fcm (carpeta fuera del repo)
+    volumes:
+      - ./secrets:/run/secrets:ro
 
   voice:
     <<: *node-service

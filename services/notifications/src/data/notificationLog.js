@@ -6,10 +6,22 @@ const COLUMNS = 'id, reminder_instance_id, destinatario_id, canal, nivel_escalam
 async function insert(entry) {
   const { rows } = await getPool().query(
     `INSERT INTO notifications.notification_log
-       (reminder_instance_id, destinatario_id, canal, nivel_escalamiento, estado_entrega, enviado_en)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLUMNS}`,
-    [entry.reminder_instance_id ?? null, entry.destinatario_id, entry.canal, entry.nivel_escalamiento,
-      entry.estado_entrega, entry.enviado_en],
+       (id, reminder_instance_id, destinatario_id, canal, nivel_escalamiento, estado_entrega, enviado_en)
+     VALUES (COALESCE($1, gen_random_uuid()), $2, $3, $4, $5, $6, $7) RETURNING ${COLUMNS}`,
+    [entry.id ?? null, entry.reminder_instance_id ?? null, entry.destinatario_id, entry.canal,
+      entry.nivel_escalamiento, entry.estado_entrega, entry.enviado_en],
+  );
+  return rows[0];
+}
+
+// Acuse de recibo desde la app: 'enviado' → 'entregado'. Solo el destinatario
+// puede confirmarlo; es idempotente.
+async function markDelivered(id, destinatarioId) {
+  const { rows } = await getPool().query(
+    `UPDATE notifications.notification_log SET estado_entrega = 'entregado'
+      WHERE id = $1 AND destinatario_id = $2 AND estado_entrega IN ('enviado', 'entregado')
+      RETURNING ${COLUMNS}`,
+    [id, destinatarioId],
   );
   return rows[0];
 }
@@ -35,4 +47,4 @@ async function listByRecipient(userId, from, to) {
   return rows;
 }
 
-module.exports = { insert, exists, listByRecipient };
+module.exports = { insert, exists, listByRecipient, markDelivered };

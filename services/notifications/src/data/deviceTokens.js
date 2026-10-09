@@ -42,4 +42,12 @@ async function activeTokens(userId) {
   return rows;
 }
 
-module.exports = { upsert, deactivate, listByUser, activeTokens };
+// Tokens que el proveedor push rechazó (app desinstalada, token vencido)
+async function deactivateByPushTokens(pushTokens) {
+  await getPool().query(
+    'UPDATE notifications.device_tokens SET activo = false, updated_at = now() WHERE push_token = ANY($1)',
+    [pushTokens],
+  );
+}
+
+module.exports = { upsert, deactivate, listByUser, activeTokens, deactivateByPushTokens };

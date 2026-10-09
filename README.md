@@ -29,7 +29,7 @@ recordatorio-vital/
 ## Requisitos
 
 - Docker y Docker Compose
-- Node.js 18+ y Python 3.11+ (para desarrollo fuera de contenedores)
+- Node.js 22 LTS y Python 3.11+ (para desarrollo fuera de contenedores)
 
 ## Arranque rápido
 
