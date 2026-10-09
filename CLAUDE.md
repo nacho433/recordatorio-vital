@@ -145,4 +145,13 @@ Una funcionalidad está terminada cuando: cumple su objetivo, tiene validación 
 - Tests: `npm test` en la raíz (requiere Postgres y Redis del compose; usa la base `recordatorio_vital_test`).
 - Prueba e2e de la Fase 2: `bash scripts/e2e-fase2.sh` con el entorno levantado.
 
-**Próximo paso:** Fase 3 — app móvil base (auth, lista y confirmación, notificaciones locales offline a partir del feed, sync) e integración de FCM real en notifications.
+**Fase 3 completa en código, pendiente de prueba en dispositivos.** App móvil en `apps/mobile` (Expo SDK 57, JavaScript, Expo Router), fuera de los workspaces de npm:
+- sesión offline-first;
+- SQLite local (`feed_cache`, `confirmaciones_pendientes`, `sync_meta`);
+- motor de sync con alarmas locales y acción "Ya la tomé";
+- push FCM (`PUSH_PROVIDER=fcm` en notifications);
+- vista del cuidador.
+
+Tests de la app: `npm test` y `npm run test:contrato` (contra el backend real). El entorno usa Node 22 LTS, tanto local como en las imágenes Docker.
+
+**Próximo paso:** correr el checklist manual de `apps/mobile/README.md` en un teléfono Android y en el emulador; después, Fase 4 — panel web.

@@ -41,19 +41,79 @@ npm start                # en adelante, alcanza con levantar el bundler
 - **Firewall de Windows:** si bloquea el puerto 3000, el teléfono no llega al gateway.
 - **Cuándo recompilar:** solo hace falta volver a correr `npm run android` al agregar módulos nativos o cambiar `app.config.js`.
 
+### Activar el push real (FCM)
+1. `google-services.json` en `apps/mobile/` y volver a compilar (`npm run android`).
+2. La clave de la cuenta de servicio en `secrets/firebase-service-account.json`, en la raíz del repo (está en `.gitignore`).
+3. En `services/notifications/.env.example`, cambiar `PUSH_PROVIDER=fcm` y reiniciar: `docker compose up -d notifications`.
+
+Sin estos pasos, la app funciona igual: los recordatorios son locales y el backend usa el push simulado (stub).
+
 ## Tests
 
 ```bash
-npm test
+npm test                # unitarios (lógica, SQLite en memoria con sql.js, componentes)
+npm run test:contrato   # contrato app ↔ backend real (requiere docker compose levantado)
 ```
+
+## Cómo funciona
+
+- **Sesión:**
+  - el refresh token se guarda en SecureStore;
+  - con sesión guardada, la app entra aunque no haya red;
+  - se cierra la sesión solo si el servidor rechaza el refresh token.
+- **Offline-first (adulto mayor):**
+  - el feed de hoy + 48 h se guarda en SQLite (`feed_cache`);
+  - confirmar escribe en `confirmaciones_pendientes` y actualiza la pantalla al instante;
+  - el motor de sync sube la cola, baja el feed y **reprograma las alarmas locales** (esto último siempre, aun sin red).
+- **Cuándo se sincroniza:** al abrir la app, al volver a primer plano, al recuperar la conexión y con una tarea de fondo periódica.
+- **Alarmas:**
+  - son notificaciones locales con id fijo por instancia, así reprogramar nunca duplica;
+  - la acción **"Ya la tomé"** confirma desde la notificación, también con la app cerrada.
+- **Push remoto:**
+  - ambos roles registran su token FCM;
+  - la app acusa recibo de cada aviso (`entregado`) y al tocarlo abre su detalle.
+- **Cuidador:** ve sus personas, las invita, consulta el día de cada una (solo lectura) y el historial de alertas.
+
+## Prueba manual en dispositivos (checklist de la Fase 3)
+
+Preparación:
+- backend levantado con `docker compose up -d`;
+- **teléfono** con la app como adulto mayor;
+- **emulador** con la app como cuidador (con `PUSH_PROVIDER=fcm` para el punto 6).
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Registrar a ambos. El cuidador invita al adulto por email; el adulto acepta en "Mis acompañantes" | El vínculo figura activo en las dos apps |
+| 2 | El adulto acepta los permisos de notificaciones y de alarmas exactas | Aparecen las explicaciones y luego los diálogos o ajustes del sistema |
+| 3 | El adulto carga un remedio con una toma **2–3 minutos** después de la hora actual | Aparece en "Hoy" como pendiente |
+| 4 | Activar **modo avión** en el teléfono y esperar la hora | La alarma suena a horario, con el botón "Ya la tomé" |
+| 5 | Tocar "Ya la tomé" en la notificación (sin abrir la app) | En "Hoy" figura "Hecho ✓" y el aviso dice "1 confirmación esperando conexión" |
+| 6 | Desactivar el modo avión | Se sincroniza solo; en el backend la toma figura `confirmado` con `canal_confirmacion = toque` |
+| 7 | Forzar el vencimiento de otra toma, como en `scripts/e2e-fase2.sh` (paso 7) | El cuidador recibe el push "Toma sin confirmar"; al tocarlo se abre el detalle |
+| 8 | Publicar una caída sintética (paso 8 del mismo script) | Push de prioridad máxima en el canal "Emergencias" del cuidador |
+| 9 | Reiniciar el teléfono antes de una toma programada | La alarma suena igual |
+| 10 | Cerrar sesión en el teléfono con red | Se borran los datos locales y no quedan alarmas programadas |
 
 ## Estructura
 
 ```
 src/
-├── app/      # pantallas (Expo Router: cada archivo es una ruta)
-├── api/      # cliente HTTP del gateway
-├── auth/     # sesión y tokens (etapa 3.1)
-├── db/       # SQLite local (etapa 3.3)
-└── sync/     # sincronización y alarmas locales (etapa 3.3)
+├── app/       # pantallas (Expo Router: cada archivo es una ruta)
+│   ├── (adulto)/    hoy, medicamento-nuevo, cita-nueva, vinculos
+│   ├── (cuidador)/  personas, alertas, persona/[id]
+│   └── login, registro, alerta (detalle de un push)
+├── api/       # cliente HTTP (refresh automático) y endpoints del gateway
+├── auth/      # sesión (SecureStore) y controlador de auth
+├── db/        # SQLite local: esquema, feed_cache, cola de confirmaciones, sync_meta
+├── sync/      # motor de sync, alarmas locales, tareas de fondo y permisos
+├── push/      # registro FCM, acuse de recibo y navegación al tocar un aviso
+├── feed/      # mapeo feed → filas locales y componentes de la lista
+├── cuidador/  # lógica de la vista del cuidador
+└── ui/        # componentes base accesibles y tema
 ```
+
+## Límites conocidos
+- **iOS:** sin probar en esta fase (no hay Mac). Además, iOS admite como máximo 64 notificaciones locales programadas; la app programa hasta 60.
+- **Batería:** las optimizaciones de algunos fabricantes (Samsung, Xiaomi) pueden demorar las alarmas. Se mitiga con alarmas exactas.
+- **Sincronización:** la app tiene que conectarse al menos una vez cada 48 h para tener alarmas nuevas. Si no, lo avisa en pantalla.
+- **Cuidadores:** en esta fase no confirman tomas en nombre de la persona.
