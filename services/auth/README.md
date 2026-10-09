@@ -1,0 +1,39 @@
+# Servicio auth (puerto 3001)
+
+Usuarios, sesiones, vínculos cuidador–adulto mayor y perfil de accesibilidad.
+Errores con formato `{ error: { code, message } }`.
+
+## Endpoints
+
+| Método | Ruta | Auth | Descripción |
+|---|---|---|---|
+| POST | `/auth/register` | — | Alta (`adulto_mayor` o `cuidador`). Devuelve `{ user, accessToken, refreshToken }` |
+| POST | `/auth/login` | — | `{ email, password }` → tokens |
+| POST | `/auth/refresh` | — | `{ refreshToken }` → tokens nuevos; el anterior queda invalidado (rotación) |
+| POST | `/auth/logout` | — | `{ refreshToken }` → 204 |
+| GET/PATCH | `/users/me` | JWT | Datos propios (`nombre_completo`, `fecha_nacimiento`, `telefono`, `zona_horaria`) |
+| GET/PUT | `/accessibility-profile` | JWT | Perfil de accesibilidad propio (solo persistencia en Fase 2) |
+| GET | `/relationships` | JWT | Vínculos donde participa el usuario |
+| POST | `/relationships` | cuidador | Invita: `{ adulto_mayor_email, nivel_permiso? }` |
+| POST | `/relationships/:id/accept` | adulto_mayor | Acepta y puede fijar `nivel_permiso` |
+| PATCH | `/relationships/:id` | adulto_mayor | Cambia `nivel_permiso` |
+| POST | `/relationships/:id/revoke` | JWT (parte) | Revoca |
+| GET | `/internal/access?actor&target&need` | interno | `{ allowed, motivo }`. Lo usa el gateway |
+| GET | `/internal/users/:id` | interno | `{ id, rol, zona_horaria, cuidadores[] }`. Lo usan reminders y notifications |
+
+Los endpoints `/internal/*` requieren el header `X-Internal-Token` y el gateway los bloquea.
+
+## Reglas de acceso
+- Cada usuario accede a sus propios datos.
+- Un cuidador accede a los de un adulto mayor solo con vínculo `activo`; para escribir necesita `gestion_completa`.
+- El adulto mayor decide el nivel de permiso (autonomía).
+
+## Tokens
+- Access: JWT HS256, 15 min, claims `sub` y `rol`, emisor `rv-auth`.
+- Refresh: aleatorio de 256 bits, 30 días; en la base solo se guarda su SHA-256.
+
+## Variables de entorno
+`DATABASE_URL`, `JWT_SECRET`, `INTERNAL_TOKEN`; opcionales `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`, `BCRYPT_ROUNDS`.
+
+## Tests
+`npm test -w @rv/auth`. Necesitan el Postgres del compose (`localhost:5432`); usan la base `recordatorio_vital_test`, que se crea sola.

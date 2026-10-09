@@ -1,5 +1,18 @@
 // Validación de entrada con zod. Los valores ya validados quedan en req.valid.
+const { z } = require('zod');
 const { AppError } = require('./errors');
+
+// Zona horaria IANA válida (acepta alias como America/Argentina/Buenos_Aires)
+function isValidTimeZone(tz) {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const zTimeZone = z.string().max(64).refine(isValidTimeZone, { message: 'Zona horaria inválida' });
 
 function validate(schemas) {
   return (req, res, next) => {
@@ -20,4 +33,5 @@ function validate(schemas) {
   };
 }
 
-module.exports = { validate };
+// Se reexporta z para que todos los servicios usen la misma instancia de zod
+module.exports = { z, validate, isValidTimeZone, zTimeZone };

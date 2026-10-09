@@ -14,6 +14,9 @@ const forbidden = (msg = 'Acceso denegado') => new AppError('FORBIDDEN', msg, 40
 const unauthorized = (msg = 'No autenticado') => new AppError('UNAUTHORIZED', msg, 401);
 const conflict = (msg = 'Conflicto con el estado actual') => new AppError('CONFLICT', msg, 409);
 
+// Express 4 no captura promesas rechazadas: este wrapper las deriva al errorHandler
+const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
 // Ruta inexistente
 function notFoundHandler(req, res, next) {
   next(notFound('Ruta no encontrada'));
@@ -37,4 +40,6 @@ function errorHandler(logger = console) {
   };
 }
 
-module.exports = { AppError, notFound, forbidden, unauthorized, conflict, notFoundHandler, errorHandler };
+module.exports = {
+  AppError, notFound, forbidden, unauthorized, conflict, asyncHandler, notFoundHandler, errorHandler,
+};

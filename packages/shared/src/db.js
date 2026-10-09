@@ -1,5 +1,8 @@
 // Pool de conexiones a PostgreSQL (uno por proceso)
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
+
+// DATE (oid 1082) como texto 'YYYY-MM-DD': evita corrimientos por zona horaria
+types.setTypeParser(1082, (v) => v);
 
 let pool;
 
@@ -18,4 +21,23 @@ async function closePool() {
   }
 }
 
-module.exports = { getPool, closePool };
+// Ejecuta fn(client) dentro de una transacción
+async function withTransaction(fn) {
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+// Código de PostgreSQL para violación de restricción UNIQUE
+const PG_UNIQUE_VIOLATION = '23505';
+
+module.exports = { getPool, closePool, withTransaction, PG_UNIQUE_VIOLATION };

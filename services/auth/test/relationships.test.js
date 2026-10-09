@@ -1,0 +1,143 @@
+const { test, before, beforeEach, after } = require('node:test');
+const assert = require('node:assert/strict');
+const request = require('supertest');
+const { app, setup, reset, closePool, registerUser, bearer, internal } = require('./helpers');
+
+before(setup);
+beforeEach(reset);
+after(closePool);
+
+async function invite(cuidador, adulto, nivel_permiso) {
+  return request(app).post('/relationships').set(bearer(cuidador.accessToken))
+    .send({ adulto_mayor_email: adulto.user.email, ...(nivel_permiso && { nivel_permiso }) });
+}
+
+async function access(actor, target, need) {
+  const res = await request(app).get('/internal/access').set(internal)
+    .query({ actor: actor.user.id, target: target.user.id, need });
+  assert.equal(res.status, 200);
+  return res.body.allowed;
+}
+
+test('flujo: el cuidador invita, el adulto acepta y ambos ven el vínculo', async () => {
+  const adulto = await registerUser({ rol: 'adulto_mayor' });
+  const cuidador = await registerUser({ rol: 'cuidador' });
+
+  const inv = await invite(cuidador, adulto);
+  assert.equal(inv.status, 201);
+  assert.equal(inv.body.estado, 'pendiente');
+  assert.equal(inv.body.nivel_permiso, 'lectura');
+
+  const acc = await request(app).post(`/relationships/${inv.body.id}/accept`).set(bearer(adulto.accessToken))
+    .send({ nivel_permiso: 'gestion_completa' });
+  assert.equal(acc.status, 200);
+  assert.equal(acc.body.estado, 'activo');
+  assert.equal(acc.body.nivel_permiso, 'gestion_completa');
+
+  for (const u of [adulto, cuidador]) {
+    const list = await request(app).get('/relationships').set(bearer(u.accessToken));
+    assert.equal(list.body.length, 1);
+    assert.equal(list.body[0].cuidador_nombre, cuidador.user.nombre_completo);
+  }
+});
+
+test('reglas: solo el cuidador invita, solo el adulto acepta, sin duplicados', async () => {
+  const adulto = await registerUser({ rol: 'adulto_mayor' });
+  const cuidador = await registerUser({ rol: 'cuidador' });
+  const otroAdulto = await registerUser({ rol: 'adulto_mayor' });
+
+  // un adulto mayor no puede invitar
+  assert.equal((await invite(adulto, otroAdulto)).status, 403);
+  // no se puede invitar a alguien que no es adulto mayor
+  const otroCuidador = await registerUser({ rol: 'cuidador' });
+  assert.equal((await invite(cuidador, otroCuidador)).status, 404);
+
+  const inv = await invite(cuidador, adulto);
+  assert.equal((await invite(cuidador, adulto)).status, 409);
+
+  // el cuidador no puede autoaceptarse; otro adulto no ve el vínculo
+  assert.equal((await request(app).post(`/relationships/${inv.body.id}/accept`).set(bearer(cuidador.accessToken)).send({})).status, 403);
+  assert.equal((await request(app).post(`/relationships/${inv.body.id}/accept`).set(bearer(otroAdulto.accessToken)).send({})).status, 404);
+});
+
+test('revocar: cualquiera de las partes puede, y se puede volver a invitar', async () => {
+  const adulto = await registerUser({ rol: 'adulto_mayor' });
+  const cuidador = await registerUser({ rol: 'cuidador' });
+  const inv = await invite(cuidador, adulto);
+  await request(app).post(`/relationships/${inv.body.id}/accept`).set(bearer(adulto.accessToken)).send({});
+
+  const rev = await request(app).post(`/relationships/${inv.body.id}/revoke`).set(bearer(adulto.accessToken));
+  assert.equal(rev.body.estado, 'revocado');
+
+  const reinv = await invite(cuidador, adulto);
+  assert.equal(reinv.status, 201);
+  assert.equal(reinv.body.estado, 'pendiente');
+});
+
+test('matriz de acceso (/internal/access)', async () => {
+  const adulto = await registerUser({ rol: 'adulto_mayor' });
+  const lector = await registerUser({ rol: 'cuidador' });
+  const gestor = await registerUser({ rol: 'cuidador' });
+  const ajeno = await registerUser({ rol: 'cuidador' });
+  const revocado = await registerUser({ rol: 'cuidador' });
+  const pendiente = await registerUser({ rol: 'cuidador' });
+
+  const accept = async (c, nivel) => {
+    const inv = await invite(c, adulto, nivel);
+    await request(app).post(`/relationships/${inv.body.id}/accept`).set(bearer(adulto.accessToken)).send({});
+    return inv.body.id;
+  };
+  await accept(lector, 'lectura');
+  await accept(gestor, 'gestion_completa');
+  const idRev = await accept(revocado, 'gestion_completa');
+  await request(app).post(`/relationships/${idRev}/revoke`).set(bearer(revocado.accessToken));
+  await invite(pendiente, adulto, 'gestion_completa');
+
+  // el adulto accede a lo suyo
+  assert.equal(await access(adulto, adulto, 'gestion_completa'), true);
+  // cuidador con lectura: lee pero no escribe
+  assert.equal(await access(lector, adulto, 'lectura'), true);
+  assert.equal(await access(lector, adulto, 'gestion_completa'), false);
+  // cuidador con gestión completa: lee y escribe
+  assert.equal(await access(gestor, adulto, 'lectura'), true);
+  assert.equal(await access(gestor, adulto, 'gestion_completa'), true);
+  // sin vínculo, revocado o pendiente: nada
+  for (const c of [ajeno, revocado, pendiente]) {
+    assert.equal(await access(c, adulto, 'lectura'), false);
+  }
+  // el vínculo no es simétrico: el adulto no accede a datos del cuidador
+  assert.equal(await access(adulto, lector, 'lectura'), false);
+});
+
+test('cambiar permiso: solo el adulto mayor', async () => {
+  const adulto = await registerUser({ rol: 'adulto_mayor' });
+  const cuidador = await registerUser({ rol: 'cuidador' });
+  const inv = await invite(cuidador, adulto, 'gestion_completa');
+  await request(app).post(`/relationships/${inv.body.id}/accept`).set(bearer(adulto.accessToken)).send({});
+
+  const res = await request(app).patch(`/relationships/${inv.body.id}`).set(bearer(adulto.accessToken))
+    .send({ nivel_permiso: 'lectura' });
+  assert.equal(res.body.nivel_permiso, 'lectura');
+  assert.equal(await access(cuidador, adulto, 'gestion_completa'), false);
+
+  const intento = await request(app).patch(`/relationships/${inv.body.id}`).set(bearer(cuidador.accessToken))
+    .send({ nivel_permiso: 'gestion_completa' });
+  assert.equal(intento.status, 403);
+});
+
+test('internos: exigen token interno y devuelven zona horaria y cuidadores activos', async () => {
+  const adulto = await registerUser({ rol: 'adulto_mayor', zona_horaria: 'America/Montevideo' });
+  const cuidador = await registerUser({ rol: 'cuidador' });
+  const inv = await invite(cuidador, adulto);
+  await request(app).post(`/relationships/${inv.body.id}/accept`).set(bearer(adulto.accessToken)).send({});
+
+  assert.equal((await request(app).get(`/internal/users/${adulto.user.id}`)).status, 403);
+
+  const res = await request(app).get(`/internal/users/${adulto.user.id}`).set(internal);
+  assert.deepEqual(res.body, {
+    id: adulto.user.id,
+    rol: 'adulto_mayor',
+    zona_horaria: 'America/Montevideo',
+    cuidadores: [{ id: cuidador.user.id, nivel_permiso: 'lectura' }],
+  });
+});

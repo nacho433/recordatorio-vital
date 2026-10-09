@@ -1,0 +1,36 @@
+// Rutas del servicio auth.
+// Públicas: /auth/register, /auth/login, /auth/refresh, /auth/logout
+// Autenticadas: /users/me, /accessibility-profile, /relationships
+// Internas (X-Internal-Token, bloqueadas en el gateway): /internal/*
+const express = require('express');
+const { validate, requireAuth, requireRole, requireInternal, ROLES } = require('@rv/shared');
+const s = require('./schemas');
+const auth = require('../controllers/authController');
+const user = require('../controllers/userController');
+const rel = require('../controllers/relationshipController');
+
+const router = express.Router();
+
+router.post('/auth/register', validate({ body: s.register }), auth.register);
+router.post('/auth/login', validate({ body: s.login }), auth.login);
+router.post('/auth/refresh', validate({ body: s.refresh }), auth.refresh);
+router.post('/auth/logout', validate({ body: s.refresh }), auth.logout);
+
+router.get('/users/me', requireAuth, user.getMe);
+router.patch('/users/me', requireAuth, validate({ body: s.updateMe }), user.updateMe);
+
+router.get('/accessibility-profile', requireAuth, user.getProfile);
+router.put('/accessibility-profile', requireAuth, validate({ body: s.accessibilityProfile }), user.putProfile);
+
+router.get('/relationships', requireAuth, rel.list);
+router.post('/relationships', requireAuth, requireRole(ROLES.CUIDADOR), validate({ body: s.invite }), rel.invite);
+router.post('/relationships/:id/accept', requireAuth, requireRole(ROLES.ADULTO_MAYOR),
+  validate({ params: s.idParam, body: s.accept }), rel.accept);
+router.patch('/relationships/:id', requireAuth, requireRole(ROLES.ADULTO_MAYOR),
+  validate({ params: s.idParam, body: s.changePermission }), rel.changePermission);
+router.post('/relationships/:id/revoke', requireAuth, validate({ params: s.idParam }), rel.revoke);
+
+router.get('/internal/access', requireInternal, validate({ query: s.accessQuery }), rel.checkAccess);
+router.get('/internal/users/:id', requireInternal, validate({ params: s.idParam }), rel.internalUser);
+
+module.exports = router;
