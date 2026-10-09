@@ -1,0 +1,46 @@
+// Conversión entre el feed del backend y las filas locales (feed_cache).
+// Mismos nombres y valores que reminders.reminder_instances.
+
+const fmtCita = new Intl.DateTimeFormat('es-AR', {
+  weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+});
+
+export function formatearFechaCita(iso) {
+  return fmtCita.format(new Date(iso)).replace(',', '');
+}
+
+// Texto a mostrar: "Enalapril 10 mg" para tomas; "Cardiólogo — mar 20/10 15:00" para citas
+export function tituloDe(item) {
+  const d = item.detalle || {};
+  if (item.tipo_origen === 'medicacion') return [d.nombre, d.dosis].filter(Boolean).join(' ');
+  const cuando = d.fecha_hora ? ` — ${formatearFechaCita(d.fecha_hora)}` : '';
+  return `${d.titulo ?? 'Cita'}${cuando}`;
+}
+
+// Fechas siempre en UTC (toISOString) para que comparar texto ordene bien en SQLite
+const aISO = (v) => (v ? new Date(v).toISOString() : null);
+
+export function aFilaLocal(item, userId, sincronizadoEn) {
+  return {
+    id: item.id,
+    user_id: userId,
+    tipo_origen: item.tipo_origen,
+    origen_id: item.origen_id,
+    titulo: tituloDe(item),
+    programado_para: aISO(item.programado_para),
+    estado: item.estado,
+    canal_confirmacion: item.canal_confirmacion ?? null,
+    confirmado_en: aISO(item.confirmado_en),
+    sincronizado_en: sincronizadoEn,
+  };
+}
+
+// Rango del día local [00:00, 24:00) como ISO UTC
+export function rangoDelDia(ahora = new Date()) {
+  const inicio = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  const fin = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + 1);
+  return { desde: inicio.toISOString(), hasta: fin.toISOString() };
+}
+
+export const puedeConfirmarse = (fila) =>
+  fila.tipo_origen === 'medicacion' && ['pendiente', 'notificado', 'omitido'].includes(fila.estado);
