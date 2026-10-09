@@ -1,0 +1,35 @@
+// Textos de los avisos. Informan hechos y sugieren contactar a la persona o a
+// un profesional; nunca interpretan clínicamente (regla 7.1).
+
+const PRIORIDAD = { toma_omitida: 'alta', cita_proxima: 'normal', caida_detectada: 'maxima' };
+
+function horaLocal(instante, zona) {
+  return new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zona })
+    .format(new Date(instante));
+}
+
+function build(condicion, payload, usuario) {
+  const nombre = usuario.nombre_completo;
+  switch (condicion) {
+    case 'toma_omitida':
+      return {
+        titulo: 'Toma sin confirmar',
+        cuerpo: `${nombre} no confirmó la toma de las ${horaLocal(payload.programado_para, usuario.zona_horaria)}.`,
+      };
+    case 'cita_proxima':
+      return {
+        titulo: 'Recordatorio de cita',
+        cuerpo: `${payload.titulo} en ${payload.anticipacion_horas} h`
+          + ` (${horaLocal(payload.fecha_hora, usuario.zona_horaria)})${payload.lugar ? ` — ${payload.lugar}` : ''}.`,
+      };
+    case 'caida_detectada':
+      return {
+        titulo: 'Posible caída detectada',
+        cuerpo: `Se detectó una posible caída de ${nombre}. Comunicate con la persona y, si no responde, con emergencias.`,
+      };
+    default:
+      throw new Error(`Condición desconocida: ${condicion}`);
+  }
+}
+
+module.exports = { build, PRIORIDAD };

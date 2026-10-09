@@ -19,7 +19,7 @@ Errores con formato `{ error: { code, message } }`.
 | PATCH | `/relationships/:id` | adulto_mayor | Cambia `nivel_permiso` |
 | POST | `/relationships/:id/revoke` | JWT (parte) | Revoca |
 | GET | `/internal/access?actor&target&need` | interno | `{ allowed, motivo }`. Lo usa el gateway |
-| GET | `/internal/users/:id` | interno | `{ id, rol, zona_horaria, cuidadores[] }`. Lo usan reminders y notifications |
+| GET | `/internal/users/:id` | interno | `{ id, nombre_completo, rol, zona_horaria, cuidadores[] }`. Lo usan reminders y notifications |
 
 Los endpoints `/internal/*` requieren el header `X-Internal-Token` y el gateway los bloquea.
 

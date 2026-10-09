@@ -1,6 +1,6 @@
-// Cliente del endpoint interno de auth. reminders no tiene la zona horaria del
-// usuario (vive en auth.users): la pide por ID y la cachea unos minutos.
-const { AppError } = require('@rv/shared');
+// Cliente de los endpoints internos de auth (servicio a servicio). Los demás
+// servicios no tienen datos de usuarios: los piden por ID y los cachean unos minutos.
+const { AppError } = require('./errors');
 
 function createAuthClient({ baseUrl, internalToken, ttlMs = 10 * 60 * 1000 }) {
   const cache = new Map();

@@ -68,7 +68,7 @@ async function getInternalUser(id) {
   const user = await users.findById(id);
   if (!user) throw notFound('Usuario no encontrado');
   const cuidadores = user.rol === ROLES.ADULTO_MAYOR ? await relationships.listActiveCaregivers(id) : [];
-  return { id: user.id, rol: user.rol, zona_horaria: user.zona_horaria, cuidadores };
+  return { id: user.id, nombre_completo: user.nombre_completo, rol: user.rol, zona_horaria: user.zona_horaria, cuidadores };
 }
 
 module.exports = { invite, accept, changePermission, revoke, list, checkAccess, getInternalUser };

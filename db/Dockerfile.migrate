@@ -5,8 +5,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY services/auth/package.json services/auth/
 COPY services/reminders/package.json services/reminders/
-RUN npm ci --workspace @rv/auth --workspace @rv/reminders
+COPY services/notifications/package.json services/notifications/
+RUN npm ci --workspace @rv/auth --workspace @rv/reminders --workspace @rv/notifications
 COPY services/auth/migrations services/auth/migrations
 COPY services/reminders/migrations services/reminders/migrations
+COPY services/notifications/migrations services/notifications/migrations
 COPY db/migrate.sh db/migrate.sh
 CMD ["sh", "db/migrate.sh"]

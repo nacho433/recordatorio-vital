@@ -136,6 +136,7 @@ test('internos: exigen token interno y devuelven zona horaria y cuidadores activ
   const res = await request(app).get(`/internal/users/${adulto.user.id}`).set(internal);
   assert.deepEqual(res.body, {
     id: adulto.user.id,
+    nombre_completo: adulto.user.nombre_completo,
     rol: 'adulto_mayor',
     zona_horaria: 'America/Montevideo',
     cuidadores: [{ id: cuidador.user.id, nivel_permiso: 'lectura' }],

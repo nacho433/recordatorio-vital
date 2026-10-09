@@ -1,6 +1,5 @@
-const { createBus } = require('@rv/shared');
+const { createBus, createAuthClient } = require('@rv/shared');
 const { createApp, createServices, SERVICE } = require('./app');
-const { createAuthClient } = require('./services/authClient');
 const { createJobs } = require('./jobs');
 
 const PORT = process.env.PORT || 3002;

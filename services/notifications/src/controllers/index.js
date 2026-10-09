@@ -1,0 +1,28 @@
+const { asyncHandler, notFound, AppError } = require('@rv/shared');
+const deviceTokens = require('../data/deviceTokens');
+const notificationLog = require('../data/notificationLog');
+
+const MAX_RANGE_MS = 31 * 24 * 3600 * 1000;
+
+module.exports = {
+  listTokens: asyncHandler(async (req, res) => {
+    res.json(await deviceTokens.listByUser(req.user.id));
+  }),
+  registerToken: asyncHandler(async (req, res) => {
+    res.status(201).json(await deviceTokens.upsert(req.user.id, req.valid.body));
+  }),
+  deactivateToken: asyncHandler(async (req, res) => {
+    if (!(await deviceTokens.deactivate(req.user.id, req.valid.params.id))) throw notFound('Dispositivo no encontrado');
+    res.status(204).end();
+  }),
+  // Avisos recibidos por un usuario (por defecto, últimos 7 días)
+  log: asyncHandler(async (req, res) => {
+    const now = Date.now();
+    const to = req.valid.query.to ?? new Date(now);
+    const from = req.valid.query.from ?? new Date(now - 7 * 24 * 3600 * 1000);
+    if (to < from || to - from > MAX_RANGE_MS) {
+      throw new AppError('VALIDATION_ERROR', 'Rango inválido (máximo 31 días)', 400);
+    }
+    res.json(await notificationLog.listByRecipient(req.valid.params.userId, from, to));
+  }),
+};
