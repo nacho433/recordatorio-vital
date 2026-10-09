@@ -139,6 +139,10 @@ Una funcionalidad está terminada cuando: cumple su objetivo, tiene validación 
 
 ## 13. Estado actual
 
-**Fase 0 en curso.** El monorepo, la estructura de carpetas, el `docker-compose`, el paquete compartido y los esqueletos de servicios ya están creados. Cada servicio expone `/health`.
+**Fases 0, 1 y 2 completas.** Núcleo backend funcionando de punta a punta: gateway (JWT, control de acceso, proxy), auth, reminders (generación de recordatorios, feed, confirmación, jobs), notifications (escalamiento, push stub) y bus sobre Redis Streams. Cada servicio documenta sus endpoints en su `README.md`.
 
-**Próximo paso:** Fase 1 — definir e implementar las migraciones de los esquemas `auth` y `reminders`, con las tablas del modelo de datos. Empecemos por ahí cuando arranquemos.
+- Migraciones: las aplica el job `migrate` del compose (`db/migrate.sh`).
+- Tests: `npm test` en la raíz (requiere Postgres y Redis del compose; usa la base `recordatorio_vital_test`).
+- Prueba e2e de la Fase 2: `bash scripts/e2e-fase2.sh` con el entorno levantado.
+
+**Próximo paso:** Fase 3 — app móvil base (auth, lista y confirmación, notificaciones locales offline a partir del feed, sync) e integración de FCM real en notifications.
