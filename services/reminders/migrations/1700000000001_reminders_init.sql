@@ -1,5 +1,6 @@
 -- Up Migration
 
+-- Medicamentos del adulto mayor. user_id referencia a auth.users por ID (sin FK entre esquemas).
 CREATE TABLE reminders.medications (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id       UUID NOT NULL,
@@ -13,6 +14,7 @@ CREATE TABLE reminders.medications (
 );
 CREATE INDEX idx_medications_user ON reminders.medications (user_id);
 
+-- Horarios de toma de cada medicamento (FK real dentro del mismo esquema)
 CREATE TABLE reminders.medication_schedules (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   medication_id UUID NOT NULL REFERENCES reminders.medications(id) ON DELETE CASCADE,
@@ -22,6 +24,7 @@ CREATE TABLE reminders.medication_schedules (
 );
 CREATE INDEX idx_med_schedules_med ON reminders.medication_schedules (medication_id);
 
+-- Eventos de salud agendados: consultas, estudios y análisis
 CREATE TABLE reminders.appointments (
   id                       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id                  UUID NOT NULL,
@@ -37,6 +40,8 @@ CREATE TABLE reminders.appointments (
 CREATE INDEX idx_appointments_user ON reminders.appointments (user_id);
 CREATE INDEX idx_appointments_fecha ON reminders.appointments (fecha_hora);
 
+-- Instancias de recordatorio: feed unificado (medicación y citas) y base del registro de adherencia.
+-- Serie temporal particionada por rango de fecha. La clave primaria incluye la columna de partición.
 CREATE TABLE reminders.reminder_instances (
   id                 UUID NOT NULL DEFAULT gen_random_uuid(),
   user_id            UUID NOT NULL,
@@ -52,6 +57,7 @@ CREATE TABLE reminders.reminder_instances (
 
 CREATE INDEX idx_reminder_instances_user_time ON reminders.reminder_instances (user_id, programado_para);
 
+-- Particiones anuales (en producción pueden crearse por mes de forma automatizada)
 CREATE TABLE reminders.reminder_instances_2026 PARTITION OF reminders.reminder_instances
   FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
 CREATE TABLE reminders.reminder_instances_2027 PARTITION OF reminders.reminder_instances

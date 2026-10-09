@@ -1,0 +1,12 @@
+# Job de migraciones: corre una vez al levantar el entorno y termina.
+# En producción equivale a un Cloud Run Job.
+FROM node:20-alpine
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY services/auth/package.json services/auth/
+COPY services/reminders/package.json services/reminders/
+RUN npm ci --workspace @rv/auth --workspace @rv/reminders
+COPY services/auth/migrations services/auth/migrations
+COPY services/reminders/migrations services/reminders/migrations
+COPY db/migrate.sh db/migrate.sh
+CMD ["sh", "db/migrate.sh"]

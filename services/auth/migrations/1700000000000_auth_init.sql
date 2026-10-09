@@ -1,5 +1,6 @@
 -- Up Migration
 
+-- Tabla de usuarios (adultos mayores, cuidadores, administradores)
 CREATE TABLE auth.users (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   nombre_completo  VARCHAR(200) NOT NULL,
@@ -11,6 +12,7 @@ CREATE TABLE auth.users (
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Vínculo bidireccional entre un adulto mayor y su cuidador, con permisos por rol
 CREATE TABLE auth.caregiver_relationships (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   adulto_mayor_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -23,6 +25,7 @@ CREATE TABLE auth.caregiver_relationships (
 CREATE INDEX idx_caregiver_rel_adulto ON auth.caregiver_relationships (adulto_mayor_id);
 CREATE INDEX idx_caregiver_rel_cuidador ON auth.caregiver_relationships (cuidador_id);
 
+-- Perfil de accesibilidad: sustenta el motor de accesibilidad adaptativo (1 por usuario)
 CREATE TABLE auth.accessibility_profiles (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id         UUID NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -34,6 +37,7 @@ CREATE TABLE auth.accessibility_profiles (
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Sesiones de autenticación
 CREATE TABLE auth.auth_sessions (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,

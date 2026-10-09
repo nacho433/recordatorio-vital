@@ -1,3 +1,10 @@
+x-node-service: &node-service
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_started
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -21,41 +28,65 @@ services:
     ports:
       - "6380:6379"
 
+  # Job de migraciones: espera a que postgres esté sano, aplica las migraciones y termina.
+  # Los servicios Node arrancan recién cuando terminó bien (en producción: Cloud Run Job).
+  migrate:
+    build:
+      context: .
+      dockerfile: db/Dockerfile.migrate
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-rv_user}:${POSTGRES_PASSWORD:-rv_pass}@postgres:5432/${POSTGRES_DB:-recordatorio_vital}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   gateway:
-    build: ./services/gateway
+    <<: *node-service
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
     ports: ["3000:3000"]
     env_file: ./services/gateway/.env.example
-    depends_on: [postgres, redis]
 
   auth:
-    build: ./services/auth
+    <<: *node-service
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
     ports: ["3001:3001"]
     env_file: ./services/auth/.env.example
-    depends_on: [postgres, redis]
 
   reminders:
-    build: ./services/reminders
+    <<: *node-service
+    build:
+      context: .
+      dockerfile: services/reminders/Dockerfile
     ports: ["3002:3002"]
     env_file: ./services/reminders/.env.example
-    depends_on: [postgres, redis]
 
   notifications:
-    build: ./services/notifications
+    <<: *node-service
+    build:
+      context: .
+      dockerfile: services/notifications/Dockerfile
     ports: ["3003:3003"]
     env_file: ./services/notifications/.env.example
-    depends_on: [postgres, redis]
 
   voice:
-    build: ./services/voice
+    <<: *node-service
+    build:
+      context: .
+      dockerfile: services/voice/Dockerfile
     ports: ["3004:3004"]
     env_file: ./services/voice/.env.example
-    depends_on: [postgres, redis]
 
   reports:
-    build: ./services/reports
+    <<: *node-service
+    build:
+      context: .
+      dockerfile: services/reports/Dockerfile
     ports: ["3005:3005"]
     env_file: ./services/reports/.env.example
-    depends_on: [postgres, redis]
 
   prediction:
     build: ./services/prediction
