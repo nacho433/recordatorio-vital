@@ -41,14 +41,14 @@ INSERT INTO notifications.escalation_rules (user_id, condicion, demora_minutos, 
 ```
 
 ## Push
-- La interfaz es .
--  (por defecto): no envía nada real; registra , o  si no hay dispositivos.
-- : Firebase Cloud Messaging con .
-  - Las credenciales de la cuenta de servicio se leen de . En Docker, ese archivo va en  (montado en , fuera del repo).
-  - Canales de Android:  (caídas, prioridad máxima) y  (el resto).
+- La interfaz es `send({ tokens, titulo, cuerpo, prioridad, data }) → { estado_entrega, tokensInvalidos }`.
+- `PUSH_PROVIDER=stub` (por defecto): no envía nada real; registra `enviado`, o `fallido` si no hay dispositivos.
+- `PUSH_PROVIDER=fcm`: Firebase Cloud Messaging con `firebase-admin`.
+  - Las credenciales de la cuenta de servicio se leen de `GOOGLE_APPLICATION_CREDENTIALS`. En Docker, ese archivo va en `./secrets/firebase-service-account.json` (montado en `/run/secrets`, fuera del repo).
+  - Canales de Android: `emergencias` (caídas, prioridad máxima) y `alertas` (el resto).
   - Los tokens que FCM rechaza (app desinstalada, token vencido) se desactivan solos.
   - Si FCM no responde, el evento queda sin ack en el bus y se reintenta.
-- El push lleva  (el id del registro en ). La app lo usa para el acuse de recibo y para abrir el detalle.
+- El push lleva `data.notification_id` (el id del registro en `notification_log`). La app lo usa para el acuse de recibo y para abrir el detalle.
 - El contenido de los avisos no se registra en logs.
 - Los textos informan hechos y sugieren contactar a la persona; nunca interpretan clínicamente (regla 7.1).
 
