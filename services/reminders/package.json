@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "express": "^4.19.2",
-    "pg": "^8.12.0"
+    "pg": "^8.12.0",
+    "@rv/shared": "*"
   },
   "devDependencies": {
-    "node-pg-migrate": "^7.6.1"
+    "node-pg-migrate": "^7.6.1",
+    "supertest": "^7.3.1"
   }
 }
