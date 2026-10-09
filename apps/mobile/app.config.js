@@ -1,0 +1,47 @@
+// Configuración de Expo (dinámica para separar desarrollo de producción).
+// - APP_VARIANT=production desactiva el HTTP sin TLS (en desarrollo el
+//   gateway corre en la PC, por la LAN y sin certificado).
+// - google-services.json (Firebase/FCM) no se versiona: se incluye solo si existe.
+const fs = require('node:fs');
+const path = require('node:path');
+
+const IS_PROD = process.env.APP_VARIANT === 'production';
+const GOOGLE_SERVICES = './google-services.json';
+const hasGoogleServices = fs.existsSync(path.join(__dirname, GOOGLE_SERVICES));
+
+module.exports = {
+  expo: {
+    name: 'Recordatorio Vital',
+    slug: 'recordatorio-vital',
+    scheme: 'recordatoriovital',
+    version: '0.1.0',
+    orientation: 'portrait',
+    icon: './assets/icon.png',
+    userInterfaceStyle: 'light',
+    ios: {
+      supportsTablet: true,
+      bundleIdentifier: 'com.recordatoriovital.app',
+    },
+    android: {
+      package: 'com.recordatoriovital.app',
+      adaptiveIcon: {
+        backgroundColor: '#E6F4FE',
+        foregroundImage: './assets/android-icon-foreground.png',
+        backgroundImage: './assets/android-icon-background.png',
+        monochromeImage: './assets/android-icon-monochrome.png',
+      },
+      // Recordatorios de medicación a horario exacto (Android 12+)
+      permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
+      ...(hasGoogleServices && { googleServicesFile: GOOGLE_SERVICES }),
+    },
+    web: { favicon: './assets/favicon.png' },
+    plugins: [
+      'expo-router',
+      'expo-secure-store',
+      'expo-sqlite',
+      'expo-background-task',
+      ['expo-notifications', { defaultChannel: 'recordatorios' }],
+      ['expo-build-properties', { android: { usesCleartextTraffic: !IS_PROD } }],
+    ],
+  },
+};
