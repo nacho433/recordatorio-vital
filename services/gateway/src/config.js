@@ -1,0 +1,19 @@
+// Configuración del gateway desde variables de entorno
+function loadConfig(env = process.env) {
+  return {
+    redisUrl: env.REDIS_URL,
+    internalToken: env.INTERNAL_TOKEN,
+    targets: {
+      auth: env.AUTH_URL || 'http://auth:3001',
+      reminders: env.REMINDERS_URL || 'http://reminders:3002',
+      notifications: env.NOTIFICATIONS_URL || 'http://notifications:3003',
+    },
+    accessCacheTtlS: Number(env.ACCESS_CACHE_TTL_S || 30),
+    loginRateLimit: {
+      max: Number(env.LOGIN_RATE_LIMIT_MAX || 10),
+      windowS: Number(env.LOGIN_RATE_LIMIT_WINDOW_S || 60),
+    },
+  };
+}
+
+module.exports = { loadConfig };

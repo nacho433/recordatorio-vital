@@ -1,0 +1,185 @@
+// El gateway se prueba aislado: auth y reminders se reemplazan por servidores
+// falsos locales. Redis real (compose) en una base lógica dedicada (15).
+const { test, before, beforeEach, after } = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const express = require('express');
+const request = require('supertest');
+const jwt = require('jsonwebtoken');
+const { Redis } = require('ioredis');
+
+process.env.JWT_SECRET = 'secreto-de-test';
+const INTERNAL_TOKEN = 'token-interno-test';
+
+const { JWT_ISSUER } = require('@rv/shared');
+const { createApp } = require('../src/app');
+
+const redis = new Redis(process.env.TEST_REDIS_URL || 'redis://localhost:6380/15');
+const servers = [];
+let app;
+
+// Matriz de acceso que "decide" el auth falso
+const ADULTO = crypto.randomUUID();
+const LECTOR = crypto.randomUUID();
+const GESTOR = crypto.randomUUID();
+const AJENO = crypto.randomUUID();
+const matrix = {
+  [`${LECTOR}:${ADULTO}:lectura`]: true,
+  [`${GESTOR}:${ADULTO}:lectura`]: true,
+  [`${GESTOR}:${ADULTO}:gestion_completa`]: true,
+};
+let accessCalls = 0;
+let authDown = false;
+
+function listen(app) {
+  return new Promise((resolve) => {
+    const srv = app.listen(0, () => resolve(`http://127.0.0.1:${srv.address().port}`));
+    servers.push(srv);
+  });
+}
+
+// Servidor falso que devuelve lo que recibió
+function echoApp(name, extra) {
+  const a = express();
+  if (extra) extra(a);
+  a.use(express.json());
+  a.all('*', (req, res) => res.json({
+    service: name,
+    method: req.method,
+    url: req.originalUrl,
+    authorization: req.headers.authorization ?? null,
+    internalToken: req.headers['x-internal-token'] ?? null,
+    body: req.body,
+  }));
+  return a;
+}
+
+const sign = (sub, rol = 'cuidador') => jwt.sign({ rol }, process.env.JWT_SECRET, { issuer: JWT_ISSUER, subject: sub, expiresIn: '5m' });
+const as = (sub, rol) => ({ Authorization: `Bearer ${sign(sub, rol)}` });
+
+before(async () => {
+  const authUrl = await listen(echoApp('auth', (a) => {
+    a.get('/internal/access', (req, res) => {
+      if (authDown) return res.status(500).end();
+      if (req.headers['x-internal-token'] !== INTERNAL_TOKEN) return res.status(403).end();
+      accessCalls += 1;
+      const { actor, target, need } = req.query;
+      res.json({ allowed: matrix[`${actor}:${target}:${need}`] === true });
+    });
+  }));
+  const remindersUrl = await listen(echoApp('reminders'));
+  app = createApp({
+    redis,
+    config: {
+      internalToken: INTERNAL_TOKEN,
+      // notifications apunta a un puerto cerrado: simula servicio caído
+      targets: { auth: authUrl, reminders: remindersUrl, notifications: 'http://127.0.0.1:1' },
+      accessCacheTtlS: 30,
+      loginRateLimit: { max: 3, windowS: 60 },
+    },
+  });
+});
+
+beforeEach(async () => {
+  await redis.flushdb();
+  accessCalls = 0;
+  authDown = false;
+});
+
+after(async () => {
+  await redis.flushdb();
+  await redis.quit();
+  for (const s of servers) s.close();
+});
+
+test('health responde sin autenticación', async () => {
+  const res = await request(app).get('/health');
+  assert.deepEqual(res.body, { service: 'gateway', status: 'ok' });
+});
+
+test('rutas públicas de auth pasan sin JWT y el body llega intacto', async () => {
+  const res = await request(app).post('/auth/login').send({ email: 'a@b.com', password: 'x' });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.service, 'auth');
+  assert.equal(res.body.url, '/auth/login');
+  assert.deepEqual(res.body.body, { email: 'a@b.com', password: 'x' });
+});
+
+test('rutas protegidas exigen JWT válido', async () => {
+  assert.equal((await request(app).get('/users/me')).status, 401);
+  assert.equal((await request(app).get('/users/me').set({ Authorization: 'Bearer basura' })).status, 401);
+  const ok = await request(app).get('/users/me').set(as(ADULTO, 'adulto_mayor'));
+  assert.equal(ok.body.service, 'auth');
+  // el JWT se reenvía para que el servicio lo reverifique
+  assert.match(ok.body.authorization, /^Bearer /);
+});
+
+test('ruteo por prefijo conserva la ruta completa', async () => {
+  const res = await request(app).get(`/reminders/users/${ADULTO}/feed?from=2026-10-01`).set(as(ADULTO, 'adulto_mayor'));
+  assert.equal(res.body.service, 'reminders');
+  assert.equal(res.body.url, `/reminders/users/${ADULTO}/feed?from=2026-10-01`);
+  assert.equal((await request(app).get('/desconocido').set(as(ADULTO))).status, 404);
+});
+
+test('rutas internas bloqueadas y el header interno del cliente se descarta', async () => {
+  const h = { ...as(ADULTO), 'X-Internal-Token': INTERNAL_TOKEN };
+  assert.equal((await request(app).get('/internal/access').set(h)).status, 404);
+  assert.equal((await request(app).get('/auth/internal/x').set(h)).status, 404);
+  assert.equal((await request(app).get('/auth/%2e%2e/internal/access').set(h)).status, 404);
+  const res = await request(app).get('/users/me').set(h);
+  assert.equal(res.body.internalToken, null);
+});
+
+test('control de acceso: el adulto accede a lo suyo sin consultar a auth', async () => {
+  const res = await request(app).post(`/reminders/users/${ADULTO}/medications`).set(as(ADULTO, 'adulto_mayor')).send({});
+  assert.equal(res.status, 200);
+  assert.equal(accessCalls, 0);
+});
+
+test('control de acceso: matriz de cuidadores', async () => {
+  const url = `/reminders/users/${ADULTO}/medications`;
+  // lector: lee, no escribe
+  assert.equal((await request(app).get(url).set(as(LECTOR))).status, 200);
+  assert.equal((await request(app).post(url).set(as(LECTOR)).send({})).status, 403);
+  // gestor: lee y escribe
+  assert.equal((await request(app).get(url).set(as(GESTOR))).status, 200);
+  assert.equal((await request(app).delete(url).set(as(GESTOR))).status, 200);
+  // sin vínculo: nada
+  const res = await request(app).get(url).set(as(AJENO));
+  assert.equal(res.status, 403);
+  assert.equal(res.body.error.code, 'FORBIDDEN');
+});
+
+test('control de acceso: userId inválido devuelve 400', async () => {
+  const res = await request(app).get('/reminders/users/no-es-uuid/feed').set(as(LECTOR));
+  assert.equal(res.status, 400);
+});
+
+test('cache de acceso: la segunda consulta no llama a auth', async () => {
+  const url = `/reminders/users/${ADULTO}/feed`;
+  await request(app).get(url).set(as(LECTOR));
+  await request(app).get(url).set(as(LECTOR));
+  assert.equal(accessCalls, 1);
+  assert.equal(await redis.ttl(`rv:access:${LECTOR}:${ADULTO}:lectura`) > 0, true);
+});
+
+test('si auth no responde, se deniega (falla cerrado)', async () => {
+  authDown = true;
+  const res = await request(app).get(`/reminders/users/${ADULTO}/feed`).set(as(LECTOR));
+  assert.equal(res.status, 503);
+});
+
+test('servicio destino caído devuelve 502 con formato uniforme', async () => {
+  const res = await request(app).get('/notifications/device-tokens').set(as(ADULTO));
+  assert.equal(res.status, 502);
+  assert.equal(res.body.error.code, 'BAD_GATEWAY');
+});
+
+test('rate limit en login: 429 al superar el máximo', async () => {
+  for (let i = 0; i < 3; i++) {
+    assert.equal((await request(app).post('/auth/login').send({})).status, 200);
+  }
+  const res = await request(app).post('/auth/login').send({});
+  assert.equal(res.status, 429);
+  assert.equal(res.body.error.code, 'RATE_LIMITED');
+});
