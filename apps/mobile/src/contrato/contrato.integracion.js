@@ -89,6 +89,12 @@ describe('contrato app ↔ backend', () => {
     expect(filas.some((f) => f.titulo === 'Enalapril 10 mg')).toBe(true);
     expect(filas.some((f) => f.tipo_origen === 'cita' && f.titulo.startsWith('Cardiólogo — '))).toBe(true);
     expect(filas.every((f) => f.programado_para.endsWith('Z'))).toBe(true);
+
+    // listados que usa el panel web (mismo paquete @rv/client)
+    const remedios = await adulto.endpoints.medications(rosa.id);
+    expect(remedios[0]).toMatchObject({ nombre: 'Enalapril', horarios: [{ hora: '08:00' }, { hora: '20:00' }] });
+    const citas = await adulto.endpoints.appointments(rosa.id, { from: desde });
+    expect(citas.map((c) => c.titulo)).toEqual(['Cardiólogo']);
   });
 
   it('motor de sync real: confirmación local que sube al backend con el instante del teléfono', async () => {

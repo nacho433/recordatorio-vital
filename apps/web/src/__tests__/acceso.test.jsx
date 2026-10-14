@@ -22,7 +22,7 @@ describe('acceso al panel', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'clave-segura-1');
     await user.click(screen.getByRole('button', { name: 'Ingresar' }));
 
-    expect(await screen.findByRole('heading', { name: 'Hola, Juan' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Personas que acompañás' })).toBeInTheDocument();
     expect(endpoints.login).toHaveBeenCalledWith('juan@test.com', 'clave-segura-1');
     expect(screen.getByRole('navigation', { name: 'Principal' })).toBeInTheDocument();
     expect(screen.getByText('Juan Pérez')).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('acceso al panel', () => {
   it('con sesión guardada entra directo (la misma restauración que la app)', async () => {
     const { controller } = crearControlador({ usuarioGuardado: CUIDADOR });
     renderPanel('/', controller);
-    expect(await screen.findByRole('heading', { name: 'Hola, Juan' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Personas que acompañás' })).toBeInTheDocument();
   });
 
   it('un adulto mayor no usa el panel: se le indica la app', async () => {
@@ -70,7 +70,7 @@ describe('acceso al panel', () => {
     await user.type(screen.getByLabelText('Email'), 'juan@test.com');
     await user.type(screen.getByLabelText('Contraseña (mínimo 8 caracteres)'), 'clave-segura-1');
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
-    expect(await screen.findByRole('heading', { name: 'Hola, Juan' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Personas que acompañás' })).toBeInTheDocument();
     expect(endpoints.register).toHaveBeenCalledWith(expect.objectContaining({ rol: 'cuidador', email: 'juan@test.com' }));
   });
 

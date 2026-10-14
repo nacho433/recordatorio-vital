@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { createAuthController, createSession } from '@rv/client';
 import { AuthProvider } from '@rv/client/react';
 import { Rutas } from '../App';
+import { EndpointsProvider } from '../servicios-contexto';
 
 export function memoriaDeSesion() {
   const m = new Map();
@@ -30,18 +31,24 @@ export function crearControlador({ usuarioGuardado = null, endpoints = {} } = {}
     register: vi.fn(),
     logout: vi.fn().mockResolvedValue(null),
     me: vi.fn().mockImplementation(async () => usuarioGuardado),
+    relationships: vi.fn().mockResolvedValue([]),
+    notificationLog: vi.fn().mockResolvedValue([]),
     ...endpoints,
   };
   const controller = createAuthController({ endpoints: ep, session: createSession(store) });
+  controller.__endpoints = ep;
   return { controller, endpoints: ep, store };
 }
 
-export function renderPanel(ruta, controller) {
+// Las páginas usan el mismo doble de endpoints que el controlador de sesión
+export function renderPanel(ruta, controller, endpoints = controller.__endpoints ?? {}) {
   return render(
-    <AuthProvider controller={controller}>
-      <MemoryRouter initialEntries={[ruta]}>
-        <Rutas />
-      </MemoryRouter>
-    </AuthProvider>,
+    <EndpointsProvider endpoints={endpoints}>
+      <AuthProvider controller={controller}>
+        <MemoryRouter initialEntries={[ruta]}>
+          <Rutas />
+        </MemoryRouter>
+      </AuthProvider>
+    </EndpointsProvider>,
   );
 }

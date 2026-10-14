@@ -19,7 +19,16 @@ export function createEndpoints(api) {
     },
     confirm: (userId, instanceId, { canal, confirmado_en }) =>
       api.post(`${r(userId)}/instances/${instanceId}/confirm`, { canal, confirmado_en }),
+    medications: (userId, { incluirInactivos = false } = {}) =>
+      api.get(`${r(userId)}/medications${incluirInactivos ? '?incluirInactivos=true' : ''}`),
     createMedication: (userId, data) => api.post(`${r(userId)}/medications`, data),
+    appointments: (userId, { from, to } = {}) => {
+      const q = new URLSearchParams();
+      if (from) q.set('from', from);
+      if (to) q.set('to', to);
+      const qs = q.toString();
+      return api.get(`${r(userId)}/appointments${qs ? `?${qs}` : ''}`);
+    },
     createAppointment: (userId, data) => api.post(`${r(userId)}/appointments`, data),
 
     // vínculos

@@ -8,6 +8,7 @@ import { Login } from './paginas/Login';
 import { Registro } from './paginas/Registro';
 import { Inicio } from './paginas/Inicio';
 import { Alertas } from './paginas/Alertas';
+import { Persona } from './paginas/Persona';
 import { NoEncontrada } from './paginas/NoEncontrada';
 
 export function Rutas() {
@@ -17,6 +18,7 @@ export function Rutas() {
       <Route path="/registro" element={<Registro />} />
       <Route element={<Marco />}>
         <Route index element={<Inicio />} />
+        <Route path="personas/:id" element={<Persona />} />
         <Route path="alertas" element={<Alertas />} />
         <Route path="*" element={<NoEncontrada />} />
       </Route>

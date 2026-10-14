@@ -76,3 +76,25 @@ h1, h2, h3 { line-height: 1.25; margin: 0 0 0.5em; }
 .encabezado nav a { color: var(--texto); text-decoration: none; padding: 8px 4px; border-bottom: 3px solid transparent; }
 .encabezado nav a.active { border-bottom-color: var(--primario); font-weight: 700; }
 .usuario { display: flex; align-items: center; gap: 12px; }
+
+/* Contenido */
+.grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin: 16px 0; }
+.tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 20px; margin: 16px 0; }
+.grilla .tarjeta { margin: 0; }
+.cifras { list-style: none; padding: 0; margin: 8px 0; display: flex; gap: 16px; flex-wrap: wrap; }
+.cifras strong { font-size: 1.6rem; display: block; }
+.estado-ok { color: var(--exito); }
+.estado-pendiente { color: var(--texto); }
+.estado-omitido { color: var(--aviso); }
+.enlace-boton {
+  display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 8px;
+  border: 2px solid var(--primario); color: var(--primario); font-weight: 700; text-decoration: none;
+}
+.tabla { width: 100%; border-collapse: collapse; }
+.tabla th, .tabla td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--borde); }
+.fila-urgente { background: var(--alerta-fondo); }
+.etiqueta { font-weight: 700; }
+.etiqueta.estado-ok { color: var(--exito); }
+.etiqueta.estado-omitido { color: var(--aviso); }
+.lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
