@@ -42,6 +42,11 @@ module.exports = {
       'expo-background-task',
       ['expo-notifications', { defaultChannel: 'recordatorios' }],
       ['expo-build-properties', { android: { usesCleartextTraffic: !IS_PROD } }],
+      // Confirmación por voz: reconocimiento en el dispositivo (el audio no sale del teléfono)
+      ['expo-speech-recognition', {
+        microphonePermission: 'Recordatorio Vital usa el micrófono para que puedas responder con la voz si ya tomaste tu remedio. El audio no sale del teléfono.',
+        speechRecognitionPermission: 'Recordatorio Vital reconoce tu respuesta en el teléfono para confirmar las tomas.',
+      }],
     ],
   },
 };
