@@ -172,4 +172,13 @@ Pruebas:
 - `node scripts/e2e-tiempo-real.mjs`;
 - checklist manual en `apps/web/README.md`.
 
-**Próximo paso:** Fase 5 — voz (STT/TTS, confirmación por voz). Sigue pendiente la prueba en dispositivo de la Fase 3.
+**Fase 5 (voz) en curso.** Plan aprobado:
+- reconocimiento en el teléfono (`expo-speech-recognition`) y texto a voz (`expo-speech`);
+- interpretación por reglas;
+- `voice.voice_interactions` solo con metadatos;
+- cola local `interacciones_voz_pendientes`.
+
+Las columnas de las dos tablas las definió Ignacio y están en el plan de la fase.
+- Hecho: 5.0 (módulos y permiso de micrófono) y 5.1 (intérprete `interpretarRespuesta` en `@rv/client`, con tests).
+
+**Próximo paso:** etapa 5.2, la conversación de voz en la app (máquina de estados, pantalla `/voz/[instanciaId]` y confirmación con `canal = 'voz'`). Siguen pendientes las pruebas en dispositivo de las fases 3 y 5.
