@@ -110,3 +110,14 @@ h1, h2, h3 { line-height: 1.25; margin: 0 0 0.5em; }
 .regla { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
 .reemplazada { opacity: 0.7; }
 .campo select { font: inherit; min-height: 48px; padding: 8px 12px; border: 2px solid #9e9e9e; border-radius: 8px; background: var(--superficie); }
+
+/* Tiempo real */
+.conexion { font-size: 0.9rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.conexion-conectado { background: var(--exito-fondo); color: var(--exito); }
+.conexion-reconectando, .conexion-desconectado { background: var(--aviso-fondo); color: var(--aviso); }
+.anuncio:empty { display: none; }
+.anuncio { background: var(--exito-fondo); color: var(--exito); padding: 10px 14px; border-radius: 8px; }
+.anuncio-urgente {
+  display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  background: var(--alerta); color: var(--primario-texto); padding: 16px; border-radius: 12px; margin: 12px 0;
+}

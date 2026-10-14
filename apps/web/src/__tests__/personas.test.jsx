@@ -77,7 +77,7 @@ describe('dashboard de personas', () => {
     await user.type(await screen.findByLabelText('Email de la persona'), 'Carmen@Test.com');
     await user.click(screen.getByLabelText('Ver y ayudar a cargar'));
     await user.click(screen.getByRole('button', { name: 'Enviar invitación' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Invitación enviada');
+    expect(await screen.findByText(/Invitación enviada/)).toBeInTheDocument();
     expect(endpoints.invite).toHaveBeenCalledWith('carmen@test.com', 'gestion_completa');
   });
 });

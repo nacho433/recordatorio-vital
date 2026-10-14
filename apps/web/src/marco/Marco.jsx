@@ -2,6 +2,14 @@
 import { Navigate, NavLink, Outlet } from 'react-router';
 import { useAuth } from '@rv/client/react';
 import { Boton } from '../ui/componentes';
+import { TiempoRealProvider, useTiempoReal } from '../tiempoReal/TiempoReal';
+
+const TEXTO_CONEXION = { conectado: 'En vivo', reconectando: 'Reconectando…', desconectado: 'Sin conexión en vivo' };
+
+function EstadoConexion() {
+  const { estado } = useTiempoReal();
+  return <span className={`conexion conexion-${estado}`} role="status">{TEXTO_CONEXION[estado]}</span>;
+}
 
 export function Marco() {
   const { status, user, signOut } = useAuth();
@@ -21,7 +29,7 @@ export function Marco() {
   }
 
   return (
-    <>
+    <TiempoRealProvider>
       <a href="#contenido" className="saltar">Saltar al contenido</a>
       <header className="encabezado">
         <div className="contenedor encabezado-fila">
@@ -30,6 +38,7 @@ export function Marco() {
             <NavLink to="/" end>Personas</NavLink>
             <NavLink to="/alertas">Alertas</NavLink>
           </nav>
+          <EstadoConexion />
           <div className="usuario">
             <span>{user.nombre_completo}</span>
             <Boton variante="secundario" onClick={signOut}>Salir</Boton>
@@ -39,6 +48,6 @@ export function Marco() {
       <main id="contenido" className="contenedor">
         <Outlet />
       </main>
-    </>
+    </TiempoRealProvider>
   );
 }

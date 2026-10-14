@@ -10,6 +10,10 @@ SPA en React + Vite. Habla solo con el gateway.
 - **Gestión remota** (solo con permiso `gestion_completa`; con `lectura` no se ofrecen acciones y el gateway igual las rechaza): alta, edición y baja de remedios; alta, edición y cancelación de citas.
 - **Avisos:** reglas de escalamiento propias de la persona sobre la tabla `escalation_rules` de la Fase 2.5 (`condicion`, `demora_minutos`, `accion`). Las reglas del sistema se muestran sin edición; las caídas no se personalizan.
 - **Alertas:** historial de 7 días.
+- **En vivo:** el panel se conecta por Socket.IO al gateway.
+  - El dashboard, el detalle de una persona y las alertas se actualizan solos.
+  - Un anuncio accesible informa la novedad; si es una posible caída, el anuncio es urgente y queda fijo hasta cerrarlo.
+  - El indicador del encabezado muestra "En vivo" o "Reconectando…".
 
 Los cambios llegan al teléfono de la persona en su próxima sincronización.
 

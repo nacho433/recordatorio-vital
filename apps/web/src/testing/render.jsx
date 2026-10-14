@@ -7,6 +7,8 @@ import { createAuthController, createSession } from '@rv/client';
 import { AuthProvider } from '@rv/client/react';
 import { Rutas } from '../App';
 import { EndpointsProvider } from '../servicios-contexto';
+import { DependenciasTiempoReal } from '../tiempoReal/TiempoReal';
+import { crearSocketFalso } from './socketFalso';
 
 export function memoriaDeSesion() {
   const m = new Map();
@@ -41,14 +43,17 @@ export function crearControlador({ usuarioGuardado = null, endpoints = {} } = {}
 }
 
 // Las páginas usan el mismo doble de endpoints que el controlador de sesión
-export function renderPanel(ruta, controller, endpoints = controller.__endpoints ?? {}) {
+export function renderPanel(ruta, controller, endpoints = controller.__endpoints ?? {}, socket = crearSocketFalso()) {
+  const tiempoReal = { crearSocket: () => socket, renovarSesion: async () => {}, tieneToken: () => true };
   return render(
+    <DependenciasTiempoReal.Provider value={tiempoReal}>
     <EndpointsProvider endpoints={endpoints}>
       <AuthProvider controller={controller}>
         <MemoryRouter initialEntries={[ruta]}>
           <Rutas />
         </MemoryRouter>
       </AuthProvider>
-    </EndpointsProvider>,
+    </EndpointsProvider>
+    </DependenciasTiempoReal.Provider>,
   );
 }

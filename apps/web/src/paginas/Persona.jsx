@@ -10,6 +10,9 @@ import { useDatos } from '../useDatos';
 import { diasDeLaSemana, ESTADOS_TOMA, fechaHora, hora, PERMISOS } from '../formato';
 import { Boton, Mensaje } from '../ui/componentes';
 import { puedeGestionar } from '../usarVinculo';
+import { useEventosDe } from '../tiempoReal/TiempoReal';
+import { textoDeEvento } from '../tiempoReal/textosDeEventos';
+import { Anuncios } from '../tiempoReal/Anuncios';
 
 async function cargarPersona(endpoints, cuidadorId, adultoId) {
   const rels = await endpoints.relationships();
@@ -35,6 +38,15 @@ export function Persona() {
   const endpoints = useEndpoints();
   const { datos, error, cargando, recargar } = useDatos(() => cargarPersona(endpoints, user.id, id), [endpoints, user.id, id]);
   const [errorAccion, setErrorAccion] = useState(null);
+  const [anuncio, setAnuncio] = useState(null);
+  const [urgente, setUrgente] = useState(null);
+
+  // En vivo: las novedades de esta persona actualizan la pantalla
+  useEventosDe(datos?.rel ? [id] : [], (evento) => {
+    const t = textoDeEvento(evento, datos?.rel?.adulto_mayor_nombre);
+    if (t) (t.urgente ? setUrgente : setAnuncio)(t.texto);
+    recargar();
+  });
 
   async function accion(confirmacion, fn) {
     if (!window.confirm(confirmacion)) return;
@@ -64,6 +76,7 @@ export function Persona() {
     <>
       <p><Link to="/">← Personas</Link></p>
       <h1>{rel.adulto_mayor_nombre}</h1>
+      <Anuncios normal={anuncio} urgente={urgente} onCerrarUrgente={() => setUrgente(null)} />
       <p className="suave">Tu permiso: {PERMISOS[rel.nivel_permiso]}</p>
       <p><Link to={`/personas/${rel.adulto_mayor_id}/avisos`}>Cómo y cuándo se avisa</Link></p>
       <Mensaje>{errorAccion}</Mensaje>

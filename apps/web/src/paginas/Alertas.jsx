@@ -6,11 +6,14 @@ import { useAuth } from '@rv/client/react';
 import { useEndpoints } from '../servicios-contexto';
 import { useDatos } from '../useDatos';
 import { Boton, Mensaje } from '../ui/componentes';
+import { useEventosGlobales } from '../tiempoReal/TiempoReal';
 
 export function Alertas() {
   const { user } = useAuth();
   const endpoints = useEndpoints();
   const { datos, error, cargando, recargar } = useDatos(() => endpoints.notificationLog(user.id), [endpoints, user.id]);
+  // En vivo: cada aviso nuevo para este usuario actualiza la lista
+  useEventosGlobales((e) => { if (e.tipo === 'notifications.enviada') recargar(); });
 
   return (
     <>

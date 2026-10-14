@@ -23,6 +23,7 @@
     "@rv/client": "^0.1.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-router": "^8.4.0"
+    "react-router": "^8.4.0",
+    "socket.io-client": "^4.8.4"
   }
 }

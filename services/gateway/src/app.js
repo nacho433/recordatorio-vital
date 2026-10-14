@@ -35,6 +35,8 @@ function createApp({ redis, config }) {
     internalToken: config.internalToken,
     ttlS: config.accessCacheTtlS,
   });
+  // El tiempo real (Socket.IO) usa la misma decisión de acceso y el mismo cache
+  app.locals.accessService = accessService;
 
   app.use(blockInternal);
   app.post('/auth/login', rateLimit({ redis, name: 'login', ...config.loginRateLimit }));

@@ -8,6 +8,9 @@ import { useEndpoints } from '../servicios-contexto';
 import { useDatos } from '../useDatos';
 import { hora, PERMISOS } from '../formato';
 import { Boton, Campo, Mensaje, Opciones } from '../ui/componentes';
+import { useEventosDe } from '../tiempoReal/TiempoReal';
+import { textoDeEvento } from '../tiempoReal/textosDeEventos';
+import { Anuncios } from '../tiempoReal/Anuncios';
 
 async function cargarPersonas(endpoints, userId) {
   const { activos, pendientes } = separarVinculos(await endpoints.relationships(), userId);
@@ -97,10 +100,22 @@ export function Inicio() {
   const { user } = useAuth();
   const endpoints = useEndpoints();
   const { datos, error, cargando, recargar } = useDatos(() => cargarPersonas(endpoints, user.id), [endpoints, user.id]);
+  const [anuncio, setAnuncio] = useState(null);
+  const [urgente, setUrgente] = useState(null);
+
+  // En vivo: cualquier novedad de una persona acompañada actualiza el resumen
+  const activos = datos?.activos ?? [];
+  const nombres = Object.fromEntries(activos.map((p) => [p.rel.adulto_mayor_id, p.rel.adulto_mayor_nombre]));
+  useEventosDe(activos.map((p) => p.rel.adulto_mayor_id), (evento) => {
+    const t = textoDeEvento(evento, nombres[evento.adulto_id]);
+    if (t) (t.urgente ? setUrgente : setAnuncio)(t.texto);
+    recargar();
+  });
 
   return (
     <>
       <h1>Personas que acompañás</h1>
+      <Anuncios normal={anuncio} urgente={urgente} onCerrarUrgente={() => setUrgente(null)} />
       <Mensaje>{error}</Mensaje>
       {cargando && !datos ? <p role="status">Cargando…</p> : null}
       {datos && datos.activos.length === 0 ? <p>Todavía no acompañás a nadie. Invitá a una persona con su email.</p> : null}
