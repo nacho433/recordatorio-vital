@@ -1,12 +1,15 @@
 // Detalle de una persona acompañada: su día, sus remedios y sus próximas citas.
-// En esta etapa es solo lectura; la gestión remota llega en la 4.3.
+// Con permiso gestion_completa se cargan y editan remedios y citas; con
+// lectura solo se ven (el gateway lo exige igual en cada pedido).
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { aFilaLocal, rangoDelDia } from '@rv/client';
+import { aFilaLocal, mensajeDeError, rangoDelDia } from '@rv/client';
 import { useAuth } from '@rv/client/react';
 import { useEndpoints } from '../servicios-contexto';
 import { useDatos } from '../useDatos';
 import { diasDeLaSemana, ESTADOS_TOMA, fechaHora, hora, PERMISOS } from '../formato';
-import { Mensaje } from '../ui/componentes';
+import { Boton, Mensaje } from '../ui/componentes';
+import { puedeGestionar } from '../usarVinculo';
 
 async function cargarPersona(endpoints, cuidadorId, adultoId) {
   const rels = await endpoints.relationships();
@@ -30,7 +33,19 @@ export function Persona() {
   const { id } = useParams();
   const { user } = useAuth();
   const endpoints = useEndpoints();
-  const { datos, error, cargando } = useDatos(() => cargarPersona(endpoints, user.id, id), [endpoints, user.id, id]);
+  const { datos, error, cargando, recargar } = useDatos(() => cargarPersona(endpoints, user.id, id), [endpoints, user.id, id]);
+  const [errorAccion, setErrorAccion] = useState(null);
+
+  async function accion(confirmacion, fn) {
+    if (!window.confirm(confirmacion)) return;
+    setErrorAccion(null);
+    try {
+      await fn();
+      await recargar();
+    } catch (err) {
+      setErrorAccion(mensajeDeError(err));
+    }
+  }
 
   if (cargando && !datos) return <p role="status">Cargando…</p>;
   if (error) return <Mensaje>{error}</Mensaje>;
@@ -44,11 +59,14 @@ export function Persona() {
   }
 
   const { rel, filas, remedios, citas } = datos;
+  const gestiona = puedeGestionar(rel);
   return (
     <>
       <p><Link to="/">← Personas</Link></p>
       <h1>{rel.adulto_mayor_nombre}</h1>
       <p className="suave">Tu permiso: {PERMISOS[rel.nivel_permiso]}</p>
+      <p><Link to={`/personas/${rel.adulto_mayor_id}/avisos`}>Cómo y cuándo se avisa</Link></p>
+      <Mensaje>{errorAccion}</Mensaje>
 
       <section aria-labelledby="titulo-hoy" className="tarjeta">
         <h2 id="titulo-hoy">Hoy</h2>
@@ -74,6 +92,7 @@ export function Persona() {
 
       <section aria-labelledby="titulo-remedios" className="tarjeta">
         <h2 id="titulo-remedios">Remedios</h2>
+        {gestiona ? <p><Link className="enlace-boton" to={`/personas/${rel.adulto_mayor_id}/remedios/nuevo`}>Agregar remedio</Link></p> : null}
         {remedios.length === 0 ? <p>No tiene remedios cargados.</p> : (
           <ul className="lista">
             {remedios.map((m) => (
@@ -82,6 +101,15 @@ export function Persona() {
                 <div className="suave">
                   {m.horarios.map((h) => `${h.hora} (${diasDeLaSemana(h.dias_semana)})`).join(' · ')}
                 </div>
+                {gestiona ? (
+                  <div className="acciones">
+                    <Link className="enlace-boton" to={`/personas/${rel.adulto_mayor_id}/remedios/${m.id}`} aria-label={`Editar ${m.nombre}`}>Editar</Link>
+                    <Boton variante="peligro" aria-label={`Dar de baja ${m.nombre}`}
+                      onClick={() => accion(`¿Dar de baja ${m.nombre}? Deja de recordarse, pero se conserva el historial.`, () => endpoints.deactivateMedication(rel.adulto_mayor_id, m.id))}>
+                      Dar de baja
+                    </Boton>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -90,12 +118,22 @@ export function Persona() {
 
       <section aria-labelledby="titulo-citas" className="tarjeta">
         <h2 id="titulo-citas">Próximas citas y estudios</h2>
+        {gestiona ? <p><Link className="enlace-boton" to={`/personas/${rel.adulto_mayor_id}/citas/nueva`}>Agregar cita</Link></p> : null}
         {citas.length === 0 ? <p>No tiene citas próximas.</p> : (
           <ul className="lista">
             {citas.map((c) => (
               <li key={c.id}>
                 <strong>{c.titulo}</strong> — {fechaHora(c.fecha_hora)}
                 {c.lugar ? <div className="suave">{c.lugar}</div> : null}
+                {gestiona ? (
+                  <div className="acciones">
+                    <Link className="enlace-boton" to={`/personas/${rel.adulto_mayor_id}/citas/${c.id}`} aria-label={`Editar ${c.titulo}`}>Editar</Link>
+                    <Boton variante="peligro" aria-label={`Cancelar ${c.titulo}`}
+                      onClick={() => accion(`¿Cancelar la cita ${c.titulo}?`, () => endpoints.cancelAppointment(rel.adulto_mayor_id, c.id))}>
+                      Cancelar cita
+                    </Boton>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

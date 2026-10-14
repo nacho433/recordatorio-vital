@@ -4,16 +4,18 @@ const { createEscalationService } = require('./services/escalationService');
 const { createPushProviderFromEnv } = require('./services/pushProvider');
 const { createDelayQueue, createConfirmedStore } = require('./services/delayQueue');
 const { startSubscriber } = require('./events/subscriber');
+const { createRulesService } = require('./services/rulesService');
 
 const PORT = process.env.PORT || 3003;
 
 const bus = createBus({ source: SERVICE });
+const authClient = createAuthClient({
+  baseUrl: process.env.AUTH_URL || 'http://auth:3001',
+  internalToken: process.env.INTERNAL_TOKEN,
+});
 const escalation = createEscalationService({
   bus,
-  authClient: createAuthClient({
-    baseUrl: process.env.AUTH_URL || 'http://auth:3001',
-    internalToken: process.env.INTERNAL_TOKEN,
-  }),
+  authClient,
   pushProvider: createPushProviderFromEnv(),
   delayQueue: createDelayQueue(bus.redis),
   confirmed: createConfirmedStore(bus.redis),
@@ -25,4 +27,5 @@ startSubscriber({ bus, escalation }).catch((err) => {
   process.exit(1);
 });
 
-createApp().listen(PORT, () => console.log(`[${SERVICE}] escuchando en :${PORT}`));
+createApp({ rules: createRulesService({ authClient }) })
+  .listen(PORT, () => console.log(`[${SERVICE}] escuchando en :${PORT}`));

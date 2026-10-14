@@ -30,4 +30,18 @@ module.exports = {
     if (!entry) throw notFound('Aviso no encontrado');
     res.json(entry);
   }),
+  // Reglas de escalamiento
+  listRules: asyncHandler(async (req, res) => {
+    res.json(await req.app.locals.rules.listar(req.valid.params.userId));
+  }),
+  createRule: asyncHandler(async (req, res) => {
+    res.status(201).json(await req.app.locals.rules.crear(req.valid.params.userId, req.valid.body));
+  }),
+  updateRule: asyncHandler(async (req, res) => {
+    res.json(await req.app.locals.rules.actualizar(req.valid.params.userId, req.valid.params.id, req.valid.body));
+  }),
+  deleteRule: asyncHandler(async (req, res) => {
+    await req.app.locals.rules.eliminar(req.valid.params.userId, req.valid.params.id);
+    res.status(204).end();
+  }),
 };

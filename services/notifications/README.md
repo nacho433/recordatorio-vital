@@ -10,6 +10,9 @@ Consume eventos del bus, aplica las reglas de escalamiento, envía avisos push y
 | POST | `/notifications/device-tokens` | `{ plataforma: 'android' \| 'ios' \| 'web', push_token }`. Si el token ya existía, se reasigna al usuario actual |
 | DELETE | `/notifications/device-tokens/:id` | Desactiva un dispositivo propio |
 | GET | `/notifications/users/:userId/log?from&to` | Avisos recibidos por ese usuario (por defecto los últimos 7 días; máximo 31). El gateway controla el acceso |
+| GET | `/notifications/users/:userId/escalation-rules` | `{ propias, globales }` de la tabla `escalation_rules` (Fase 2.5). Requiere permiso de lectura |
+| POST | `/notifications/users/:userId/escalation-rules` | Crea una regla propia: `{ condicion, demora_minutos, accion }`. El servidor fija `id` y `user_id`. Requiere `gestion_completa` |
+| PUT / DELETE | `/notifications/users/:userId/escalation-rules/:id` | Edita o borra una regla **propia**; las globales (`user_id NULL`) nunca se modifican por esta vía |
 | POST | `/notifications/log/:id/ack` | Acuse de recibo desde la app del destinatario: `enviado` → `entregado`. Es idempotente; solo puede hacerlo el destinatario |
 
 ## Eventos que consume (grupo `notifications`)
@@ -39,6 +42,12 @@ INSERT INTO notifications.escalation_rules (user_id, condicion, demora_minutos, 
   ('<adulto>', 'toma_omitida', 0,  'notificar_usuario'),
   ('<adulto>', 'toma_omitida', 30, 'notificar_cuidadores');
 ```
+
+### Administración desde el panel
+- Opera sobre la tabla `escalation_rules` de la Fase 2.5, **sin migración ni columnas nuevas**: `id`, `user_id`, `condicion`, `demora_minutos`, `accion`.
+- Solo para adultos mayores.
+- `condicion` ∈ `toma_omitida`, `cita_proxima`; `accion` ∈ `notificar_usuario`, `notificar_cuidadores`; `demora_minutos` entre 0 y 1440.
+- **Las caídas no se personalizan:** una regla propia reemplazaría a la global y podría demorar o desviar una alerta de emergencia. Siempre se avisa enseguida a quienes acompañan.
 
 ## Push
 - La interfaz es `send({ tokens, titulo, cuerpo, prioridad, data }) → { estado_entrega, tokensInvalidos }`.

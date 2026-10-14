@@ -9,6 +9,9 @@ import { Registro } from './paginas/Registro';
 import { Inicio } from './paginas/Inicio';
 import { Alertas } from './paginas/Alertas';
 import { Persona } from './paginas/Persona';
+import { FormRemedio } from './paginas/FormRemedio';
+import { FormCita } from './paginas/FormCita';
+import { Avisos } from './paginas/Avisos';
 import { NoEncontrada } from './paginas/NoEncontrada';
 
 export function Rutas() {
@@ -19,6 +22,11 @@ export function Rutas() {
       <Route element={<Marco />}>
         <Route index element={<Inicio />} />
         <Route path="personas/:id" element={<Persona />} />
+        <Route path="personas/:id/remedios/nuevo" element={<FormRemedio />} />
+        <Route path="personas/:id/remedios/:medId" element={<FormRemedio />} />
+        <Route path="personas/:id/citas/nueva" element={<FormCita />} />
+        <Route path="personas/:id/citas/:citaId" element={<FormCita />} />
+        <Route path="personas/:id/avisos" element={<Avisos />} />
         <Route path="alertas" element={<Alertas />} />
         <Route path="*" element={<NoEncontrada />} />
       </Route>

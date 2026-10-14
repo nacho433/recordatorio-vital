@@ -62,6 +62,7 @@ describe('contrato app ↔ backend', () => {
   const cuidador = cliente();
   let rosa;
   let juan;
+  let relId;
 
   beforeAll(async () => {
     rosa = await registrar(adulto, 'adulto_mayor');
@@ -73,6 +74,7 @@ describe('contrato app ↔ backend', () => {
     expect(inv.estado).toBe('pendiente');
     const rels = await adulto.endpoints.relationships();
     expect(rels[0].cuidador_nombre).toBe('Juan Contrato');
+    relId = inv.id;
     const acc = await adulto.endpoints.acceptRelationship(inv.id, 'lectura');
     expect(acc.estado).toBe('activo');
   });
@@ -125,6 +127,35 @@ describe('contrato app ↔ backend', () => {
     await expect(cuidador.endpoints.createMedication(rosa.id, { nombre: 'X', horarios: [{ hora: '09:00' }] }))
       .rejects.toMatchObject({ status: 403 });
   });
+
+  it('gestión remota del panel: el permiso se aplica en el gateway y las reglas usan la tabla de la Fase 2.5', async () => {
+    const regla = { condicion: 'toma_omitida', demora_minutos: 30, accion: 'notificar_cuidadores' };
+    // con permiso de lectura: puede ver las reglas, no cambiarlas
+    const vista = await cuidador.endpoints.escalationRules(rosa.id);
+    expect(vista.propias).toEqual([]);
+    expect(vista.globales.length).toBeGreaterThanOrEqual(3);
+    await expect(cuidador.endpoints.createEscalationRule(rosa.id, regla)).rejects.toMatchObject({ status: 403 });
+
+    // la persona le da permiso de gestión
+    await adulto.endpoints.changePermission(relId, 'gestion_completa');
+    await new Promise((r) => setTimeout(r, 31000)); // el gateway cachea la decisión de acceso 30 s
+
+    const creada = await cuidador.endpoints.createEscalationRule(rosa.id, regla);
+    expect(Object.keys(creada).sort()).toEqual(['accion', 'condicion', 'demora_minutos', 'id', 'user_id']);
+    expect(creada).toMatchObject({ ...regla, user_id: rosa.id });
+    const editada = await cuidador.endpoints.updateEscalationRule(rosa.id, creada.id, { ...regla, demora_minutos: 45 });
+    expect(editada.demora_minutos).toBe(45);
+    await expect(cuidador.endpoints.createEscalationRule(rosa.id, { ...regla, condicion: 'caida_detectada' }))
+      .rejects.toMatchObject({ status: 400 });
+    await cuidador.endpoints.deleteEscalationRule(rosa.id, creada.id);
+
+    // remedios y citas desde el panel
+    const [remedio] = await cuidador.endpoints.medications(rosa.id);
+    const cambiado = await cuidador.endpoints.updateMedication(rosa.id, remedio.id, { dosis: '20 mg', horarios: [{ hora: '09:00', dias_semana: [1, 3, 5] }] });
+    expect(cambiado).toMatchObject({ dosis: '20 mg', horarios: [{ hora: '09:00', dias_semana: [1, 3, 5] }] });
+    const [cita] = await cuidador.endpoints.appointments(rosa.id);
+    expect((await cuidador.endpoints.cancelAppointment(rosa.id, cita.id)).estado).toBe('cancelada');
+  }, 60000);
 
   it('registro de dispositivo, historial de alertas y acuse de recibo', async () => {
     const disp = await cuidador.endpoints.registerDevice('android', `token-contrato-${Date.now()}-abcdef`);

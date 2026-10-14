@@ -22,6 +22,8 @@ export function createEndpoints(api) {
     medications: (userId, { incluirInactivos = false } = {}) =>
       api.get(`${r(userId)}/medications${incluirInactivos ? '?incluirInactivos=true' : ''}`),
     createMedication: (userId, data) => api.post(`${r(userId)}/medications`, data),
+    updateMedication: (userId, id, data) => api.patch(`${r(userId)}/medications/${id}`, data),
+    deactivateMedication: (userId, id) => api.del(`${r(userId)}/medications/${id}`),
     appointments: (userId, { from, to } = {}) => {
       const q = new URLSearchParams();
       if (from) q.set('from', from);
@@ -30,17 +32,26 @@ export function createEndpoints(api) {
       return api.get(`${r(userId)}/appointments${qs ? `?${qs}` : ''}`);
     },
     createAppointment: (userId, data) => api.post(`${r(userId)}/appointments`, data),
+    updateAppointment: (userId, id, data) => api.patch(`${r(userId)}/appointments/${id}`, data),
+    cancelAppointment: (userId, id) => api.del(`${r(userId)}/appointments/${id}`),
 
     // vínculos
     relationships: () => api.get('/relationships'),
     invite: (adulto_mayor_email, nivel_permiso) => api.post('/relationships', { adulto_mayor_email, nivel_permiso }),
     acceptRelationship: (id, nivel_permiso) => api.post(`/relationships/${id}/accept`, { nivel_permiso }),
     revokeRelationship: (id) => api.post(`/relationships/${id}/revoke`, {}),
+    changePermission: (id, nivel_permiso) => api.patch(`/relationships/${id}`, { nivel_permiso }),
 
     // notificaciones
     registerDevice: (plataforma, push_token) => api.post('/notifications/device-tokens', { plataforma, push_token }),
     deactivateDevice: (id) => api.del(`/notifications/device-tokens/${id}`),
     notificationLog: (userId) => api.get(`/notifications/users/${userId}/log`),
     ackNotification: (id) => api.post(`/notifications/log/${id}/ack`, {}),
+
+    // reglas de escalamiento (tabla notifications.escalation_rules de la Fase 2.5)
+    escalationRules: (userId) => api.get(`/notifications/users/${userId}/escalation-rules`),
+    createEscalationRule: (userId, regla) => api.post(`/notifications/users/${userId}/escalation-rules`, regla),
+    updateEscalationRule: (userId, id, regla) => api.put(`/notifications/users/${userId}/escalation-rules/${id}`, regla),
+    deleteEscalationRule: (userId, id) => api.del(`/notifications/users/${userId}/escalation-rules/${id}`),
   };
 }

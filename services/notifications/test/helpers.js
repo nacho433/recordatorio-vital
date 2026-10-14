@@ -11,6 +11,7 @@ const { createApp } = require('../src/app');
 const { createEscalationService } = require('../src/services/escalationService');
 const { createStubPushProvider } = require('../src/services/pushProvider');
 const { createDelayQueue, createConfirmedStore } = require('../src/services/delayQueue');
+const { createRulesService } = require('../src/services/rulesService');
 
 const TEST_REDIS_URL = process.env.TEST_REDIS_URL_NOTIF || 'redis://localhost:6380/14';
 const silent = { error() {}, info() {} };
@@ -63,7 +64,8 @@ function createContext() {
     delayQueue: createDelayQueue(redis()),
     confirmed: createConfirmedStore(redis()),
   });
-  return { app: createApp(), escalation, clock, published, users, auth, sends };
+  const app = createApp({ rules: createRulesService({ authClient }) });
+  return { app, escalation, clock, published, users, auth, sends };
 }
 
 // Adulto mayor con cuidadores activos, registrado en el auth falso

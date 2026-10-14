@@ -4,6 +4,15 @@ SPA en React + Vite. Habla solo con el gateway.
 
 **Reutiliza el mismo código que la app móvil:** el cliente API con refresh automático, los endpoints, la sesión, el controlador de auth, el contexto de React (`@rv/client/react`), las validaciones y los mapeos vienen de `packages/client` (`@rv/client`). No hay una segunda implementación.
 
+## Qué hace
+- **Personas:** resumen de hoy de cada persona acompañada (tomadas, pendientes, sin confirmar, próxima toma) e invitación por email.
+- **Detalle de una persona:** su día, sus remedios con horarios y días, y sus próximas citas.
+- **Gestión remota** (solo con permiso `gestion_completa`; con `lectura` no se ofrecen acciones y el gateway igual las rechaza): alta, edición y baja de remedios; alta, edición y cancelación de citas.
+- **Avisos:** reglas de escalamiento propias de la persona sobre la tabla `escalation_rules` de la Fase 2.5 (`condicion`, `demora_minutos`, `accion`). Las reglas del sistema se muestran sin edición; las caídas no se personalizan.
+- **Alertas:** historial de 7 días.
+
+Los cambios llegan al teléfono de la persona en su próxima sincronización.
+
 ## Desarrollo
 
 ```bash

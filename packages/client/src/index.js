@@ -12,3 +12,7 @@ export {
 export { formatearFechaCita, tituloDe, aFilaLocal, rangoDelDia, puedeConfirmarse } from './feed/mapeo.js';
 export { resumenDelDia } from './feed/resumen.js';
 export { separarVinculos, describirAviso } from './cuidador/cuidador.js';
+export {
+  medicamentoDesdeFormulario, formularioDeMedicamento, citaDesdeFormulario, formularioDeCita, isoAFechaYHoraLocal,
+  reglaDesdeFormulario, CATEGORIAS_CITA, CONDICIONES_REGLA, ACCIONES_REGLA, MAX_DEMORA_MINUTOS,
+} from './formularios.js';
