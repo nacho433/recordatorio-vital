@@ -44,3 +44,22 @@ En desarrollo, `/api/*` y `/socket.io` pasan por el proxy de Vite al gateway (`l
 ```bash
 npm test -w @rv/web   # Vitest + Testing Library (jsdom)
 ```
+
+## Prueba manual en el navegador (checklist de la Fase 4)
+
+Preparación:
+- `docker compose up -d` y `npm run dev -w @rv/web`;
+- dos pestañas: **A** = panel del cuidador; **B** = consola o `curl`, para actuar como el adulto mayor por la API. El script `scripts/e2e-tiempo-real.mjs` hace lo mismo de forma automática.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Crear una cuenta de acompañante en el panel | Entra a "Personas que acompañás"; el encabezado dice **En vivo** |
+| 2 | Invitar por email a un adulto mayor ya registrado; aceptar desde la API con permiso `lectura` | Aparece su tarjeta con el resumen de hoy |
+| 3 | Con permiso `lectura`, abrir su detalle | No hay botones de agregar, editar ni dar de baja |
+| 4 | Cambiar el permiso a `gestion_completa` (API) y esperar 30 s | Aparecen las acciones; agregar un remedio con días y horarios |
+| 5 | Desde la API, confirmar una toma del adulto | El panel se actualiza **sin recargar** y anuncia "… confirmó la toma de las …" |
+| 6 | En "Cómo y cuándo se avisa", agregar "toma sin confirmar → avisar a quienes acompañan, 30 minutos" | Se ve en "Reglas propias" y la regla del sistema figura como reemplazada |
+| 7 | Abrir "Ver reporte de tomas" | Indicadores de 7 y 30 días, gráfico diario legible (etiquetas sin superponerse, tooltip al pasar el mouse) y tabla en "Ver los datos como tabla" |
+| 8 | Publicar una caída sintética (paso 8 de `scripts/e2e-fase2.sh`) | Anuncio urgente en rojo, fijo hasta tocar "Entendido" |
+| 9 | Revocar el vínculo desde la API con el panel abierto | Al minuto deja de recibir eventos de esa persona |
+| 10 | Detener el gateway (`docker compose stop gateway`) y volver a levantarlo | El indicador pasa a "Reconectando…" y vuelve solo a "En vivo" |

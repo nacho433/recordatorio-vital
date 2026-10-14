@@ -156,4 +156,38 @@ Tests de la app: `npm test` y `npm run test:contrato` (contra el backend real). 
 
 **Pendiente de la Fase 3 (decisión del 2026-10-13):** correr en un teléfono Android físico el checklist manual de `apps/mobile/README.md`. Se avanzó a la Fase 4 sin hacerlo porque no había dispositivo disponible. La fase se considera cerrada recién cuando ese checklist pase. Lo que queda por validar es propio del dispositivo: alarmas a horario, permisos, acción desde la notificación, reinicio y push real. La lógica y el contrato con el backend ya están cubiertos por tests.
 
-**Próximo paso:** Fase 4 — panel web del cuidador.
+**Fase 4 completa en código.** Panel web del cuidador en  (React + Vite):
+- dashboard;
+- detalle de cada persona;
+- gestión remota con permisos;
+- editor de reglas de escalamiento sobre la tabla de la Fase 2.5, sin migración;
+- tiempo real con Socket.IO en el gateway;
+- reportes de adherencia ( sin tablas, con datos de reminders).
+
+La lógica de cliente (API, sesión, contexto de React, validaciones, formularios) vive en  () y la comparten la app y el panel.
+
+Pruebas:
+- Unknown command: "test"
+
+
+Did you mean this?
+  npm test # Test a package
+To see a list of supported npm commands, run:
+  npm help en la raíz;
+-  en  (contra el backend real);
+- == Preparación: adulto, cuidador vinculado y cuidador ajeno
+== 1. Confirmación en vivo
+  ✓ el cuidador vinculado se suscribe a Rosa
+  ✓ llega reminders.toma_confirmada con los datos mínimos
+== 2. Sin vínculo no hay suscripción
+  ✓ un cuidador ajeno recibe FORBIDDEN
+  ✓ un token inválido no conecta
+== 3. Toma omitida y aviso al cuidador (espera al job de omisión, hasta 90 s)
+  ✓ llega reminders.toma_omitida en vivo
+  ✓ llega notifications.enviada al cuidador (su aviso)
+  ✓ el cuidador ajeno no recibió ningún evento
+
+Todo OK;
+- checklist manual en .
+
+**Próximo paso:** Fase 5 — voz (STT/TTS, confirmación por voz). Sigue pendiente la prueba en dispositivo de la Fase 3.
