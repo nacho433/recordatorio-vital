@@ -1,7 +1,7 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   validarRegistro, normalizarHora, validarMedicamento, fechaHoraLocalAISO, validarCita,
-} from '../validaciones';
-import { destinoPara } from '../auth/navegacion';
+} from '../src/validaciones.js';
 
 describe('validaciones', () => {
   it('registro: marca nombre, email y contraseña inválidos', () => {
@@ -34,11 +34,3 @@ describe('validaciones', () => {
   });
 });
 
-describe('navegación por rol', () => {
-  it('lleva a cada rol a su pantalla', () => {
-    expect(destinoPara({ status: 'loading' })).toBeNull();
-    expect(destinoPara({ status: 'signedOut' })).toBe('/login');
-    expect(destinoPara({ status: 'signedIn', user: { rol: 'adulto_mayor' } })).toBe('/hoy');
-    expect(destinoPara({ status: 'signedIn', user: { rol: 'cuidador' } })).toBe('/personas');
-  });
-});

@@ -1,4 +1,5 @@
-import { aFilaLocal, tituloDe, rangoDelDia, puedeConfirmarse } from '../mapeo';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { aFilaLocal, tituloDe, rangoDelDia, puedeConfirmarse } from '../src/feed/mapeo.js';
 
 const toma = {
   id: 'i1', tipo_origen: 'medicacion', origen_id: 'm1', programado_para: '2026-10-10T11:00:00.000Z',

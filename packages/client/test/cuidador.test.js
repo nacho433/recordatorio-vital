@@ -1,4 +1,5 @@
-import { separarVinculos, describirAviso } from '../cuidador';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { separarVinculos, describirAviso } from '../src/cuidador/cuidador.js';
 
 describe('vista del cuidador', () => {
   it('separa activos y pendientes propios, sin revocados ni ajenos', () => {

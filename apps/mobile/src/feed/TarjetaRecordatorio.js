@@ -2,7 +2,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Boton } from '../ui/components';
 import { colors, font } from '../ui/theme';
-import { puedeConfirmarse } from './mapeo';
+import { puedeConfirmarse } from '@rv/client';
 
 const fmtHora = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
 

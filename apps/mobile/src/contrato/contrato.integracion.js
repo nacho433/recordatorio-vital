@@ -1,10 +1,7 @@
 // Test de contrato app ↔ backend: usa el cliente API y los endpoints de la app
 // contra el gateway real (docker compose levantado). No corre con `npm test`;
 // se ejecuta con `npm run test:contrato`.
-import { createApiClient } from '../api/client';
-import { createEndpoints } from '../api/endpoints';
-import { createSession } from '../auth/session';
-import { aFilaLocal, rangoDelDia } from '../feed/mapeo';
+import { createApiClient, createEndpoints, createSession, aFilaLocal, rangoDelDia } from '@rv/client';
 import { crearDbDePrueba } from '../testing/sqlJsDb';
 import { createMotor } from '../sync/motor';
 import * as colaRepo from '../db/colaRepo';

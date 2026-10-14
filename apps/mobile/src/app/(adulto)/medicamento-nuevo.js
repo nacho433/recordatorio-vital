@@ -5,8 +5,7 @@ import { View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { useAuth } from '../../auth/AuthContext';
 import { endpoints } from '../../services';
-import { mensajeDeError } from '../../errores';
-import { normalizarHora, validarMedicamento } from '../../validaciones';
+import { mensajeDeError, normalizarHora, validarMedicamento } from '@rv/client';
 import { Boton, Campo, Mensaje, Pantalla, Parrafo, Titulo } from '../../ui/components';
 
 export default function MedicamentoNuevo() {

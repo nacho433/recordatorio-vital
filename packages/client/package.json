@@ -1,0 +1,17 @@
+{
+  "name": "@rv/client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cliente del gateway compartido por la app móvil y el panel web: API, sesión, validaciones y mapeos",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.7"
+  }
+}

@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@react-native-community/netinfo": "12.0.1",
+    "@rv/client": "file:../../packages/client",
     "expo": "~57.0.27",
     "expo-background-task": "~57.0.21",
     "expo-build-properties": "~57.0.22",
@@ -41,6 +42,9 @@
     "sql.js": "^1.14.2"
   },
   "jest": {
-    "preset": "jest-expo"
+    "preset": "jest-expo",
+    "modulePaths": [
+      "<rootDir>/node_modules"
+    ]
   }
 }

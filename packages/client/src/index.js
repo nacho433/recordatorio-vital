@@ -1,0 +1,13 @@
+// @rv/client: lógica de cliente compartida por la app móvil y el panel web.
+// JavaScript puro, sin dependencias de plataforma: el almacenamiento (SecureStore
+// en el teléfono, sessionStorage en el navegador) y fetch se inyectan.
+export { ApiError, createApiClient } from './api/client.js';
+export { createEndpoints } from './api/endpoints.js';
+export { createSession } from './auth/session.js';
+export { createAuthController } from './auth/authController.js';
+export { mensajeDeError } from './errores.js';
+export {
+  validarRegistro, normalizarHora, validarMedicamento, fechaHoraLocalAISO, validarCita,
+} from './validaciones.js';
+export { formatearFechaCita, tituloDe, aFilaLocal, rangoDelDia, puedeConfirmarse } from './feed/mapeo.js';
+export { separarVinculos, describirAviso } from './cuidador/cuidador.js';

@@ -8,7 +8,7 @@
 import * as feedRepo from '../db/feedRepo';
 import * as colaRepo from '../db/colaRepo';
 import * as metaRepo from '../db/metaRepo';
-import { aFilaLocal } from '../feed/mapeo';
+import { aFilaLocal } from '@rv/client';
 
 const HORIZONTE_H = 48;
 const RETENCION_H = 48; // lo anterior a esto se borra del teléfono

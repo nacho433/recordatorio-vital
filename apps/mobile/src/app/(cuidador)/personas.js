@@ -4,8 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, router, Stack } from 'expo-router';
 import { useAuth } from '../../auth/AuthContext';
 import { endpoints } from '../../services';
-import { mensajeDeError } from '../../errores';
-import { separarVinculos } from '../../cuidador/cuidador';
+import { mensajeDeError, separarVinculos } from '@rv/client';
 import { Boton, Campo, Mensaje, Opciones, Pantalla, Parrafo, Titulo } from '../../ui/components';
 import { colors, font, TOUCH_MIN } from '../../ui/theme';
 

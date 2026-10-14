@@ -11,7 +11,8 @@ recordatorio-vital/
 ├── CLAUDE.md              # Contexto del proyecto para desarrollar con Claude
 ├── docker-compose.yml     # Entorno de desarrollo local
 ├── db/init/               # Scripts de inicialización de la base (esquemas)
-├── packages/shared/       # Constantes y catálogo de eventos compartidos
+├── packages/shared/       # Backend: errores, validación, JWT, bus de eventos (CommonJS)
+├── packages/client/       # Frontends: cliente API, sesión, validaciones (ESM, app + panel)
 ├── services/              # Microservicios
 │   ├── gateway/           # API Gateway (Node/Express)      :3000
 │   ├── auth/              # Usuarios y autenticación (Node)  :3001

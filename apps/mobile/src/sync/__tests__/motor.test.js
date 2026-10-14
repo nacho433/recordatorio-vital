@@ -1,6 +1,6 @@
 import { crearDbDePrueba } from '../../testing/sqlJsDb';
 import { createMotor } from '../motor';
-import { ApiError } from '../../api/client';
+import { ApiError } from '@rv/client';
 import * as feedRepo from '../../db/feedRepo';
 import * as colaRepo from '../../db/colaRepo';
 import * as metaRepo from '../../db/metaRepo';

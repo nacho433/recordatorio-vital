@@ -1,6 +1,7 @@
-import { createAuthController } from '../authController';
-import { createSession } from '../session';
-import { ApiError } from '../../api/client';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createAuthController } from '../src/auth/authController.js';
+import { createSession } from '../src/auth/session.js';
+import { ApiError } from '../src/api/client.js';
 
 function memoryStore() {
   const m = new Map();
@@ -18,12 +19,12 @@ const TOKENS = { accessToken: 'a1', refreshToken: 'r1', user: USER };
 function setup(endpointOverrides = {}) {
   const store = memoryStore();
   const session = createSession(store);
-  const hooks = { onSignedIn: jest.fn(), beforeSignOut: jest.fn(), afterSignOut: jest.fn() };
+  const hooks = { onSignedIn: vi.fn(), beforeSignOut: vi.fn(), afterSignOut: vi.fn() };
   const endpoints = {
-    login: jest.fn().mockResolvedValue(TOKENS),
-    register: jest.fn().mockResolvedValue(TOKENS),
-    logout: jest.fn().mockResolvedValue(null),
-    me: jest.fn().mockResolvedValue({ ...USER, nombre_completo: 'Rosa Pérez' }),
+    login: vi.fn().mockResolvedValue(TOKENS),
+    register: vi.fn().mockResolvedValue(TOKENS),
+    logout: vi.fn().mockResolvedValue(null),
+    me: vi.fn().mockResolvedValue({ ...USER, nombre_completo: 'Rosa Pérez' }),
     ...endpointOverrides,
   };
   const auth = createAuthController({ endpoints, session, hooks });
@@ -41,14 +42,14 @@ describe('sesión', () => {
   });
 
   it('login fallido no cambia el estado', async () => {
-    const { auth } = setup({ login: jest.fn().mockRejectedValue(new ApiError(401, 'INVALID_CREDENTIALS', 'x')) });
+    const { auth } = setup({ login: vi.fn().mockRejectedValue(new ApiError(401, 'INVALID_CREDENTIALS', 'x')) });
     await auth.restore();
     await expect(auth.signIn('a@b.com', 'mala')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
     expect(auth.getState().status).toBe('signedOut');
   });
 
   it('al abrir la app con sesión guardada entra aunque no haya red', async () => {
-    const { auth, store } = setup({ me: jest.fn().mockRejectedValue(new ApiError(0, 'NETWORK', 'sin red')) });
+    const { auth, store } = setup({ me: vi.fn().mockRejectedValue(new ApiError(0, 'NETWORK', 'sin red')) });
     store.m.set('rv.refreshToken', 'r1');
     store.m.set('rv.user', JSON.stringify(USER));
     await auth.restore();

@@ -7,7 +7,7 @@ import { Link, Stack } from 'expo-router';
 import { useAuth } from '../../auth/AuthContext';
 import { motor } from '../../sync';
 import { abrirAjusteAlarmaExacta, debeOfrecerAlarmaExacta } from '../../sync/permisos';
-import { rangoDelDia } from '../../feed/mapeo';
+import { rangoDelDia } from '@rv/client';
 import { TarjetaRecordatorio } from '../../feed/TarjetaRecordatorio';
 import { EstadoSync } from '../../feed/EstadoSync';
 import { Boton, Mensaje, Parrafo, Titulo } from '../../ui/components';

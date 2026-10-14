@@ -1,4 +1,5 @@
-import { createApiClient, ApiError } from '../client';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createApiClient, ApiError } from '../src/api/client.js';
 
 const res = (status, body) => ({ ok: status < 400, status, json: async () => body });
 
@@ -18,7 +19,7 @@ function fakeSession({ access = 'access-1', refresh = 'refresh-1' } = {}) {
 // fetch falso que responde según la ruta y el token recibido
 function fakeFetch(handler) {
   const calls = [];
-  const fn = jest.fn(async (url, opts) => {
+  const fn = vi.fn(async (url, opts) => {
     const path = url.replace('http://api', '');
     const token = opts.headers.Authorization?.replace('Bearer ', '');
     calls.push({ path, token, method: opts.method, body: opts.body && JSON.parse(opts.body) });
@@ -70,7 +71,7 @@ describe('cliente API', () => {
 
   it('sin conexión lanza NETWORK y no cierra la sesión', async () => {
     const session = fakeSession({ access: null });
-    const fetchImpl = jest.fn().mockRejectedValue(new TypeError('Network request failed'));
+    const fetchImpl = vi.fn().mockRejectedValue(new TypeError('Network request failed'));
     const api = createApiClient({ baseUrl: 'http://api', session, fetchImpl });
     const err = await api.get('/users/me').catch((e) => e);
     expect(err).toBeInstanceOf(ApiError);

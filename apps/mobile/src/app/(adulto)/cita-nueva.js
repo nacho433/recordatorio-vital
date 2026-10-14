@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { router, Stack } from 'expo-router';
 import { useAuth } from '../../auth/AuthContext';
 import { endpoints } from '../../services';
-import { mensajeDeError } from '../../errores';
-import { fechaHoraLocalAISO, validarCita } from '../../validaciones';
+import { mensajeDeError, fechaHoraLocalAISO, validarCita } from '@rv/client';
 import { Boton, Campo, Mensaje, Opciones, Pantalla, Titulo } from '../../ui/components';
 
 export default function CitaNueva() {

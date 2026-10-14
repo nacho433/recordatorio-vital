@@ -2,10 +2,7 @@
 // Las pantallas las usan desde acá; los tests crean las suyas con dobles.
 import * as SecureStore from 'expo-secure-store';
 import { API_URL } from './config';
-import { createApiClient } from './api/client';
-import { createEndpoints } from './api/endpoints';
-import { createSession } from './auth/session';
-import { createAuthController } from './auth/authController';
+import { createApiClient, createEndpoints, createSession, createAuthController } from '@rv/client';
 
 export const session = createSession(SecureStore);
 export const api = createApiClient({ baseUrl: API_URL, session });

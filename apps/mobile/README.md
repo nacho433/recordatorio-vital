@@ -96,19 +96,20 @@ Preparación:
 
 ## Estructura
 
+La lógica que no depende de la plataforma vive en **`packages/client` (`@rv/client`)** y la comparte con el panel web: cliente API con refresh automático, endpoints, sesión, controlador de auth, validaciones, mapeo del feed y lógica del cuidador. La app la usa como dependencia `file:` y Metro vigila esa carpeta (`metro.config.js`).
+
 ```
 src/
 ├── app/       # pantallas (Expo Router: cada archivo es una ruta)
 │   ├── (adulto)/    hoy, medicamento-nuevo, cita-nueva, vinculos
 │   ├── (cuidador)/  personas, alertas, persona/[id]
 │   └── login, registro, alerta (detalle de un push)
-├── api/       # cliente HTTP (refresh automático) y endpoints del gateway
-├── auth/      # sesión (SecureStore) y controlador de auth
+├── auth/      # contexto de React de la sesión y navegación por rol
 ├── db/        # SQLite local: esquema, feed_cache, cola de confirmaciones, sync_meta
 ├── sync/      # motor de sync, alarmas locales, tareas de fondo y permisos
 ├── push/      # registro FCM, acuse de recibo y navegación al tocar un aviso
-├── feed/      # mapeo feed → filas locales y componentes de la lista
-├── cuidador/  # lógica de la vista del cuidador
+├── feed/      # componentes de la lista del día y aviso de sincronización
+├── contrato/  # test de contrato contra el backend real (npm run test:contrato)
 └── ui/        # componentes base accesibles y tema
 ```
 

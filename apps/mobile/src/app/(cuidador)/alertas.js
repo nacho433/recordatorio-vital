@@ -4,8 +4,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { Stack } from 'expo-router';
 import { useAuth } from '../../auth/AuthContext';
 import { endpoints } from '../../services';
-import { mensajeDeError } from '../../errores';
-import { describirAviso } from '../../cuidador/cuidador';
+import { mensajeDeError, describirAviso } from '@rv/client';
 import { Mensaje, Parrafo, Titulo } from '../../ui/components';
 import { colors, font } from '../../ui/theme';
 
