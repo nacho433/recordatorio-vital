@@ -16,6 +16,7 @@ const ROUTES = [
   { prefixes: ['/auth', '/users', '/relationships', '/accessibility-profile'], target: 'auth' },
   { prefixes: ['/reminders'], target: 'reminders' },
   { prefixes: ['/notifications'], target: 'notifications' },
+  { prefixes: ['/reports'], target: 'reports' },
 ];
 
 const matchesPrefix = (prefixes) => (pathname) =>

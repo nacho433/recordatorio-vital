@@ -20,6 +20,8 @@ Todas las rutas cuelgan de `/reminders/users/:userId`. El gateway decide si quie
 
 `dias_semana`: 0 = domingo … 6 = sábado.
 
+**Interno** (`X-Internal-Token`; lo usa reports): `GET /internal/users/:userId/adherencia?dias=N` (de 1 a 90 días) devuelve, por día local de la persona, cuántas tomas quedaron confirmadas, sin confirmar y pendientes. Solo cuenta tomas cuya hora ya pasó; las citas no cuentan.
+
 ## Generación de recordatorios
 - Se materializan `reminder_instances` en una **ventana móvil de 48 h**:
   - tomas: la hora local se pasa a UTC con la `zona_horaria` del usuario (la provee auth), respetando los cambios de horario;

@@ -1,5 +1,6 @@
 // Rutas del panel. El estado de sesión viene del AuthProvider compartido
 // (@rv/client/react), el mismo que usa la app móvil.
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { AuthProvider } from '@rv/client/react';
 import { auth } from './servicios';
@@ -12,6 +13,8 @@ import { Persona } from './paginas/Persona';
 import { FormRemedio } from './paginas/FormRemedio';
 import { FormCita } from './paginas/FormCita';
 import { Avisos } from './paginas/Avisos';
+// La página de reportes trae la librería de gráficos: se carga recién al abrirla
+const Reporte = lazy(() => import('./paginas/Reporte').then((m) => ({ default: m.Reporte })));
 import { NoEncontrada } from './paginas/NoEncontrada';
 
 export function Rutas() {
@@ -27,6 +30,10 @@ export function Rutas() {
         <Route path="personas/:id/citas/nueva" element={<FormCita />} />
         <Route path="personas/:id/citas/:citaId" element={<FormCita />} />
         <Route path="personas/:id/avisos" element={<Avisos />} />
+        <Route
+          path="personas/:id/reporte"
+          element={<Suspense fallback={<p role="status">Cargando…</p>}><Reporte /></Suspense>}
+        />
         <Route path="alertas" element={<Alertas />} />
         <Route path="*" element={<NoEncontrada />} />
       </Route>

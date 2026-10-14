@@ -44,4 +44,7 @@ module.exports = {
   confirm: asyncHandler(async (req, res) => {
     res.json(await svc(req).instances.confirm(p(req).userId, p(req).id, req.valid.body));
   }),
+  adherencia: asyncHandler(async (req, res) => {
+    res.json(await svc(req).adherence.porDia(p(req).userId, req.valid.query.dias));
+  }),
 };

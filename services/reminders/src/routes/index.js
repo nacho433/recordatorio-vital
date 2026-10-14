@@ -2,12 +2,16 @@
 // decide si quien llama puede leer (GET) o gestionar (resto) los datos de ese
 // usuario; el servicio reverifica el JWT y filtra cada consulta por userId.
 const express = require('express');
-const { validate, requireAuth } = require('@rv/shared');
+const { validate, requireAuth, requireInternal } = require('@rv/shared');
 const s = require('./schemas');
 const c = require('../controllers');
 
 const router = express.Router();
 const base = '/reminders/users/:userId';
+
+// Interno (X-Internal-Token; el gateway bloquea /internal): conteos para reports
+router.get('/internal/users/:userId/adherencia', requireInternal,
+  validate({ params: s.userParam, query: s.adherencia }), c.adherencia);
 
 router.use('/reminders', requireAuth);
 

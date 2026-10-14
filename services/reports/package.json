@@ -9,10 +9,11 @@
     "test": "node --test"
   },
   "dependencies": {
-    "express": "^4.19.2",
-    "@rv/shared": "*"
+    "@rv/shared": "*",
+    "express": "^4.19.2"
   },
   "devDependencies": {
+    "jsonwebtoken": "^9.0.3",
     "supertest": "^7.3.1"
   }
 }

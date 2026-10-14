@@ -73,7 +73,7 @@ before(async () => {
     config: {
       internalToken: INTERNAL_TOKEN,
       // notifications apunta a un puerto cerrado: simula servicio caído
-      targets: { auth: authUrl, reminders: remindersUrl, notifications: 'http://127.0.0.1:1' },
+      targets: { auth: authUrl, reminders: remindersUrl, notifications: 'http://127.0.0.1:1', reports: remindersUrl },
       accessCacheTtlS: 30,
       corsOrigins: ['http://panel.test'],
       loginRateLimit: { max: 3, windowS: 60 },
@@ -194,4 +194,12 @@ test('CORS: solo los orígenes permitidos reciben encabezados, con preflight', a
 
   const ajeno = await request(app).get('/health').set('Origin', 'http://malicioso.test');
   assert.equal(ajeno.headers['access-control-allow-origin'], undefined);
+});
+
+test('reports: se rutea y aplica el mismo control de acceso (lectura)', async () => {
+  const url = `/reports/users/${ADULTO}/adherencia?dias=7`;
+  assert.equal((await request(app).get(url).set(as(LECTOR))).status, 200);
+  assert.equal((await request(app).get(url).set(as(AJENO))).status, 403);
+  const res = await request(app).get(url).set(as(ADULTO, 'adulto_mayor'));
+  assert.equal(res.body.url, url);
 });

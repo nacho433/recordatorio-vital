@@ -157,6 +157,18 @@ describe('contrato app ↔ backend', () => {
     expect((await cuidador.endpoints.cancelAppointment(rosa.id, cita.id)).estado).toBe('cancelada');
   }, 60000);
 
+  it('reporte de adherencia por el gateway: días en la zona de la persona y control de acceso', async () => {
+    const rep = await cuidador.endpoints.adherencia(rosa.id, 7);
+    expect(rep.zona_horaria).toBe('America/Argentina/Buenos_Aires');
+    expect(rep.dias).toHaveLength(7);
+    expect(rep.dias.at(-1).fecha).toBe(rep.hasta);
+    expect(rep.total).toEqual(expect.objectContaining({ confirmadas: expect.any(Number), omitidas: expect.any(Number) }));
+    // sin vínculo, el gateway lo rechaza
+    const extraño = cliente();
+    await registrar(extraño, 'cuidador');
+    await expect(extraño.endpoints.adherencia(rosa.id, 7)).rejects.toMatchObject({ status: 403 });
+  });
+
   it('registro de dispositivo, historial de alertas y acuse de recibo', async () => {
     const disp = await cuidador.endpoints.registerDevice('android', `token-contrato-${Date.now()}-abcdef`);
     expect(disp.id).toBeDefined();

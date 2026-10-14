@@ -55,6 +55,9 @@ module.exports = {
 
   range: z.object({ from: instante.optional(), to: instante.optional() }),
 
+  // días hacia atrás, incluido hoy (máximo 90)
+  adherencia: z.object({ dias: z.coerce.number().int().min(1).max(90).default(7) }),
+
   confirm: z.strictObject({
     canal: z.enum(Object.values(CONFIRM_CHANNEL)),
     confirmado_en: instante.optional(),

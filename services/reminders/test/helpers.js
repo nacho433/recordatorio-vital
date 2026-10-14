@@ -1,5 +1,6 @@
 // Entorno de test de reminders: base real, bus y auth falsos, reloj controlable
 process.env.JWT_SECRET = 'secreto-de-test';
+process.env.INTERNAL_TOKEN = 'token-interno-test';
 
 const path = require('node:path');
 const crypto = require('node:crypto');

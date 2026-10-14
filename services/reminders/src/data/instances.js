@@ -95,6 +95,24 @@ async function takeDueAppointmentNotices(now, lookbackDays = 7) {
   return rows;
 }
 
+// Conteo de tomas por día local (zona IANA del usuario) para reportes de
+// adherencia. Solo tomas cuya hora ya pasó: las futuras todavía no cuentan.
+async function conteoPorDia(userId, zona, desde, hasta, ahora) {
+  const { rows } = await getPool().query(
+    `SELECT to_char((programado_para AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS fecha,
+            count(*) FILTER (WHERE estado = 'confirmado')::int AS confirmadas,
+            count(*) FILTER (WHERE estado = 'omitido')::int AS omitidas,
+            count(*) FILTER (WHERE estado IN ('pendiente', 'notificado'))::int AS pendientes
+       FROM reminders.reminder_instances
+      WHERE user_id = $1 AND tipo_origen = 'medicacion'
+        AND programado_para >= $3 AND programado_para < $4 AND programado_para <= $5
+      GROUP BY 1 ORDER BY 1`,
+    [userId, zona, desde, hasta, ahora],
+  );
+  return rows;
+}
+
 module.exports = {
+  conteoPorDia,
   insertMany, deleteFuturePending, feed, findForUpdate, markConfirmed, markOmitted, takeDueAppointmentNotices,
 };

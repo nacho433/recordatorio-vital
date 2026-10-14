@@ -6,6 +6,7 @@ const { createGenerationService } = require('./services/generationService');
 const { createMedicationService } = require('./services/medicationService');
 const { createAppointmentService } = require('./services/appointmentService');
 const { createInstanceService } = require('./services/instanceService');
+const { createAdherenceService } = require('./services/adherenceService');
 
 const SERVICE = 'reminders';
 
@@ -19,6 +20,7 @@ function createServices({ bus, authClient, now = () => new Date(), logger = cons
     medications: createMedicationService({ generation, now }),
     appointments: createAppointmentService({ generation, now }),
     instances: createInstanceService({ publisher, now, logger }),
+    adherence: createAdherenceService({ authClient, now }),
   };
 }
 

@@ -10,6 +10,7 @@ function loadConfig(env = process.env) {
       auth: env.AUTH_URL || 'http://auth:3001',
       reminders: env.REMINDERS_URL || 'http://reminders:3002',
       notifications: env.NOTIFICATIONS_URL || 'http://notifications:3003',
+      reports: env.REPORTS_URL || 'http://reports:3005',
     },
     accessCacheTtlS: Number(env.ACCESS_CACHE_TTL_S || 30),
     loginRateLimit: {

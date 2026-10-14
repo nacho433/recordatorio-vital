@@ -46,6 +46,9 @@ export function createEndpoints(api) {
     registerDevice: (plataforma, push_token) => api.post('/notifications/device-tokens', { plataforma, push_token }),
     deactivateDevice: (id) => api.del(`/notifications/device-tokens/${id}`),
     notificationLog: (userId) => api.get(`/notifications/users/${userId}/log`),
+
+    // reportes (servicio reports)
+    adherencia: (userId, dias = 7) => api.get(`/reports/users/${userId}/adherencia?dias=${dias}`),
     ackNotification: (id) => api.post(`/notifications/log/${id}/ack`, {}),
 
     // reglas de escalamiento (tabla notifications.escalation_rules de la Fase 2.5)

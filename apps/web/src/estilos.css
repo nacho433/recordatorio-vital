@@ -121,3 +121,21 @@ h1, h2, h3 { line-height: 1.25; margin: 0 0 0.5em; }
   display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap;
   background: var(--alerta); color: var(--primario-texto); padding: 16px; border-radius: 12px; margin: 12px 0;
 }
+
+/* Gráficos (paleta categórica de referencia, slots 1 y 2; validada sobre blanco) */
+:root {
+  --serie-1: #2a78d6;
+  --serie-2: #eb6834;
+  --grilla: #e8ebf0;
+  --cursor-grafico: rgba(13, 71, 161, 0.06);
+}
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 16px 0; }
+.indicador { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 20px; }
+.indicador p { margin: 0; }
+.indicador-titulo { font-weight: 600; color: var(--texto-suave); }
+.indicador-valor { font-size: 2.6rem; font-weight: 700; line-height: 1.1; margin: 4px 0 !important; color: var(--texto); }
+.grafico { margin: 16px 0; }
+.tooltip { background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.tooltip-fila { display: flex; align-items: center; gap: 8px; }
+.muestra { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.tabla-datos summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
