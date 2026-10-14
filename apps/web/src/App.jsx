@@ -1,25 +1,35 @@
-// Provisoria (etapa 4.0): verifica la conexión con el gateway.
-// Se reemplaza por el login y el panel en la etapa 4.1.
-import { useEffect, useState } from 'react';
-import { API_URL } from './config';
+// Rutas del panel. El estado de sesión viene del AuthProvider compartido
+// (@rv/client/react), el mismo que usa la app móvil.
+import { BrowserRouter, Route, Routes } from 'react-router';
+import { AuthProvider } from '@rv/client/react';
+import { auth } from './servicios';
+import { Marco } from './marco/Marco';
+import { Login } from './paginas/Login';
+import { Registro } from './paginas/Registro';
+import { Inicio } from './paginas/Inicio';
+import { Alertas } from './paginas/Alertas';
+import { NoEncontrada } from './paginas/NoEncontrada';
 
-export async function verificarGateway(fetchImpl = fetch) {
-  try {
-    const res = await fetchImpl(`${API_URL}/health`);
-    const body = await res.json();
-    return body.status === 'ok' ? `Conectado (${body.service})` : 'El servidor no respondió bien';
-  } catch {
-    return `No se pudo conectar con ${API_URL}`;
-  }
+export function Rutas() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/registro" element={<Registro />} />
+      <Route element={<Marco />}>
+        <Route index element={<Inicio />} />
+        <Route path="alertas" element={<Alertas />} />
+        <Route path="*" element={<NoEncontrada />} />
+      </Route>
+    </Routes>
+  );
 }
 
-export function App() {
-  const [estado, setEstado] = useState('Verificando…');
-  useEffect(() => { verificarGateway().then(setEstado); }, []);
+export function App({ controller = auth }) {
   return (
-    <main className="contenedor">
-      <h1>Recordatorio Vital — Panel del cuidador</h1>
-      <p role="status">{estado}</p>
-    </main>
+    <AuthProvider controller={controller}>
+      <BrowserRouter>
+        <Rutas />
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

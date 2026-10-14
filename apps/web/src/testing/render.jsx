@@ -1,0 +1,47 @@
+// Render de pantallas del panel con el AuthProvider compartido real y un
+// controlador de sesión de @rv/client con dobles de los endpoints.
+import { render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { vi } from 'vitest';
+import { createAuthController, createSession } from '@rv/client';
+import { AuthProvider } from '@rv/client/react';
+import { Rutas } from '../App';
+
+export function memoriaDeSesion() {
+  const m = new Map();
+  return {
+    m,
+    getItemAsync: async (k) => (m.has(k) ? m.get(k) : null),
+    setItemAsync: async (k, v) => { m.set(k, v); },
+    deleteItemAsync: async (k) => { m.delete(k); },
+  };
+}
+
+export const CUIDADOR = { id: 'c1', rol: 'cuidador', nombre_completo: 'Juan Pérez', email: 'juan@test.com' };
+
+export function crearControlador({ usuarioGuardado = null, endpoints = {} } = {}) {
+  const store = memoriaDeSesion();
+  if (usuarioGuardado) {
+    store.m.set('rv.refreshToken', 'r0');
+    store.m.set('rv.user', JSON.stringify(usuarioGuardado));
+  }
+  const ep = {
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn().mockResolvedValue(null),
+    me: vi.fn().mockImplementation(async () => usuarioGuardado),
+    ...endpoints,
+  };
+  const controller = createAuthController({ endpoints: ep, session: createSession(store) });
+  return { controller, endpoints: ep, store };
+}
+
+export function renderPanel(ruta, controller) {
+  return render(
+    <AuthProvider controller={controller}>
+      <MemoryRouter initialEntries={[ruta]}>
+        <Rutas />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+}
