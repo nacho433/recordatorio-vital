@@ -154,4 +154,6 @@ Una funcionalidad está terminada cuando: cumple su objetivo, tiene validación 
 
 Tests de la app: `npm test` y `npm run test:contrato` (contra el backend real). El entorno usa Node 22 LTS, tanto local como en las imágenes Docker.
 
-**Próximo paso:** correr el checklist manual de `apps/mobile/README.md` en un teléfono Android y en el emulador; después, Fase 4 — panel web.
+**Pendiente de la Fase 3 (decisión del 2026-10-13):** correr en un teléfono Android físico el checklist manual de `apps/mobile/README.md`. Se avanzó a la Fase 4 sin hacerlo porque no había dispositivo disponible. La fase se considera cerrada recién cuando ese checklist pase. Lo que queda por validar es propio del dispositivo: alarmas a horario, permisos, acción desde la notificación, reinicio y push real. La lógica y el contrato con el backend ya están cubiertos por tests.
+
+**Próximo paso:** Fase 4 — panel web del cuidador.
