@@ -16,3 +16,5 @@ export {
   medicamentoDesdeFormulario, formularioDeMedicamento, citaDesdeFormulario, formularioDeCita, isoAFechaYHoraLocal,
   reglaDesdeFormulario, CATEGORIAS_CITA, CONDICIONES_REGLA, ACCIONES_REGLA, MAX_DEMORA_MINUTOS,
 } from './formularios.js';
+export { interpretarRespuesta, normalizar as normalizarRespuesta, INTENCIONES } from './voz/interprete.js';
+export { TEXTOS_VOZ } from './voz/textos.js';
