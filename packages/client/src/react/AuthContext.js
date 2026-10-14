@@ -1,11 +1,12 @@
-// Contexto de React sobre el controlador de sesión
-import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
+// Contexto de React sobre el controlador de sesión, compartido por la app y el
+// panel. Sin JSX (createElement) para que Metro y Vite lo usen tal cual.
+import { createContext, createElement, useContext, useEffect, useSyncExternalStore } from 'react';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ controller, children }) {
   useEffect(() => { controller.restore(); }, [controller]);
-  return <AuthContext.Provider value={controller}>{children}</AuthContext.Provider>;
+  return createElement(AuthContext.Provider, { value: controller }, children);
 }
 
 export function useAuth() {

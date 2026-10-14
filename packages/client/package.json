@@ -6,12 +6,21 @@
   "type": "module",
   "main": "src/index.js",
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./react": "./src/react.js"
   },
   "scripts": {
     "test": "vitest run"
   },
   "devDependencies": {
-    "vitest": "^3.2.7"
+    "vitest": "^5.0.4"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   }
 }

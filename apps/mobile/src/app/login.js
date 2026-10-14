@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Redirect, Stack } from 'expo-router';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth } from '@rv/client/react';
 import { mensajeDeError } from '@rv/client';
 import { Boton, Campo, Mensaje, Pantalla, Titulo } from '../ui/components';
 

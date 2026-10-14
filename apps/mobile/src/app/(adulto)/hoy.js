@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, Stack } from 'expo-router';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '@rv/client/react';
 import { motor } from '../../sync';
 import { abrirAjusteAlarmaExacta, debeOfrecerAlarmaExacta } from '../../sync/permisos';
 import { rangoDelDia } from '@rv/client';

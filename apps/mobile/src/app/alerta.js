@@ -2,7 +2,7 @@
 // recordatorio de cita). Muestra el mensaje tal como llegó: la app no
 // interpreta clínicamente (regla 7.1).
 import { Link, Stack, useLocalSearchParams } from 'expo-router';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth } from '@rv/client/react';
 import { Boton, Mensaje, Pantalla, Parrafo, Titulo } from '../ui/components';
 
 export default function Alerta() {

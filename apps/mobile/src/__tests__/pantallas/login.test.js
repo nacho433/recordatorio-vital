@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AuthProvider } from '../../auth/AuthContext';
+import { AuthProvider } from '@rv/client/react';
 import { ApiError } from '@rv/client';
 import Login from '../../app/login';
 

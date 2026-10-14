@@ -24,7 +24,7 @@ recordatorio-vital/
 │   └── health/           # Salud + IA de presión (Python)    :8002
 └── apps/
     ├── mobile/            # App React Native (adulto mayor)
-    └── web/               # Panel web (cuidador)
+    └── web/               # Panel web del cuidador (React + Vite)
 ```
 
 ## Requisitos

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
 import { mensajeDeError, describirAviso } from '@rv/client';
 import { Mensaje, Parrafo, Titulo } from '../../ui/components';

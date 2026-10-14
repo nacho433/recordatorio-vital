@@ -1,7 +1,7 @@
 // Punto de entrada: decide a dónde ir según la sesión y el rol
 import { ActivityIndicator, View } from 'react-native';
 import { Redirect, Stack } from 'expo-router';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth } from '@rv/client/react';
 import { colors } from '../ui/theme';
 import { destinoPara } from '../auth/navegacion';
 

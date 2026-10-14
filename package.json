@@ -6,7 +6,8 @@
   "license": "MIT",
   "workspaces": [
     "services/*",
-    "packages/*"
+    "packages/*",
+    "apps/web"
   ],
   "scripts": {
     "up": "docker-compose up --build",

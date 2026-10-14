@@ -2,7 +2,7 @@
 import '../arranque';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { AuthProvider, useAuth } from '../auth/AuthContext';
+import { AuthProvider, useAuth } from '@rv/client/react';
 import { usePush } from '../push/usePush';
 import { auth } from '../services';
 import { font } from '../ui/theme';

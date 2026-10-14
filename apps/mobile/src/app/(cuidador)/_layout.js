@@ -1,6 +1,6 @@
 // Pantallas del cuidador: solo accesibles con ese rol
 import { Redirect, Stack } from 'expo-router';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '@rv/client/react';
 import { font } from '../../ui/theme';
 
 export default function CuidadorLayout() {

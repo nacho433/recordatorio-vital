@@ -45,6 +45,10 @@
     "preset": "jest-expo",
     "modulePaths": [
       "<rootDir>/node_modules"
-    ]
+    ],
+    "moduleNameMapper": {
+      "^react$": "<rootDir>/node_modules/react",
+      "^react/(.*)$": "<rootDir>/node_modules/react/$1"
+    }
   }
 }

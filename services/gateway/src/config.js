@@ -1,8 +1,11 @@
 // Configuración del gateway desde variables de entorno
+const { parseOrigenes } = require('./middleware/cors');
+
 function loadConfig(env = process.env) {
   return {
     redisUrl: env.REDIS_URL,
     internalToken: env.INTERNAL_TOKEN,
+    corsOrigins: parseOrigenes(env.CORS_ORIGIN),
     targets: {
       auth: env.AUTH_URL || 'http://auth:3001',
       reminders: env.REMINDERS_URL || 'http://reminders:3002',

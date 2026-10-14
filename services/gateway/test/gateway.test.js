@@ -75,6 +75,7 @@ before(async () => {
       // notifications apunta a un puerto cerrado: simula servicio caído
       targets: { auth: authUrl, reminders: remindersUrl, notifications: 'http://127.0.0.1:1' },
       accessCacheTtlS: 30,
+      corsOrigins: ['http://panel.test'],
       loginRateLimit: { max: 3, windowS: 60 },
     },
   });
@@ -182,4 +183,15 @@ test('rate limit en login: 429 al superar el máximo', async () => {
   const res = await request(app).post('/auth/login').send({});
   assert.equal(res.status, 429);
   assert.equal(res.body.error.code, 'RATE_LIMITED');
+});
+
+test('CORS: solo los orígenes permitidos reciben encabezados, con preflight', async () => {
+  const pre = await request(app).options('/users/me').set('Origin', 'http://panel.test')
+    .set('Access-Control-Request-Method', 'GET');
+  assert.equal(pre.status, 204);
+  assert.equal(pre.headers['access-control-allow-origin'], 'http://panel.test');
+  assert.match(pre.headers['access-control-allow-headers'], /Authorization/);
+
+  const ajeno = await request(app).get('/health').set('Origin', 'http://malicioso.test');
+  assert.equal(ajeno.headers['access-control-allow-origin'], undefined);
 });

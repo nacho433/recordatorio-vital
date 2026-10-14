@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, router, Stack } from 'expo-router';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
 import { mensajeDeError, separarVinculos } from '@rv/client';
 import { Boton, Campo, Mensaje, Opciones, Pantalla, Parrafo, Titulo } from '../../ui/components';

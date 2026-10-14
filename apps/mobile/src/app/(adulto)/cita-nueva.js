@@ -1,7 +1,7 @@
 // Alta básica de una cita, estudio o análisis
 import { useState } from 'react';
 import { router, Stack } from 'expo-router';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
 import { mensajeDeError, fechaHoraLocalAISO, validarCita } from '@rv/client';
 import { Boton, Campo, Mensaje, Opciones, Pantalla, Titulo } from '../../ui/components';

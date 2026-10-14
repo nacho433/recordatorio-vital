@@ -7,6 +7,7 @@ const { createProxyMiddleware } = require('http-proxy-middleware');
 const { errorHandler, notFoundHandler } = require('@rv/shared');
 const { blockInternal, authUnlessPublic, accessControl, rateLimit } = require('./middleware/security');
 const { createAccessService } = require('./services/accessService');
+const { cors } = require('./middleware/cors');
 
 const SERVICE = 'gateway';
 
@@ -25,6 +26,7 @@ function createApp({ redis, config }) {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
+  app.use(cors(config.corsOrigins));
   app.get('/health', (req, res) => res.json({ service: SERVICE, status: 'ok' }));
 
   const accessService = createAccessService({

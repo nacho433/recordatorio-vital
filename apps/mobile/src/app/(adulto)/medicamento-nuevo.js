@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { router, Stack } from 'expo-router';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
 import { mensajeDeError, normalizarHora, validarMedicamento } from '@rv/client';
 import { Boton, Campo, Mensaje, Pantalla, Parrafo, Titulo } from '../../ui/components';
