@@ -73,7 +73,7 @@ before(async () => {
     config: {
       internalToken: INTERNAL_TOKEN,
       // notifications apunta a un puerto cerrado: simula servicio caído
-      targets: { auth: authUrl, reminders: remindersUrl, notifications: 'http://127.0.0.1:1', reports: remindersUrl, voice: remindersUrl },
+      targets: { auth: authUrl, reminders: remindersUrl, notifications: 'http://127.0.0.1:1', reports: remindersUrl, voice: remindersUrl, health: remindersUrl },
       accessCacheTtlS: 30,
       corsOrigins: ['http://panel.test'],
       loginRateLimit: { max: 3, windowS: 60 },
@@ -210,4 +210,16 @@ test('voice: se rutea; el resumen de otra persona exige vínculo', async () => {
   assert.equal((await request(app).get(resumen).set(as(AJENO))).status, 403);
   const propio = await request(app).post('/voice/interactions').set(as(ADULTO, 'adulto_mayor')).send({ intencion: 'confirmar' });
   assert.equal(propio.body.url, '/voice/interactions');
+});
+
+test('salud: lectura con vínculo; resolver una caída exige gestion_completa', async () => {
+  const lecturas = `/salud/users/${ADULTO}/lecturas`;
+  assert.equal((await request(app).get(lecturas).set(as(LECTOR))).status, 200);
+  assert.equal((await request(app).get(lecturas).set(as(AJENO))).status, 403);
+  const resolver = `/salud/users/${ADULTO}/caidas/${crypto.randomUUID()}/resolver`;
+  assert.equal((await request(app).post(resolver).set(as(LECTOR))).status, 403);
+  assert.equal((await request(app).post(resolver).set(as(GESTOR))).status, 200);
+  const propia = await request(app).post('/salud/caidas').set(as(ADULTO, 'adulto_mayor')).send({ detectado_en: new Date().toISOString() });
+  assert.equal(propia.body.url, '/salud/caidas');
+  assert.equal((await request(app).post('/salud/caidas')).status, 401);
 });

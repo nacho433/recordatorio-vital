@@ -6,7 +6,7 @@ Entrada única de la app y del panel. No tiene lógica de negocio: autentica, au
 1. **Bloqueo interno.** Descarta el header `X-Internal-Token` del cliente y responde 404 a cualquier ruta con un segmento `internal` o `..`.
 2. **Rate limit.** `POST /auth/login` admite 10 intentos por IP por minuto (contados en Redis). Al superarlo responde 429.
 3. **JWT.** Se exige en todo salvo `POST /auth/register|login|refresh|logout`. Los servicios lo vuelven a verificar.
-4. **Control de acceso.** En `/(reminders|notifications|reports)/users/:userId/...`:
+4. **Control de acceso.** En `/(reminders|notifications|reports|voice|salud)/users/:userId/...`:
    - el propio usuario siempre pasa;
    - cualquier otro se consulta a `auth /internal/access` y se cachea 30 s en Redis;
    - GET necesita `lectura` y el resto `gestion_completa`;
@@ -19,6 +19,8 @@ Entrada única de la app y del panel. No tiene lógica de negocio: autentica, au
 | `/reminders` | reminders |
 | `/notifications` | notifications |
 | `/reports` | reports |
+| `/voice` | voice |
+| `/salud` | health (`/salud` y no `/health`, que es el chequeo de vida) |
 
 Si el servicio destino está caído, responde 502 `BAD_GATEWAY`.
 

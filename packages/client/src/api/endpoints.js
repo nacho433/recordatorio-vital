@@ -60,5 +60,20 @@ export function createEndpoints(api) {
     createEscalationRule: (userId, regla) => api.post(`/notifications/users/${userId}/escalation-rules`, regla),
     updateEscalationRule: (userId, id, regla) => api.put(`/notifications/users/${userId}/escalation-rules/${id}`, regla),
     deleteEscalationRule: (userId, id) => api.del(`/notifications/users/${userId}/escalation-rules/${id}`),
+
+    // salud (servicio health; solo Android en la app). Fechas en ISO con zona horaria
+    registrarLecturas: (lecturas) => api.post('/salud/lecturas', { lecturas }),
+    lecturasPresion: (userId, { desde, hasta } = {}) => {
+      const q = new URLSearchParams();
+      if (desde) q.set('desde', desde);
+      if (hasta) q.set('hasta', hasta);
+      const qs = q.toString();
+      return api.get(`/salud/users/${userId}/lecturas${qs ? `?${qs}` : ''}`);
+    },
+    registrarCaida: (detectado_en, ubicacion) =>
+      api.post('/salud/caidas', ubicacion ? { detectado_en, ubicacion } : { detectado_en }),
+    resolverCaida: (userId, id) => api.post(`/salud/users/${userId}/caidas/${id}/resolver`, {}),
+    caidas: (userId) => api.get(`/salud/users/${userId}/caidas`),
+    alertasSalud: (userId) => api.get(`/salud/users/${userId}/alertas`),
   };
 }

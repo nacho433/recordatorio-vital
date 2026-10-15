@@ -1,0 +1,236 @@
+"""Endpoints de presión y caídas (etapa 6.2), contra PostgreSQL real."""
+import json
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import pytest
+import redis
+from fastapi.testclient import TestClient
+from psycopg_pool import ConnectionPool
+
+from app.bus import CAIDA_DETECTADA, PREFIJO_STREAM, Bus
+from app.main import create_app
+from tests.conftest import firmar
+from tests.db import TEST_DATABASE_URL
+
+
+class BusFalso:
+    def __init__(self):
+        self.publicados = []
+        self.falla = False
+
+    def publicar(self, tipo, payload):
+        if self.falla:
+            raise redis.ConnectionError("bus caído")
+        self.publicados.append((tipo, payload))
+
+
+@pytest.fixture
+def pool(db):  # db: base migrada y vacía
+    p = ConnectionPool(TEST_DATABASE_URL, min_size=1, max_size=3, open=True)
+    yield p
+    p.close()
+
+
+@pytest.fixture
+def bus_falso():
+    return BusFalso()
+
+
+@pytest.fixture
+def cliente(config, pool, bus_falso):
+    return TestClient(create_app(config, pool=pool, bus=bus_falso))
+
+
+def auth(user_id, rol="adulto_mayor"):
+    return {"Authorization": f"Bearer {firmar(sub=user_id, rol=rol)}"}
+
+
+def hace(minutos):
+    return (datetime.now(timezone.utc) - timedelta(minutes=minutos)).isoformat()
+
+
+def lectura(hc="hc-1", sis=128, dia=82, fc=70, minutos=60):
+    return {"hc_record_id": hc, "sistolica": sis, "diastolica": dia, "frecuencia_cardiaca": fc, "medido_en": hace(minutos)}
+
+
+# --- Lecturas -------------------------------------------------------------
+
+def test_lecturas_se_guardan_cifradas_y_se_leen_descifradas(cliente, db):
+    uid = str(uuid.uuid4())
+    r = cliente.post("/salud/lecturas", json={"lecturas": [lectura(), lectura("hc-2", 135, 88, None, 30)]}, headers=auth(uid))
+    assert r.status_code == 201
+    assert r.json() == {"recibidas": 2, "nuevas": 2, "repetidas": 0}
+
+    # En reposo: ningún valor en claro en las columnas cifradas
+    for sis, dia in db.execute("SELECT sistolica_enc, diastolica_enc FROM health.vital_readings").fetchall():
+        assert b"128" not in bytes(sis) and b"82" not in bytes(dia)
+        assert b"135" not in bytes(sis) and b"88" not in bytes(dia)
+    fuente = db.execute("SELECT DISTINCT fuente FROM health.vital_readings").fetchall()
+    assert fuente == [("health_connect_samsung",)]
+
+    r = cliente.get(f"/salud/users/{uid}/lecturas", headers=auth(uid))
+    assert r.status_code == 200
+    cuerpo = r.json()
+    assert "no reemplaza" in cuerpo["leyenda"]
+    assert [(l["sistolica"], l["diastolica"], l["frecuencia_cardiaca"]) for l in cuerpo["lecturas"]] == [(128, 82, 70), (135, 88, None)]
+
+
+def test_lecturas_son_idempotentes(cliente, db):
+    uid = str(uuid.uuid4())
+    lote = {"lecturas": [lectura()]}
+    cliente.post("/salud/lecturas", json=lote, headers=auth(uid))
+    r = cliente.post("/salud/lecturas", json=lote, headers=auth(uid))
+    assert r.json() == {"recibidas": 1, "nuevas": 0, "repetidas": 1}
+    assert db.execute("SELECT count(*) FROM health.vital_readings").fetchone()[0] == 1
+
+
+def test_lecturas_aisladas_por_usuario(cliente):
+    a, b = str(uuid.uuid4()), str(uuid.uuid4())
+    cliente.post("/salud/lecturas", json={"lecturas": [lectura()]}, headers=auth(a))
+    assert cliente.get(f"/salud/users/{b}/lecturas", headers=auth(b)).json()["lecturas"] == []
+    # La misma lectura de Health Connect en otra cuenta es otra fila
+    assert cliente.post("/salud/lecturas", json={"lecturas": [lectura()]}, headers=auth(b)).json()["nuevas"] == 1
+
+
+def test_solo_el_adulto_mayor_registra_lecturas(cliente):
+    r = cliente.post("/salud/lecturas", json={"lecturas": [lectura()]}, headers=auth(str(uuid.uuid4()), "cuidador"))
+    assert r.status_code == 403
+
+
+def test_sin_token_401(cliente):
+    assert cliente.post("/salud/lecturas", json={"lecturas": [lectura()]}).status_code == 401
+    assert cliente.get(f"/salud/users/{uuid.uuid4()}/lecturas").status_code == 401
+
+
+@pytest.mark.parametrize("cambio", [
+    {"sistolica": 20},                      # fuera de rango técnico
+    {"sistolica": 80, "diastolica": 90},     # incoherente
+    {"medido_en": "2026-10-15T10:00:00"},    # sin zona horaria
+    {"medido_en": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()},  # futuro
+    {"medido_en": "2025-06-01T10:00:00Z"},   # fuera de las particiones
+    {"extra": 1},                            # campo no previsto
+])
+def test_lecturas_invalidas_400_sin_eco_de_valores(cliente, cambio):
+    l = {**lectura(), **cambio}
+    r = cliente.post("/salud/lecturas", json={"lecturas": [l]}, headers=auth(str(uuid.uuid4())))
+    assert r.status_code == 400
+    assert r.json()["error"]["code"] == "VALIDATION_ERROR"
+    for detalle in r.json()["error"]["details"]:
+        assert set(detalle) == {"campo", "mensaje"}  # nunca el valor recibido
+
+
+def test_lote_vacio_o_enorme_400(cliente):
+    h = auth(str(uuid.uuid4()))
+    assert cliente.post("/salud/lecturas", json={"lecturas": []}, headers=h).status_code == 400
+    lote = [lectura(f"hc-{i}") for i in range(501)]
+    assert cliente.post("/salud/lecturas", json={"lecturas": lote}, headers=h).status_code == 400
+
+
+def test_rango_de_consulta_invalido_400(cliente):
+    uid = str(uuid.uuid4())
+    r = cliente.get(f"/salud/users/{uid}/lecturas", params={"desde": "2026-01-01T00:00:00Z", "hasta": "2026-10-01T00:00:00Z"}, headers=auth(uid))
+    assert r.status_code == 400
+    assert cliente.get("/salud/users/no-es-uuid/lecturas", headers=auth(uid)).status_code == 400
+
+
+# --- Caídas ---------------------------------------------------------------
+
+def test_caida_registra_alerta_publica_y_queda_notificada(cliente, db, bus_falso):
+    uid = str(uuid.uuid4())
+    cuando = hace(2)
+    r = cliente.post("/salud/caidas", json={"detectado_en": cuando, "ubicacion": {"lat": -34.6037, "lon": -58.3816}}, headers=auth(uid))
+    assert r.status_code == 201
+    assert r.json()["estado"] == "notificado"
+
+    # Evento con datos mínimos: sin ubicación
+    assert len(bus_falso.publicados) == 1
+    tipo, payload = bus_falso.publicados[0]
+    assert tipo == CAIDA_DETECTADA
+    assert set(payload) == {"user_id", "fall_event_id", "origen", "detectado_en"}
+    assert payload["user_id"] == uid and payload["origen"] == "boton_ayuda"
+
+    origen, estado, ubic = db.execute("SELECT origen, estado, ubicacion_enc FROM health.fall_events").fetchone()
+    assert (origen, estado) == ("boton_ayuda", "notificado")
+    assert b"-34.6" not in bytes(ubic) and b"58.38" not in bytes(ubic)  # ubicación cifrada en reposo
+    alerta = db.execute("SELECT tipo, nivel_riesgo, notificado FROM health.health_alerts").fetchall()
+    assert alerta == [("caida", "alto", True)]
+
+    caidas = cliente.get(f"/salud/users/{uid}/caidas", headers=auth(uid)).json()
+    assert caidas[0]["ubicacion"] == {"lat": -34.6037, "lon": -58.3816}
+
+
+def test_caida_es_idempotente_por_instante(cliente, db, bus_falso):
+    uid = str(uuid.uuid4())
+    cuerpo = {"detectado_en": hace(1)}
+    assert cliente.post("/salud/caidas", json=cuerpo, headers=auth(uid)).status_code == 201
+    r = cliente.post("/salud/caidas", json=cuerpo, headers=auth(uid))
+    assert r.status_code == 200 and r.json()["estado"] == "notificado"
+    assert db.execute("SELECT count(*) FROM health.fall_events").fetchone()[0] == 1
+    assert db.execute("SELECT count(*) FROM health.health_alerts").fetchone()[0] == 1
+    assert len(bus_falso.publicados) == 1  # el reintento no avisa dos veces
+
+
+def test_si_el_bus_falla_la_caida_queda_y_el_reintento_avisa(cliente, db, bus_falso):
+    uid = str(uuid.uuid4())
+    cuerpo = {"detectado_en": hace(1)}
+    bus_falso.falla = True
+    r = cliente.post("/salud/caidas", json=cuerpo, headers=auth(uid))
+    assert r.status_code == 503
+    assert r.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+    assert db.execute("SELECT estado FROM health.fall_events").fetchone() == ("detectado",)
+    assert db.execute("SELECT notificado FROM health.health_alerts").fetchone() == (False,)
+
+    bus_falso.falla = False
+    r = cliente.post("/salud/caidas", json=cuerpo, headers=auth(uid))
+    assert r.status_code == 200 and r.json()["estado"] == "notificado"
+    assert len(bus_falso.publicados) == 1
+    assert db.execute("SELECT notificado FROM health.health_alerts").fetchone() == (True,)
+
+
+def test_resolver_caida_y_aislamiento(cliente, db):
+    uid, otro = str(uuid.uuid4()), str(uuid.uuid4())
+    caida_id = cliente.post("/salud/caidas", json={"detectado_en": hace(1)}, headers=auth(uid)).json()["id"]
+
+    # Con el user_id de otra persona en la ruta, la caída no existe
+    assert cliente.post(f"/salud/users/{otro}/caidas/{caida_id}/resolver", headers=auth(otro)).status_code == 404
+    assert cliente.get(f"/salud/users/{otro}/caidas", headers=auth(otro)).json() == []
+
+    r = cliente.post(f"/salud/users/{uid}/caidas/{caida_id}/resolver", headers=auth(str(uuid.uuid4()), "cuidador"))
+    assert r.status_code == 200 and r.json()["estado"] == "resuelto"
+    assert db.execute("SELECT estado FROM health.fall_events").fetchone() == ("resuelto",)
+
+
+def test_caida_invalida_400(cliente):
+    h = auth(str(uuid.uuid4()))
+    assert cliente.post("/salud/caidas", json={"detectado_en": "2026-10-15T10:00:00"}, headers=h).status_code == 400
+    assert cliente.post("/salud/caidas", json={"detectado_en": hace(1), "ubicacion": {"lat": 100, "lon": 0}}, headers=h).status_code == 400
+    assert cliente.post("/salud/caidas", json={"detectado_en": hace(1)}, headers=auth(str(uuid.uuid4()), "cuidador")).status_code == 403
+
+
+def test_alertas_listadas(cliente):
+    uid = str(uuid.uuid4())
+    cliente.post("/salud/caidas", json={"detectado_en": hace(1)}, headers=auth(uid))
+    alertas = cliente.get(f"/salud/users/{uid}/alertas", headers=auth(uid)).json()
+    assert len(alertas) == 1
+    assert alertas[0]["tipo"] == "caida" and alertas[0]["nivel_riesgo"] == "alto" and alertas[0]["notificado"] is True
+
+
+def test_caida_publica_en_el_stream_real(config, pool):
+    """Con Redis real: el evento queda en el stream que consume notifications."""
+    cliente_redis = redis.Redis.from_url(config.redis_url)
+    try:
+        cliente_redis.ping()
+    except redis.ConnectionError:
+        pytest.skip("Redis no disponible")
+    stream = PREFIJO_STREAM + CAIDA_DETECTADA
+    ultimo = cliente_redis.xrevrange(stream, count=1)
+    desde = ultimo[0][0] if ultimo else b"0"
+
+    uid = str(uuid.uuid4())
+    c = TestClient(create_app(config, pool=pool, bus=Bus(cliente_redis)))
+    assert c.post("/salud/caidas", json={"detectado_en": hace(1)}, headers=auth(uid)).status_code == 201
+
+    nuevos = [json.loads(campos[b"data"]) for _id, campos in cliente_redis.xrange(stream, min=desde) if _id != desde]
+    assert any(s["payload"]["user_id"] == uid and s["source"] == "health" for s in nuevos)
+    cliente_redis.close()

@@ -251,6 +251,40 @@ describe('contrato app ↔ backend', () => {
     await cuidador.endpoints.deactivateDevice(disp.id);
   });
 
+  it('salud: lecturas cifradas por el gateway y caída que llega al cuidador por el bus', async () => {
+    const medido_en = new Date(Date.now() - 3600 * 1000).toISOString();
+    const lote = [{ hc_record_id: `hc-${Date.now()}`, sistolica: 126, diastolica: 81, frecuencia_cardiaca: 68, medido_en }];
+    expect(await adulto.endpoints.registrarLecturas(lote)).toEqual({ recibidas: 1, nuevas: 1, repetidas: 0 });
+    expect((await adulto.endpoints.registrarLecturas(lote)).repetidas).toBe(1);
+    const vistas = await cuidador.endpoints.lecturasPresion(rosa.id);
+    expect(vistas.lecturas.map((l) => [l.sistolica, l.diastolica])).toEqual([[126, 81]]);
+    expect(vistas.leyenda).toMatch(/no reemplaza/);
+    await expect(cuidador.endpoints.registrarLecturas(lote)).rejects.toMatchObject({ status: 403 });
+
+    // Botón de ayuda: health publica health.caida_detectada y notifications avisa al cuidador
+    const antes = new Date();
+    const detectado_en = new Date(Date.now() - 1000).toISOString();
+    const caida = await adulto.endpoints.registrarCaida(detectado_en, { lat: -34.6, lon: -58.38 });
+    expect(caida.estado).toBe('notificado');
+    expect((await adulto.endpoints.registrarCaida(detectado_en)).id).toBe(caida.id); // reintento idempotente
+
+    let aviso;
+    for (let i = 0; i < 40 && !aviso; i += 1) {
+      const log = await cuidador.endpoints.notificationLog(juan.id);
+      aviso = log.find((e) => e.reminder_instance_id === null && new Date(e.enviado_en) >= antes);
+      if (!aviso) await new Promise((r) => setTimeout(r, 250));
+    }
+    expect(aviso).toBeDefined();
+    expect(aviso.nivel_escalamiento).toBe(1);
+
+    // El cuidador (con gestion_completa desde el test de gestión remota) la marca como atendida
+    const [vista] = await cuidador.endpoints.caidas(rosa.id);
+    expect(vista).toMatchObject({ id: caida.id, origen: 'boton_ayuda', ubicacion: { lat: -34.6, lon: -58.38 } });
+    expect((await cuidador.endpoints.resolverCaida(rosa.id, caida.id)).estado).toBe('resuelto');
+    const alertas = await cuidador.endpoints.alertasSalud(rosa.id);
+    expect(alertas[0]).toMatchObject({ tipo: 'caida', nivel_riesgo: 'alto', notificado: true });
+  }, 30000);
+
   it('una sesión vencida se renueva sola con el refresh token', async () => {
     // simula access token vencido: se descarta el que está en memoria
     await adulto.session.saveTokens({ accessToken: 'vencido' });

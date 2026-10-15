@@ -24,6 +24,26 @@ El plan completo, con las tablas y el criterio de cifrado, está en [`docs/fase-
   - El servicio se conecta con este usuario.
 - **Límite:** los demás servicios todavía comparten un usuario amplio. Por eso el cifrado protege los datos aunque alguien acceda a la base. Separar un rol por servicio en todos queda para la Fase 9.
 
+## Endpoints (a través del gateway, prefijo `/salud`)
+Todos requieren JWT. En las rutas `/salud/users/:userId/...` el gateway exige vínculo: `lectura` para GET y `gestion_completa` para escribir (o que sea la propia persona). Errores en el formato `{ error: { code, message } }`.
+
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `POST /salud/lecturas` | adulto mayor (`user_id` del JWT) | Lote de 1 a 500 lecturas `{hc_record_id, sistolica, diastolica, frecuencia_cardiaca?, medido_en}`. Se cifran y se insertan con `ON CONFLICT DO NOTHING`. Responde `{recibidas, nuevas, repetidas}` |
+| `GET /salud/users/:userId/lecturas?desde&hasta` | con vínculo de lectura | Lecturas descifradas (por defecto 30 días, máximo 92) con la leyenda "Estimación del reloj; no reemplaza un tensiómetro ni la consulta médica" |
+| `POST /salud/caidas` | adulto mayor | Botón de ayuda `{detectado_en, ubicacion?: {lat, lon}}`. 201 si es nueva, 200 si es un reintento del mismo instante. 503 si no se pudo avisar (la caída queda guardada; reintentar) |
+| `POST /salud/users/:userId/caidas/:id/resolver` | `gestion_completa` | La caída pasa a `resuelto` |
+| `GET /salud/users/:userId/caidas` | con vínculo de lectura | Caídas de los últimos 90 días con la ubicación descifrada |
+| `GET /salud/users/:userId/alertas` | con vínculo de lectura | Alertas de salud de los últimos 90 días |
+
+**Validación técnica, no clínica:** sistólica 40–300, diastólica 20–200, frecuencia 20–250, sistólica mayor que diastólica, instantes con zona horaria y no futuros, `medido_en` dentro de las particiones (2026–2027). Campos no previstos se rechazan.
+
+**Flujo de una caída:**
+1. Se toma un lock por persona (`pg_advisory_xact_lock`), para que dos reintentos simultáneos no creen dos caídas.
+2. Se busca por `(user_id, detectado_en)`. Si no existe, se insertan la caída (`origen = 'boton_ayuda'`, ubicación cifrada) y su alerta (`tipo = 'caida'`, `nivel_riesgo = 'alto'`), y se confirma la transacción.
+3. Si sigue en `detectado`, se publica `health.caida_detectada` con `{user_id, fall_event_id, origen, detectado_en}`. **La ubicación no viaja por el bus.**
+4. Si se publicó, la caída pasa a `notificado` y la alerta a `notificado = true`. La alerta se vincula a su caída porque `generado_en` es igual a `ingresado_en` (mismo `now()` de la transacción), sin columna extra.
+
 ## Bus
 `app/bus.py` publica en Redis Streams con el mismo stream, campo y sobre que el bus Node, así notifications consume `health.caida_detectada` igual que cualquier evento.
 

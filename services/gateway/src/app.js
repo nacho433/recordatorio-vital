@@ -18,6 +18,8 @@ const ROUTES = [
   { prefixes: ['/notifications'], target: 'notifications' },
   { prefixes: ['/reports'], target: 'reports' },
   { prefixes: ['/voice'], target: 'voice' },
+  // /salud y no /health: /health es el chequeo de vida de cada servicio
+  { prefixes: ['/salud'], target: 'health' },
 ];
 
 const matchesPrefix = (prefixes) => (pathname) =>

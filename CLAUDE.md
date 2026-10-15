@@ -194,6 +194,8 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 
 - Hecho: 6.1 (migración del esquema `health` idéntica al plan, verificada sentencia por sentencia; usuario de base `health` con acceso solo a su esquema, creado por el job `migrate` con `HEALTH_DB_PASSWORD`).
 
-**Próximo paso:** etapa 6.2 (freno), los endpoints `/salud` de presión y caídas: ingesta idempotente, lectura descifrada con control de acceso, caída que publica `health.caida_detectada` y la ruta en el gateway.
+- Hecho: 6.2 (endpoints `/salud` en health y ruta en el gateway con control de acceso por vínculo: ingesta de lecturas idempotente por `hc_record_id`, lectura descifrada con leyenda "no reemplaza un tensiómetro", caída idempotente por `(user_id, detectado_en)` que publica `health.caida_detectada` sin la ubicación; si el bus falla responde 503 y el reintento avisa; endpoints en `@rv/client`; el test de contrato verifica que la caída llega a `notification_log` del cuidador).
+
+**Próximo paso:** etapa 6.3, la app: Health Connect, botón "Necesito ayuda", cola local `caidas_pendientes` (migración local v3) y teléfono del acompañante offline.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

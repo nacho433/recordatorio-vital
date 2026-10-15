@@ -12,6 +12,7 @@ function loadConfig(env = process.env) {
       notifications: env.NOTIFICATIONS_URL || 'http://notifications:3003',
       reports: env.REPORTS_URL || 'http://reports:3005',
       voice: env.VOICE_URL || 'http://voice:3004',
+      health: env.HEALTH_URL || 'http://health:8000',
     },
     accessCacheTtlS: Number(env.ACCESS_CACHE_TTL_S || 30),
     loginRateLimit: {
