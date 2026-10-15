@@ -35,6 +35,9 @@ function Indicador({ titulo, total }) {
           <p className="suave">{total.confirmadas} de {resueltas} tomas confirmadas</p>
         </>
       )}
+      {total.confirmadas > 0 ? (
+        <p className="suave">Confirmadas por voz: {total.confirmadas_por_voz ?? 0} de {total.confirmadas}</p>
+      ) : null}
     </div>
   );
 }

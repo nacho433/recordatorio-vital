@@ -15,9 +15,9 @@ const CONTEOS = {
   desde: '2026-10-08',
   hasta: '2026-10-10',
   dias: [
-    { fecha: '2026-10-08', confirmadas: 0, omitidas: 0, pendientes: 0 },
-    { fecha: '2026-10-09', confirmadas: 3, omitidas: 1, pendientes: 0 },
-    { fecha: '2026-10-10', confirmadas: 1, omitidas: 0, pendientes: 1 },
+    { fecha: '2026-10-08', confirmadas: 0, confirmadas_por_voz: 0, confirmadas_por_toque: 0, omitidas: 0, pendientes: 0 },
+    { fecha: '2026-10-09', confirmadas: 3, confirmadas_por_voz: 2, confirmadas_por_toque: 1, omitidas: 1, pendientes: 0 },
+    { fecha: '2026-10-10', confirmadas: 1, confirmadas_por_voz: 0, confirmadas_por_toque: 1, omitidas: 0, pendientes: 1 },
   ],
 };
 
@@ -32,7 +32,9 @@ test('porcentaje: tomadas sobre resueltas; sin tomas resueltas no hay porcentaje
 test('calcularReporte: por día, total (sin contar pendientes) y días con tomas sin confirmar', () => {
   const r = calcularReporte(CONTEOS);
   assert.deepEqual(r.dias.map((d) => d.porcentaje), [null, 75, 100]);
-  assert.deepEqual(r.total, { confirmadas: 4, omitidas: 1, pendientes: 1, porcentaje: 80 });
+  assert.deepEqual(r.total, {
+    confirmadas: 4, confirmadas_por_voz: 2, confirmadas_por_toque: 2, omitidas: 1, pendientes: 1, porcentaje: 80,
+  });
   assert.equal(r.dias_con_tomas_sin_confirmar, 1);
   assert.equal(r.zona_horaria, 'America/Argentina/Buenos_Aires');
 });

@@ -228,7 +228,14 @@ describe('contrato app ↔ backend', () => {
     expect(rep.zona_horaria).toBe('America/Argentina/Buenos_Aires');
     expect(rep.dias).toHaveLength(7);
     expect(rep.dias.at(-1).fecha).toBe(rep.hasta);
-    expect(rep.total).toEqual(expect.objectContaining({ confirmadas: expect.any(Number), omitidas: expect.any(Number) }));
+    expect(rep.total).toEqual(expect.objectContaining({
+      confirmadas: expect.any(Number),
+      confirmadas_por_voz: expect.any(Number),
+      confirmadas_por_toque: expect.any(Number),
+      omitidas: expect.any(Number),
+    }));
+    // el desglose por canal nunca supera al total de confirmadas
+    expect(rep.total.confirmadas_por_voz + rep.total.confirmadas_por_toque).toBeLessThanOrEqual(rep.total.confirmadas);
     // sin vínculo, el gateway lo rechaza
     const extraño = cliente();
     await registrar(extraño, 'cuidador');

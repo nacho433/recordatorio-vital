@@ -14,6 +14,14 @@ import { useEventosDe } from '../tiempoReal/TiempoReal';
 import { textoDeEvento } from '../tiempoReal/textosDeEventos';
 import { Anuncios } from '../tiempoReal/Anuncios';
 
+// Estado visible de una fila del día; una toma confirmada por voz lo indica
+function estadoDeFila(f) {
+  if (f.tipo_origen === 'cita') return { texto: 'Aviso de cita', clase: '' };
+  const e = ESTADOS_TOMA[f.estado];
+  if (f.estado === 'confirmado' && f.canal_confirmacion === 'voz') return { ...e, texto: 'Tomada (por voz)' };
+  return e;
+}
+
 async function cargarPersona(endpoints, cuidadorId, adultoId) {
   const rels = await endpoints.relationships();
   const rel = rels.find((r) => r.cuidador_id === cuidadorId && r.adulto_mayor_id === adultoId && r.estado === 'activo');
@@ -92,7 +100,7 @@ export function Persona() {
             <thead><tr><th scope="col">Hora</th><th scope="col">Qué</th><th scope="col">Estado</th></tr></thead>
             <tbody>
               {filas.map((f) => {
-                const e = f.tipo_origen === 'cita' ? { texto: 'Aviso de cita', clase: '' } : ESTADOS_TOMA[f.estado];
+                const e = estadoDeFila(f);
                 return (
                   <tr key={f.id}>
                     <td>{hora(f.programado_para)}</td>

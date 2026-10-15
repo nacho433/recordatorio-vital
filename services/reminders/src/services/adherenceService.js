@@ -24,6 +24,8 @@ function createAdherenceService({ authClient, now }) {
       resultado.push({
         fecha,
         confirmadas: f?.confirmadas ?? 0,
+        confirmadas_por_voz: f?.confirmadas_por_voz ?? 0,
+        confirmadas_por_toque: f?.confirmadas_por_toque ?? 0,
         omitidas: f?.omitidas ?? 0,
         pendientes: f?.pendientes ?? 0,
       });

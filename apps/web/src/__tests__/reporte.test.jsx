@@ -13,13 +13,13 @@ const dia = (fecha, confirmadas, omitidas, pendientes = 0) => ({
 const SEMANA = {
   zona_horaria: 'America/Argentina/Buenos_Aires', desde: '2026-10-04', hasta: '2026-10-10',
   dias: [dia('2026-10-04', 2, 0), dia('2026-10-05', 1, 1), dia('2026-10-06', 0, 0), dia('2026-10-07', 2, 0), dia('2026-10-08', 2, 0), dia('2026-10-09', 1, 1), dia('2026-10-10', 1, 0, 1)],
-  total: { confirmadas: 9, omitidas: 2, pendientes: 1, porcentaje: 82 },
+  total: { confirmadas: 9, confirmadas_por_voz: 4, confirmadas_por_toque: 5, omitidas: 2, pendientes: 1, porcentaje: 82 },
   dias_con_tomas_sin_confirmar: 2,
 };
 const MES = {
   ...SEMANA, desde: '2026-09-11',
   dias: Array.from({ length: 30 }, (_, i) => dia(`2026-09-${String(11 + i).padStart(2, '0')}`, 2, i % 5 === 0 ? 1 : 0)),
-  total: { confirmadas: 60, omitidas: 6, pendientes: 0, porcentaje: 91 },
+  total: { confirmadas: 60, confirmadas_por_voz: 0, confirmadas_por_toque: 60, omitidas: 6, pendientes: 0, porcentaje: 91 },
 };
 
 function setup(extra = {}) {
@@ -46,6 +46,9 @@ describe('reporte de adherencia', { timeout: 20000 }, () => {
     expect(screen.getByText('82%')).toBeInTheDocument();
     expect(screen.getByText('9 de 11 tomas confirmadas')).toBeInTheDocument();
     expect(screen.getByText('91%')).toBeInTheDocument();
+    // canal de confirmación (reminder_instances.canal_confirmacion)
+    expect(screen.getByText('Confirmadas por voz: 4 de 9')).toBeInTheDocument();
+    expect(screen.getByText('Confirmadas por voz: 0 de 60')).toBeInTheDocument();
     expect(endpoints.adherencia).toHaveBeenCalledWith('a1', 7);
     expect(endpoints.adherencia).toHaveBeenCalledWith('a1', 30);
   });

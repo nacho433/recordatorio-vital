@@ -101,6 +101,9 @@ async function conteoPorDia(userId, zona, desde, hasta, ahora) {
   const { rows } = await getPool().query(
     `SELECT to_char((programado_para AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS fecha,
             count(*) FILTER (WHERE estado = 'confirmado')::int AS confirmadas,
+            -- canal de confirmación (columna de la Fase 1; sin migración)
+            count(*) FILTER (WHERE estado = 'confirmado' AND canal_confirmacion = 'voz')::int AS confirmadas_por_voz,
+            count(*) FILTER (WHERE estado = 'confirmado' AND canal_confirmacion = 'toque')::int AS confirmadas_por_toque,
             count(*) FILTER (WHERE estado = 'omitido')::int AS omitidas,
             count(*) FILTER (WHERE estado IN ('pendiente', 'notificado'))::int AS pendientes
        FROM reminders.reminder_instances

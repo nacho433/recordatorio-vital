@@ -26,7 +26,7 @@ function setup(extra = {}) {
     endpoints: {
       relationships: vi.fn().mockResolvedValue([REL_ROSA, REL_PEND]),
       feed: vi.fn().mockResolvedValue([
-        toma('t1', hoyA(8), 'confirmado'),
+        { ...toma('t1', hoyA(8), 'confirmado'), canal_confirmacion: 'voz' },
         toma('t2', hoyA(13), 'omitido'),
         toma('t3', EN_UNA_HORA, 'pendiente'),
       ]),
@@ -91,6 +91,7 @@ describe('detalle de una persona', () => {
     const hoy = screen.getByRole('region', { name: 'Hoy' });
     expect(within(hoy).getAllByRole('row')).toHaveLength(4); // encabezado + 3 tomas
     expect(within(hoy).getByText('No se confirmó')).toBeInTheDocument();
+    expect(within(hoy).getByText('Tomada (por voz)')).toBeInTheDocument();
 
     const remedios = screen.getByRole('region', { name: 'Remedios' });
     expect(remedios).toHaveTextContent('08:00 (Todos los días)');

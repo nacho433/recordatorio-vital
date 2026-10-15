@@ -17,19 +17,19 @@ after(closePool);
 
 const interno = { 'X-Internal-Token': 'token-interno-test' };
 
-async function instancia(programado_para, estado, tipo_origen = 'medicacion') {
+async function instancia(programado_para, estado, tipo_origen = 'medicacion', canal = null) {
   await getPool().query(
-    `INSERT INTO reminders.reminder_instances (user_id, tipo_origen, origen_id, programado_para, estado)
-     VALUES ($1, $2, $3, $4, $5)`,
-    [u.id, tipo_origen, crypto.randomUUID(), programado_para, estado],
+    `INSERT INTO reminders.reminder_instances (user_id, tipo_origen, origen_id, programado_para, estado, canal_confirmacion)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [u.id, tipo_origen, crypto.randomUUID(), programado_para, estado, canal],
   );
 }
 
-test('cuenta por día local de la persona, solo tomas ya vencidas y sin citas', async () => {
+test('cuenta por día local de la persona, solo tomas ya vencidas y sin citas, y por canal', async () => {
   // Buenos Aires = UTC-3
-  await instancia('2026-10-09T11:00:00Z', 'confirmado'); // 9/10 08:00
+  await instancia('2026-10-09T11:00:00Z', 'confirmado', 'medicacion', 'voz'); // 9/10 08:00
   await instancia('2026-10-09T23:00:00Z', 'omitido'); // 9/10 20:00
-  await instancia('2026-10-10T02:30:00Z', 'confirmado'); // 9/10 23:30 local (¡día 9!)
+  await instancia('2026-10-10T02:30:00Z', 'confirmado', 'medicacion', 'toque'); // 9/10 23:30 local (¡día 9!)
   await instancia('2026-10-10T11:00:00Z', 'pendiente'); // 10/10 08:00, ya pasó → pendiente
   await instancia('2026-10-10T23:00:00Z', 'pendiente'); // 10/10 20:00, futura → no cuenta
   await instancia('2026-10-09T16:00:00Z', 'notificado', 'cita'); // las citas no cuentan
@@ -42,9 +42,9 @@ test('cuenta por día local de la persona, solo tomas ya vencidas y sin citas', 
     desde: '2026-10-08',
     hasta: '2026-10-10',
     dias: [
-      { fecha: '2026-10-08', confirmadas: 0, omitidas: 0, pendientes: 0 },
-      { fecha: '2026-10-09', confirmadas: 2, omitidas: 1, pendientes: 0 },
-      { fecha: '2026-10-10', confirmadas: 0, omitidas: 0, pendientes: 1 },
+      { fecha: '2026-10-08', confirmadas: 0, confirmadas_por_voz: 0, confirmadas_por_toque: 0, omitidas: 0, pendientes: 0 },
+      { fecha: '2026-10-09', confirmadas: 2, confirmadas_por_voz: 1, confirmadas_por_toque: 1, omitidas: 1, pendientes: 0 },
+      { fecha: '2026-10-10', confirmadas: 0, confirmadas_por_voz: 0, confirmadas_por_toque: 0, omitidas: 0, pendientes: 1 },
     ],
   });
 });

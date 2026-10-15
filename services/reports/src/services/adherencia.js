@@ -8,15 +8,11 @@ const porcentaje = (confirmadas, omitidas) => {
   return resueltas ? Math.round((confirmadas * 100) / resueltas) : null;
 };
 
+// Campos que se suman para el total del período (incluye el canal: voz o toque)
+const CAMPOS = ['confirmadas', 'confirmadas_por_voz', 'confirmadas_por_toque', 'omitidas', 'pendientes'];
+
 function calcularReporte({ zona_horaria, desde, hasta, dias }) {
-  const total = dias.reduce(
-    (acc, d) => ({
-      confirmadas: acc.confirmadas + d.confirmadas,
-      omitidas: acc.omitidas + d.omitidas,
-      pendientes: acc.pendientes + d.pendientes,
-    }),
-    { confirmadas: 0, omitidas: 0, pendientes: 0 },
-  );
+  const total = Object.fromEntries(CAMPOS.map((c) => [c, dias.reduce((acc, d) => acc + (d[c] ?? 0), 0)]));
   return {
     zona_horaria,
     desde,
