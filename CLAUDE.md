@@ -179,6 +179,9 @@ Pruebas:
 - cola local `interacciones_voz_pendientes`.
 
 Las columnas de las dos tablas las definió Ignacio y están en el plan de la fase.
-- Hecho: 5.0 (módulos y permiso de micrófono) y 5.1 (intérprete `interpretarRespuesta` en `@rv/client`, con tests).
+- Hecho:
+  - 5.0 (módulos y permiso de micrófono);
+  - 5.1 (intérprete `interpretarRespuesta` en `@rv/client`);
+  - 5.2 (conversación de voz en `apps/mobile/src/voz/`, pantalla `/voz/[instanciaId]`, acción "Responder con la voz" en la notificación; confirma con `canal = 'voz'`, verificado contra el backend real).
 
-**Próximo paso:** etapa 5.2, la conversación de voz en la app (máquina de estados, pantalla `/voz/[instanciaId]` y confirmación con `canal = 'voz'`). Siguen pendientes las pruebas en dispositivo de las fases 3 y 5.
+**Próximo paso:** etapa 5.3, registro de interacciones de voz: migración de `voice.voice_interactions`, endpoints del servicio voice y cola local `interacciones_voz_pendientes`. Siguen pendientes las pruebas en dispositivo de las fases 3 y 5.
