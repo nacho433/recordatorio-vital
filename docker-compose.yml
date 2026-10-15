@@ -36,6 +36,8 @@ services:
       dockerfile: db/Dockerfile.migrate
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-rv_user}:${POSTGRES_PASSWORD:-rv_pass}@postgres:5432/${POSTGRES_DB:-recordatorio_vital}
+      # Usuario de base propio de health (solo su esquema); en un entorno real, definir la variable
+      HEALTH_DB_PASSWORD: ${HEALTH_DB_PASSWORD:-rv_health_dev}
     depends_on:
       postgres:
         condition: service_healthy
@@ -100,7 +102,14 @@ services:
     build: ./services/health
     ports: ["8002:8000"]
     env_file: ./services/health/.env.example
-    depends_on: [postgres, redis]
+    environment:
+      # Se conecta con su usuario propio, que solo ve el esquema health
+      DATABASE_URL: postgres://health:${HEALTH_DB_PASSWORD:-rv_health_dev}@postgres:5432/${POSTGRES_DB:-recordatorio_vital}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
 
   # Tests del servicio health (Python) dentro de su imagen: no arranca con `up`.
   # Uso: npm run test:health

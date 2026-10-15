@@ -27,3 +27,25 @@ def firmar(sub=None, rol="adulto_mayor", emisor="rv-auth", secreto=SECRETO, venc
     ahora = datetime.now(timezone.utc)
     claims = {"sub": sub or str(uuid.uuid4()), "rol": rol, "iss": emisor, "iat": ahora, "exp": ahora + timedelta(seconds=vence_en)}
     return jwt.encode(claims, secreto, algorithm="HS256")
+
+
+# --- Base de datos de test (PostgreSQL real) ---
+from tests.db import TEST_DATABASE_URL, preparar_base, vaciar  # noqa: E402
+import psycopg  # noqa: E402
+
+_base_lista = False
+
+
+@pytest.fixture
+def db():
+    """Conexión a la base de test con el esquema health migrado y vacío."""
+    global _base_lista
+    if not _base_lista:
+        try:
+            preparar_base()
+        except psycopg.OperationalError:
+            pytest.skip("PostgreSQL no disponible")
+        _base_lista = True
+    with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as conexion:
+        vaciar(conexion)
+        yield conexion

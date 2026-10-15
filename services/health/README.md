@@ -16,6 +16,14 @@ El plan completo, con las tablas y el criterio de cifrado, está en [`docs/fase-
   - cualquier alteración se detecta.
 - **Superficie mínima:** sin `/docs` ni esquema OpenAPI públicos; los errores nunca devuelven valores recibidos ni detalles internos.
 
+## Esquema y aislamiento
+- **Migración:** `migrations/1700000000006_health_init.sql`, con las tablas `vital_readings` (particionada por `medido_en`), `fall_events` y `health_alerts`, exactamente como en el plan. La aplica el job `migrate`.
+- **Usuario de base propio `health`** (`db/rol-health.js`, en el mismo job), con la contraseña de `HEALTH_DB_PASSWORD`.
+  - Puede leer, insertar y actualizar **solo** en el esquema `health`.
+  - No puede borrar ni crear objetos, y recibe *permission denied* en `auth`, `reminders`, `notifications` y `voice`.
+  - El servicio se conecta con este usuario.
+- **Límite:** los demás servicios todavía comparten un usuario amplio. Por eso el cifrado protege los datos aunque alguien acceda a la base. Separar un rol por servicio en todos queda para la Fase 9.
+
 ## Bus
 `app/bus.py` publica en Redis Streams con el mismo stream, campo y sobre que el bus Node, así notifications consume `health.caida_detectada` igual que cualquier evento.
 

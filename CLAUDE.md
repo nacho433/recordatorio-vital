@@ -192,6 +192,8 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 
 - Hecho: 6.0 (base del servicio `health`: JWT reverificado, errores uniformes, bus compatible con el Node, cifrado AES-256-GCM con versión de clave y contexto autenticado). Tests con `npm run test:health` (dentro de Docker; no hace falta Python local).
 
-**Próximo paso:** etapa 6.1, el esquema `health` con las tablas de `docs/fase-6-salud.md` y el rol de base propio.
+- Hecho: 6.1 (migración del esquema `health` idéntica al plan, verificada sentencia por sentencia; usuario de base `health` con acceso solo a su esquema, creado por el job `migrate` con `HEALTH_DB_PASSWORD`).
+
+**Próximo paso:** etapa 6.2 (freno), los endpoints `/salud` de presión y caídas: ingesta idempotente, lectura descifrada con control de acceso, caída que publica `health.caida_detectada` y la ruta en el gateway.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

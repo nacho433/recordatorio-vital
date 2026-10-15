@@ -12,5 +12,7 @@ COPY services/auth/migrations services/auth/migrations
 COPY services/reminders/migrations services/reminders/migrations
 COPY services/notifications/migrations services/notifications/migrations
 COPY services/voice/migrations services/voice/migrations
+COPY services/health/migrations services/health/migrations
+COPY db/rol-health.js db/rol-health.js
 COPY db/migrate.sh db/migrate.sh
 CMD ["sh", "db/migrate.sh"]
