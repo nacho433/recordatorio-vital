@@ -3,7 +3,7 @@
 // se sube cuando haya red.
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Link, Stack } from 'expo-router';
+import { Link, router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
 import { motor } from '../../sync';
 import { abrirAjusteAlarmaExacta, debeOfrecerAlarmaExacta } from '../../sync/permisos';
@@ -73,7 +73,14 @@ export default function Hoy() {
       ) : null}
 
       {filas.length === 0 ? <Parrafo>No tenés remedios ni citas para hoy.</Parrafo> : null}
-      {pendientes.map((f) => <TarjetaRecordatorio key={f.id} fila={f} onConfirmar={(x) => motor.confirmar(x.id)} />)}
+      {pendientes.map((f) => (
+        <TarjetaRecordatorio
+          key={f.id}
+          fila={f}
+          onConfirmar={(x) => motor.confirmar(x.id)}
+          onVoz={(x) => router.push(`/voz/${x.id}`)}
+        />
+      ))}
       {hechas.length ? <Parrafo suave>Hechos hoy</Parrafo> : null}
       {hechas.map((f) => <TarjetaRecordatorio key={f.id} fila={f} />)}
 

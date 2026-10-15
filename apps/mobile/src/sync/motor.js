@@ -130,6 +130,10 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
       };
     },
 
+    async obtenerFila(instanciaId) {
+      return feedRepo.obtener(await getDb(), instanciaId);
+    },
+
     async filasDelRango(userId, desde, hasta) {
       return feedRepo.delRango(await getDb(), userId, desde, hasta);
     },

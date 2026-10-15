@@ -33,3 +33,27 @@ describe('TarjetaRecordatorio', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
+
+describe('TarjetaRecordatorio y la voz', () => {
+  const fila = {
+    id: 'i1', tipo_origen: 'medicacion', titulo: 'Enalapril 10 mg', programado_para: '2026-10-10T11:00:00.000Z',
+  };
+
+  it('una toma pendiente ofrece responder con la voz', () => {
+    const onVoz = jest.fn();
+    render(<TarjetaRecordatorio fila={{ ...fila, estado: 'pendiente' }} onConfirmar={jest.fn()} onVoz={onVoz} />);
+    fireEvent.press(screen.getByRole('button', { name: 'Responder con la voz si tomé Enalapril 10 mg' }));
+    expect(onVoz).toHaveBeenCalledWith(expect.objectContaining({ id: 'i1' }));
+  });
+
+  it('una toma confirmada por voz lo indica', () => {
+    render(<TarjetaRecordatorio fila={{ ...fila, estado: 'confirmado', canal_confirmacion: 'voz' }} onVoz={jest.fn()} />);
+    expect(screen.getByText('Hecho ✓ (por voz)')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('confirmada con un toque no dice "por voz"', () => {
+    render(<TarjetaRecordatorio fila={{ ...fila, estado: 'confirmado', canal_confirmacion: 'toque' }} />);
+    expect(screen.getByText('Hecho ✓')).toBeTruthy();
+  });
+});

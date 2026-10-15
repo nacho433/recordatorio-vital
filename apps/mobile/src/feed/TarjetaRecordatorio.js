@@ -13,9 +13,13 @@ const ESTADOS = {
   omitido: { texto: 'No se confirmó', color: colors.aviso, fondo: colors.avisoFondo },
 };
 
-export function TarjetaRecordatorio({ fila, onConfirmar, soloLectura = false }) {
+export function TarjetaRecordatorio({ fila, onConfirmar, onVoz, soloLectura = false }) {
   const hora = fmtHora.format(new Date(fila.programado_para));
-  const estado = ESTADOS[fila.estado] ?? ESTADOS.pendiente;
+  const base = ESTADOS[fila.estado] ?? ESTADOS.pendiente;
+  // Una toma confirmada por voz lo indica (canal_confirmacion de reminder_instances)
+  const estado = fila.estado === 'confirmado' && fila.canal_confirmacion === 'voz'
+    ? { ...base, texto: 'Hecho ✓ (por voz)' }
+    : base;
   const esToma = fila.tipo_origen === 'medicacion';
   const etiqueta = `${esToma ? 'Remedio' : 'Aviso de cita'} ${fila.titulo}, ${hora}, ${estado.texto}`;
 
@@ -34,6 +38,14 @@ export function TarjetaRecordatorio({ fila, onConfirmar, soloLectura = false }) 
           etiqueta={`Confirmar que tomé ${fila.titulo}`}
           variante="exito"
           onPress={() => onConfirmar(fila)}
+        />
+      ) : null}
+      {!soloLectura && onVoz && puedeConfirmarse(fila) ? (
+        <Boton
+          titulo="Responder con la voz"
+          etiqueta={`Responder con la voz si tomé ${fila.titulo}`}
+          variante="secundario"
+          onPress={() => onVoz(fila)}
         />
       ) : null}
     </View>

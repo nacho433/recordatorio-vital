@@ -11,6 +11,7 @@
 export const CANALES = { RECORDATORIOS: 'recordatorios', ALERTAS: 'alertas', EMERGENCIAS: 'emergencias' };
 export const CATEGORIA_TOMA = 'toma';
 export const ACCION_CONFIRMAR = 'confirmar';
+export const ACCION_VOZ = 'responder_voz';
 const PREFIJO = 'rv-';
 
 export const idAlarma = (instanciaId) => `${PREFIJO}${instanciaId}`;
@@ -32,9 +33,10 @@ export function createAlarmas(Notifications) {
       importance: AndroidImportance.MAX,
       vibrationPattern: [0, 800, 300, 800, 300, 800],
     });
-    // "Ya la tomé" desde la notificación, sin abrir la app
+    // "Ya la tomé" confirma sin abrir la app; "Responder con la voz" la abre
     await Notifications.setNotificationCategoryAsync(CATEGORIA_TOMA, [
       { identifier: ACCION_CONFIRMAR, buttonTitle: 'Ya la tomé', options: { opensAppToForeground: false } },
+      { identifier: ACCION_VOZ, buttonTitle: 'Responder con la voz', options: { opensAppToForeground: true } },
     ]);
   }
 

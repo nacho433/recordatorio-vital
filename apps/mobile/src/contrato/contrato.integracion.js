@@ -5,6 +5,7 @@ import { createApiClient, createEndpoints, createSession, aFilaLocal, rangoDelDi
 import { crearDbDePrueba } from '../testing/sqlJsDb';
 import { createMotor } from '../sync/motor';
 import * as colaRepo from '../db/colaRepo';
+import { createConversacion } from '../voz/conversacion';
 
 const BASE = process.env.RV_API_URL || 'http://localhost:3000';
 jest.setTimeout(30000);
@@ -119,6 +120,37 @@ describe('contrato app ↔ backend', () => {
     // el backend la tiene confirmada por toque
     const feed = await adulto.endpoints.feed(rosa.id, { from: rangoDelDia().desde, to: new Date(Date.now() + 48 * 3600 * 1000).toISOString() });
     expect(feed.find((i) => i.id === toma.id)).toMatchObject({ estado: 'confirmado', canal_confirmacion: 'toque' });
+  });
+
+  it('confirmación por voz: la conversación confirma con canal voz y el backend lo registra', async () => {
+    let db;
+    const motor = createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints: adulto.endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+    });
+    await motor.sincronizar();
+    const fila = (await db.getAllAsync(
+      "SELECT * FROM feed_cache WHERE tipo_origen = 'medicacion' AND estado = 'pendiente' ORDER BY programado_para",
+    ))[0];
+
+    // voz simulada: la persona responde "sí, ya la tomé"
+    const conversacion = createConversacion({
+      tts: { hablar: async () => {}, detener: () => {} },
+      stt: {
+        disponibilidad: async () => ({ disponible: true, idioma: 'es-AR' }),
+        pedirPermiso: async () => true,
+        escuchar: async () => ({ alternativas: ['sí, ya la tomé'] }),
+        cancelar: () => {},
+      },
+      confirmar: (id, canal) => motor.confirmar(id, canal),
+    });
+    expect((await conversacion.iniciar(fila)).fase).toBe('confirmado');
+    await motor.sincronizar();
+
+    const feed = await adulto.endpoints.feed(rosa.id, { from: rangoDelDia().desde, to: new Date(Date.now() + 48 * 3600 * 1000).toISOString() });
+    expect(feed.find((i) => i.id === fila.id)).toMatchObject({ estado: 'confirmado', canal_confirmacion: 'voz' });
   });
 
   it('el cuidador con permiso de lectura ve el día de la persona pero no puede cargar', async () => {

@@ -5,6 +5,8 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { push } from './index';
 import { destinoDePush } from './push';
+import { motor } from '../sync';
+import { manejarRespuesta, rutaDeVoz } from '../sync/respuestas';
 
 export function usePush(activo) {
   useEffect(() => {
@@ -19,8 +21,18 @@ export function usePush(activo) {
       router.push(destino);
     };
     const tocados = Notifications.addNotificationResponseReceivedListener(abrir);
-    // La app se abrió tocando un aviso estando cerrada
-    Notifications.getLastNotificationResponseAsync().then((r) => r && abrir(r)).catch(() => {});
+
+    // La app se abrió desde una notificación estando cerrada. Es el único lugar
+    // que lee la "última respuesta", y la limpia para no volver a procesarla en
+    // cada apertura: aviso remoto → su detalle; toma local → confirmar o voz.
+    Notifications.getLastNotificationResponseAsync()
+      .then(async (r) => {
+        if (!r) return;
+        await Notifications.clearLastNotificationResponseAsync();
+        if (destinoDePush(r)) return abrir(r);
+        if ((await manejarRespuesta(r, motor)) === 'abrir_voz') router.push(rutaDeVoz(r));
+      })
+      .catch(() => {});
 
     const tokenNuevo = Notifications.addPushTokenListener(() => { push.registrar(); });
 

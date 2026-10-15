@@ -1,12 +1,14 @@
 // Disparadores de la sincronización mientras la app está abierta:
 // al montar, al volver a primer plano y al recuperar la conexión.
-// También escucha la acción "Ya la tomé" con la app abierta.
+// También escucha las acciones de la notificación con la app abierta
+// ("Ya la tomé" confirma; "Responder con la voz" abre la pantalla de voz).
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
 import { motor } from './index';
-import { manejarRespuesta } from './respuestas';
+import { manejarRespuesta, rutaDeVoz } from './respuestas';
 
 export function useSincronizacion() {
   useEffect(() => {
@@ -22,7 +24,9 @@ export function useSincronizacion() {
     });
 
     const respuestas = Notifications.addNotificationResponseReceivedListener((r) => {
-      manejarRespuesta(r, motor).catch(() => {});
+      manejarRespuesta(r, motor)
+        .then((accion) => { if (accion === 'abrir_voz') router.push(rutaDeVoz(r)); })
+        .catch(() => {});
     });
 
     return () => {

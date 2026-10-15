@@ -1,20 +1,32 @@
-import { manejarRespuesta } from '../respuestas';
-import { ACCION_CONFIRMAR } from '../alarmas';
+import { manejarRespuesta, rutaDeVoz } from '../respuestas';
+import { ACCION_CONFIRMAR, ACCION_VOZ } from '../alarmas';
 import { textoEstadoSync } from '../../feed/EstadoSync';
 
 const respuesta = (actionIdentifier, data) => ({ actionIdentifier, notification: { request: { content: { data } } } });
 
 describe('respuesta a la notificación', () => {
-  it('"Ya la tomé" confirma la instancia', async () => {
+  it('"Ya la tomé" confirma la instancia con canal toque', async () => {
     const motor = { confirmar: jest.fn().mockResolvedValue(true) };
-    expect(await manejarRespuesta(respuesta(ACCION_CONFIRMAR, { instanciaId: 'i1' }), motor)).toBe(true);
+    expect(await manejarRespuesta(respuesta(ACCION_CONFIRMAR, { instanciaId: 'i1' }), motor)).toBe('confirmada');
     expect(motor.confirmar).toHaveBeenCalledWith('i1', 'toque');
+  });
+
+  it('"Responder con la voz" abre la pantalla de voz de esa toma, sin confirmar', async () => {
+    const motor = { confirmar: jest.fn() };
+    const r = respuesta(ACCION_VOZ, { instanciaId: 'i1' });
+    expect(await manejarRespuesta(r, motor)).toBe('abrir_voz');
+    expect(rutaDeVoz(r)).toBe('/voz/i1');
+    expect(motor.confirmar).not.toHaveBeenCalled();
   });
 
   it('tocar la notificación (abrir la app) no confirma nada', async () => {
     const motor = { confirmar: jest.fn() };
-    expect(await manejarRespuesta(respuesta('expo.modules.notifications.actions.DEFAULT', { instanciaId: 'i1' }), motor)).toBe(false);
+    expect(await manejarRespuesta(respuesta('expo.modules.notifications.actions.DEFAULT', { instanciaId: 'i1' }), motor)).toBeNull();
     expect(motor.confirmar).not.toHaveBeenCalled();
+  });
+
+  it('una notificación remota (sin instancia) no se maneja acá', async () => {
+    expect(await manejarRespuesta(respuesta(ACCION_CONFIRMAR, { notification_id: 'n1' }), { confirmar: jest.fn() })).toBeNull();
   });
 });
 

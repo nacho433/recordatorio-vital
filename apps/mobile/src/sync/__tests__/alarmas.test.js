@@ -1,4 +1,4 @@
-import { createAlarmas, idAlarma, CATEGORIA_TOMA, ACCION_CONFIRMAR, CANALES } from '../alarmas';
+import { createAlarmas, idAlarma, CATEGORIA_TOMA, ACCION_CONFIRMAR, ACCION_VOZ, CANALES } from '../alarmas';
 
 // Doble de expo-notifications que guarda lo programado en memoria
 function fakeNotifications() {
@@ -30,6 +30,8 @@ describe('alarmas locales', () => {
     expect(N.setNotificationChannelAsync.mock.calls[2][1].importance).toBe(5);
     expect(N.setNotificationCategoryAsync).toHaveBeenCalledWith(CATEGORIA_TOMA, [
       expect.objectContaining({ identifier: ACCION_CONFIRMAR, buttonTitle: 'Ya la tomé', options: { opensAppToForeground: false } }),
+      // la voz necesita la app abierta para escuchar
+      expect.objectContaining({ identifier: ACCION_VOZ, buttonTitle: 'Responder con la voz', options: { opensAppToForeground: true } }),
     ]);
   });
 
