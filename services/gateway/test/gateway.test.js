@@ -73,7 +73,7 @@ before(async () => {
     config: {
       internalToken: INTERNAL_TOKEN,
       // notifications apunta a un puerto cerrado: simula servicio caído
-      targets: { auth: authUrl, reminders: remindersUrl, notifications: 'http://127.0.0.1:1', reports: remindersUrl },
+      targets: { auth: authUrl, reminders: remindersUrl, notifications: 'http://127.0.0.1:1', reports: remindersUrl, voice: remindersUrl },
       accessCacheTtlS: 30,
       corsOrigins: ['http://panel.test'],
       loginRateLimit: { max: 3, windowS: 60 },
@@ -202,4 +202,12 @@ test('reports: se rutea y aplica el mismo control de acceso (lectura)', async ()
   assert.equal((await request(app).get(url).set(as(AJENO))).status, 403);
   const res = await request(app).get(url).set(as(ADULTO, 'adulto_mayor'));
   assert.equal(res.body.url, url);
+});
+
+test('voice: se rutea; el resumen de otra persona exige vínculo', async () => {
+  const resumen = `/voice/users/${ADULTO}/resumen`;
+  assert.equal((await request(app).get(resumen).set(as(LECTOR))).status, 200);
+  assert.equal((await request(app).get(resumen).set(as(AJENO))).status, 403);
+  const propio = await request(app).post('/voice/interactions').set(as(ADULTO, 'adulto_mayor')).send({ intencion: 'confirmar' });
+  assert.equal(propio.body.url, '/voice/interactions');
 });

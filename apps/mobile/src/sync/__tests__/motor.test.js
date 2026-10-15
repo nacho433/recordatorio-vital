@@ -154,3 +154,30 @@ describe('motor de sincronización', () => {
     expect(endpoints.feed).not.toHaveBeenCalled();
   });
 });
+
+describe('trabajo nuevo durante una sincronización', () => {
+  it('una confirmación hecha mientras corre una sync se sube en la misma espera', async () => {
+    const { motor, backend, endpoints, getDb } = setup({ feed: [item('a', '2026-10-10T11:00:00.000Z'), item('b', '2026-10-10T23:00:00.000Z')] });
+    await motor.sincronizar();
+
+    // La próxima bajada del feed queda "en curso" hasta que la soltemos
+    let soltar;
+    const enCurso = new Promise((r) => { soltar = r; });
+    endpoints.feed.mockImplementationOnce(async () => { await enCurso; return backend.feed; });
+
+    const sync = motor.sincronizar(); // ya leyó la cola (vacía) y está bajando el feed
+    await new Promise((r) => setTimeout(r, 0));
+    await motor.confirmar('b'); // trabajo nuevo durante la corrida
+    soltar();
+    await sync;
+
+    expect(backend.confirmadas.map((c) => c.id)).toEqual(['b']);
+    expect(await colaRepo.contarPendientes(await getDb())).toBe(0);
+  });
+
+  it('pedidos sin trabajo nuevo se combinan en una sola corrida', async () => {
+    const { motor, endpoints } = setup();
+    await Promise.all([motor.sincronizar(), motor.sincronizar(), motor.sincronizar()]);
+    expect(endpoints.feed).toHaveBeenCalledTimes(1);
+  });
+});

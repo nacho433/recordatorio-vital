@@ -153,6 +153,40 @@ describe('contrato app ↔ backend', () => {
     expect(feed.find((i) => i.id === fila.id)).toMatchObject({ estado: 'confirmado', canal_confirmacion: 'voz' });
   });
 
+  it('métricas de voz: la conversación las encola, el motor las sube y el resumen respeta los vínculos', async () => {
+    let db;
+    const motor = createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints: adulto.endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+    });
+    const stt = (respuestas) => ({
+      disponibilidad: async () => ({ disponible: true, idioma: 'es-AR' }),
+      pedirPermiso: async () => true,
+      escuchar: async () => respuestas.shift(),
+      cancelar: () => {},
+    });
+    const tts = { hablar: async () => {}, detener: () => {} };
+    const conversar = (respuestas) => createConversacion({
+      tts, stt: stt(respuestas), confirmar: async () => {}, registrarMetrica: (m) => motor.registrarMetricaVoz(m),
+    }).iniciar({ id: 'x', titulo: 'Enalapril' });
+
+    await conversar([{ alternativas: ['todavía no'] }]);
+    await conversar([{ alternativas: ['banana'] }, { alternativas: ['sí'] }]);
+    await motor.sincronizar();
+    expect(await db.getFirstAsync('SELECT COUNT(*) AS n FROM interacciones_voz_pendientes WHERE sincronizado = 0')).toEqual({ n: 0 });
+
+    const resumen = await adulto.endpoints.resumenVoz(rosa.id, 30);
+    expect(resumen).toMatchObject({ interacciones: 2, reconocidas: 2, negadas: 1, exitosas: 1, intentos_promedio: 1.5 });
+
+    // el cuidador vinculado lo ve; alguien sin vínculo, no
+    expect((await cuidador.endpoints.resumenVoz(rosa.id)).interacciones).toBe(2);
+    const extraño = cliente();
+    await registrar(extraño, 'cuidador');
+    await expect(extraño.endpoints.resumenVoz(rosa.id)).rejects.toMatchObject({ status: 403 });
+  });
+
   it('el cuidador con permiso de lectura ve el día de la persona pero no puede cargar', async () => {
     const { desde, hasta } = rangoDelDia();
     await expect(cuidador.endpoints.feed(rosa.id, { from: desde, to: hasta })).resolves.toEqual(expect.any(Array));

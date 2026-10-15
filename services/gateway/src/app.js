@@ -17,6 +17,7 @@ const ROUTES = [
   { prefixes: ['/reminders'], target: 'reminders' },
   { prefixes: ['/notifications'], target: 'notifications' },
   { prefixes: ['/reports'], target: 'reports' },
+  { prefixes: ['/voice'], target: 'voice' },
 ];
 
 const matchesPrefix = (prefixes) => (pathname) =>

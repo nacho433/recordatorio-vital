@@ -6,7 +6,8 @@ import { migrar } from '../db/schema';
 
 const params = (p) => (p.length === 1 && Array.isArray(p[0]) ? p[0] : p).map((v) => (v === undefined ? null : v));
 
-export async function crearDbDePrueba() {
+// sinMigrar: devuelve la base vacía (para probar migraciones de versión)
+export async function crearDbDePrueba({ sinMigrar = false } = {}) {
   const SQL = await initSqlJs();
   const raw = new SQL.Database();
   const db = {
@@ -40,6 +41,6 @@ export async function crearDbDePrueba() {
       }
     },
   };
-  await migrar(db);
+  if (!sinMigrar) await migrar(db);
   return db;
 }

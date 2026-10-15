@@ -8,6 +8,7 @@
 import * as feedRepo from '../db/feedRepo';
 import * as colaRepo from '../db/colaRepo';
 import * as metaRepo from '../db/metaRepo';
+import * as metricasVozRepo from '../db/metricasVozRepo';
 import { aFilaLocal } from '@rv/client';
 
 const HORIZONTE_H = 48;
@@ -55,6 +56,37 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
     return resultado;
   }
 
+  // Métricas de voz: después de las confirmaciones (tienen prioridad). Mismo
+  // manejo de errores; si el servicio voice falla, no bloquea el resto del sync.
+  async function subirMetricasVoz(db) {
+    const resultado = { subidas: 0, sinRed: false };
+    for (const m of await metricasVozRepo.pendientes(db)) {
+      try {
+        await endpoints.registrarInteraccionVoz({
+          intencion: m.intencion,
+          exito: m.exito === 1,
+          intentos: m.intentos,
+          duracion_ms: m.duracion_ms,
+          reconocido_en: m.reconocido_en,
+        });
+        await metricasVozRepo.marcarSubida(db, m.id);
+        resultado.subidas += 1;
+      } catch (err) {
+        if (err.code === 'SESSION_EXPIRED') throw err;
+        if (err.isPermanent) {
+          await metricasVozRepo.marcarRechazada(db, m.id, `${err.status} ${err.code}: ${err.message}`);
+          continue;
+        }
+        await metricasVozRepo.marcarFallo(db, m.id, err.isNetwork ? 'sin conexión' : `${err.status} ${err.code}`);
+        if (err.isNetwork) {
+          resultado.sinRed = true;
+          break;
+        }
+      }
+    }
+    return resultado;
+  }
+
   async function bajarFeed(db, usuario) {
     const t = ahora();
     const desde = inicioDelDia(t).toISOString();
@@ -85,6 +117,9 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
       const cola = await subirCola(db, usuario);
       Object.assign(res, { subidas: cola.subidas, rechazadas: cola.rechazadas });
       if (cola.sinRed) throw Object.assign(new Error('sin conexión'), { isNetwork: true });
+      const metricas = await subirMetricasVoz(db);
+      res.metricasVoz = metricas.subidas;
+      if (metricas.sinRed) throw Object.assign(new Error('sin conexión'), { isNetwork: true });
       await bajarFeed(db, usuario);
       res.feedActualizado = true;
       await metaRepo.escribir(db, metaRepo.CLAVES.ULTIMA_SYNC_OK, ahora().toISOString());
@@ -100,13 +135,32 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
 
   // Mientras se borran los datos (cierre de sesión) no arrancan corridas nuevas
   let bloqueado = false;
+  // Hubo trabajo nuevo (confirmación o métrica) mientras corría una sync: esa
+  // corrida ya leyó las colas, así que al terminar se hace una más
+  let trabajoNuevo = false;
 
   const motor = {
-    // Una sola corrida a la vez; si ya hay una, se espera esa
+    // Una sola corrida a la vez; si ya hay una, se espera esa. Si durante la
+    // corrida entró trabajo nuevo, se encadena otra antes de resolver.
     sincronizar() {
       if (bloqueado) return Promise.resolve({ omitido: true });
-      if (!corriendo) corriendo = correr().finally(() => { corriendo = null; });
+      if (!corriendo) {
+        corriendo = (async () => {
+          let res;
+          do {
+            trabajoNuevo = false;
+            res = await correr();
+          } while (trabajoNuevo && !bloqueado);
+          return res;
+        })().finally(() => { corriendo = null; });
+      }
       return corriendo;
+    },
+
+    // Avisa que hay algo nuevo para subir y dispara la sincronización
+    avisarTrabajoNuevo() {
+      if (corriendo) trabajoNuevo = true;
+      motor.sincronizar().catch(() => {});
     },
 
     // Confirmación local inmediata (funciona sin red); devuelve false si ya
@@ -118,7 +172,7 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
       if (nueva) await feedRepo.marcarConfirmado(db, instanciaId, { canal, confirmado_en: t });
       await alarmas.cancelar(instanciaId);
       avisar();
-      motor.sincronizar().catch(() => {});
+      motor.avisarTrabajoNuevo();
       return nueva;
     },
 
@@ -128,6 +182,13 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
         pendientes: await colaRepo.contarPendientes(db),
         ultimaSyncOk: await metaRepo.leer(db, metaRepo.CLAVES.ULTIMA_SYNC_OK),
       };
+    },
+
+    // Métrica de una conversación de voz: se encola y se sube cuando haya red
+    async registrarMetricaVoz(metrica) {
+      const db = await getDb();
+      await metricasVozRepo.encolar(db, { ...metrica, creado_en: ahora().toISOString() });
+      motor.avisarTrabajoNuevo();
     },
 
     async obtenerFila(instanciaId) {
@@ -149,6 +210,7 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
         await feedRepo.vaciar(db);
         await colaRepo.vaciar(db);
         await metaRepo.vaciar(db);
+        await metricasVozRepo.vaciar(db);
       } finally {
         bloqueado = false;
       }

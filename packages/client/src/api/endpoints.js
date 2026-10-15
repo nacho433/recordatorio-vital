@@ -49,6 +49,10 @@ export function createEndpoints(api) {
 
     // reportes (servicio reports)
     adherencia: (userId, dias = 7) => api.get(`/reports/users/${userId}/adherencia?dias=${dias}`),
+
+    // métricas de voz (servicio voice; solo metadatos)
+    registrarInteraccionVoz: (interaccion) => api.post('/voice/interactions', interaccion),
+    resumenVoz: (userId, dias = 30) => api.get(`/voice/users/${userId}/resumen?dias=${dias}`),
     ackNotification: (id) => api.post(`/notifications/log/${id}/ack`, {}),
 
     // reglas de escalamiento (tabla notifications.escalation_rules de la Fase 2.5)

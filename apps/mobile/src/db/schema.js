@@ -39,6 +39,23 @@ export const MIGRACIONES = [
     valor  TEXT
   );
   `,
+  // v2 (Fase 5): cola offline de métricas de voz (solo metadatos, nunca audio
+  // ni texto dicho). Mismo patrón que confirmaciones_pendientes.
+  `
+  CREATE TABLE IF NOT EXISTS interacciones_voz_pendientes (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    intencion      TEXT NOT NULL,
+    exito          INTEGER NOT NULL,
+    intentos       INTEGER NOT NULL DEFAULT 1,
+    duracion_ms    INTEGER,
+    reconocido_en  TEXT NOT NULL,
+    sincronizado   INTEGER NOT NULL DEFAULT 0,
+    intentos_sync  INTEGER NOT NULL DEFAULT 0,
+    ultimo_error   TEXT,
+    creado_en      TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_interacciones_voz_sync ON interacciones_voz_pendientes (sincronizado);
+  `,
 ];
 
 // Valores de confirmaciones_pendientes.sincronizado

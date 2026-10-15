@@ -6,9 +6,11 @@ COPY package.json package-lock.json ./
 COPY services/auth/package.json services/auth/
 COPY services/reminders/package.json services/reminders/
 COPY services/notifications/package.json services/notifications/
-RUN npm ci --workspace @rv/auth --workspace @rv/reminders --workspace @rv/notifications
+COPY services/voice/package.json services/voice/
+RUN npm ci --workspace @rv/auth --workspace @rv/reminders --workspace @rv/notifications --workspace @rv/voice
 COPY services/auth/migrations services/auth/migrations
 COPY services/reminders/migrations services/reminders/migrations
 COPY services/notifications/migrations services/notifications/migrations
+COPY services/voice/migrations services/voice/migrations
 COPY db/migrate.sh db/migrate.sh
 CMD ["sh", "db/migrate.sh"]

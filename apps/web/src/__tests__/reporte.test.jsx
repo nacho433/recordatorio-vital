@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CUIDADOR, crearControlador, renderPanel } from '../testing/render';
@@ -33,7 +33,12 @@ function setup(extra = {}) {
   });
 }
 
-describe('reporte de adherencia', () => {
+// La página se carga de forma diferida (lazy) y trae la librería de gráficos.
+// Se precarga una vez para que la primera prueba no dependa de cuánto tarde
+// esa carga cuando la suite completa corre en paralelo.
+beforeAll(async () => { await import('../paginas/Reporte'); }, 60000);
+
+describe('reporte de adherencia', { timeout: 20000 }, () => {
   it('muestra los indicadores de 7 y 30 días con su base', async () => {
     const { controller, endpoints } = setup();
     renderPanel('/personas/a1/reporte', controller);
