@@ -172,7 +172,7 @@ Pruebas:
 - `node scripts/e2e-tiempo-real.mjs`;
 - checklist manual en `apps/web/README.md`.
 
-**Fase 5 (voz) en curso.** Plan aprobado:
+**Fase 5 (voz) completa en código, pendiente de prueba en dispositivo.** Plan aprobado:
 - reconocimiento en el teléfono (`expo-speech-recognition`) y texto a voz (`expo-speech`);
 - interpretación por reglas;
 - `voice.voice_interactions` solo con metadatos;
@@ -185,4 +185,8 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - 5.2 (conversación de voz en `apps/mobile/src/voz/`, pantalla `/voz/[instanciaId]`, acción "Responder con la voz" en la notificación; confirma con `canal = 'voz'`, verificado contra el backend real);
   - 5.3 (servicio voice con `voice.voice_interactions`, endpoints de registro y resumen, ruta `/voice` en el gateway; cola local `interacciones_voz_pendientes` como migración local v2, subida por el motor de sync después de las confirmaciones).
 
-**Próximo paso:** etapa 5.4, visibilidad en el panel y en los reportes. Es el conteo por canal desde `reminder_instances.canal_confirmacion`, sin migración: "Tomada (por voz)" y "Confirmadas por voz: X de Y". Siguen pendientes las pruebas en dispositivo de las fases 3 y 5.
+  - 5.4 (conteo por canal desde `reminder_instances.canal_confirmacion`, sin migración: "Tomada (por voz)" en el panel y "Confirmadas por voz: X de Y" en el reporte).
+
+**Pendiente en dispositivo:** los checklists de las fases 3 y 5 en `apps/mobile/README.md`. La voz requiere Android 13+ y recompilar la app.
+
+**Próximo paso:** Fase 6 — módulo de salud (Health Connect con el Galaxy Watch, ingesta de presión y caídas, servicio `health` aislado y cifrado). Antes de escribir código, armar el plan y pedir las columnas de `vital_readings`, `fall_events` y `health_alerts`.

@@ -73,6 +73,12 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
   - ambos roles registran su token FCM;
   - la app acusa recibo de cada aviso (`entregado`) y al tocarlo abre su detalle.
 - **Cuidador:** ve sus personas, las invita, consulta el día de cada una (solo lectura) y el historial de alertas.
+- **Confirmación por voz (Fase 5):**
+  - desde "Hoy" o desde la notificación ("Responder con la voz"), la app pregunta en voz alta y escucha la respuesta **en el teléfono**: el audio no sale del dispositivo;
+  - el intérprete por reglas (`@rv/client`) decide si la persona confirma, niega o no se entendió;
+  - confirmar entra en la misma cola offline, con `canal = 'voz'`;
+  - si no entiende, pregunta una vez más y después ofrece los botones, que siempre están visibles;
+  - cada conversación deja una métrica, solo con metadatos, en `interacciones_voz_pendientes`, que se sube al servicio voice.
 
 ## Prueba manual en dispositivos (checklist de la Fase 3)
 
@@ -94,6 +100,23 @@ Preparación:
 | 9 | Reiniciar el teléfono antes de una toma programada | La alarma suena igual |
 | 10 | Cerrar sesión en el teléfono con red | Se borran los datos locales y no quedan alarmas programadas |
 
+## Prueba manual de la voz (checklist de la Fase 5)
+
+Requiere un teléfono **Android 13 o superior**, la app recompilada con `npm run android` (por los módulos de voz) y un lugar sin mucho ruido.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | En "Hoy", tocar "Responder con la voz" en una toma pendiente | Pide permiso de micrófono con el texto en español; al aceptar, la app pregunta "Es hora de tu … ¿Ya la tomaste?" |
+| 2 | Si avisa que falta el español, tocar "Descargar el español" y reintentar | Se descarga el idioma y la voz queda disponible |
+| 3 | Responder "sí, ya la tomé" | Dice "Listo, quedó registrado"; en "Hoy" figura "Hecho ✓ (por voz)" |
+| 4 | Con **modo avión**, repetir con otra toma | Funciona igual (reconocimiento en el teléfono); al volver la red, el backend la registra con `canal = 'voz'` |
+| 5 | Responder "todavía no" | Dice "De acuerdo. Cuando la tomes, avisame" y no confirma |
+| 6 | Responder algo que no se entiende, dos veces | Pregunta una vez más y después ofrece los botones |
+| 7 | Preguntar "¿cuánto tengo que tomar?" | No responde la duda: deriva al médico y vuelve a preguntar |
+| 8 | Denegar el permiso de micrófono | Explica por qué lo necesita y deja usar los botones |
+| 9 | Desde la notificación de una toma, tocar "Responder con la voz" | Se abre la app directamente en la pantalla de voz de esa toma |
+| 10 | En el panel web, abrir el día y el reporte de la persona | "Tomada (por voz)" y "Confirmadas por voz: X de Y" |
+
 ## Estructura
 
 La lógica que no depende de la plataforma vive en **`packages/client` (`@rv/client`)** y la comparte con el panel web: cliente API con refresh automático, endpoints, sesión, controlador de auth, validaciones, mapeo del feed y lógica del cuidador. La app la usa como dependencia `file:` y Metro vigila esa carpeta (`metro.config.js`).
@@ -108,6 +131,7 @@ src/
 ├── db/        # SQLite local: esquema, feed_cache, cola de confirmaciones, sync_meta
 ├── sync/      # motor de sync, alarmas locales, tareas de fondo y permisos
 ├── push/      # registro FCM, acuse de recibo y navegación al tocar un aviso
+├── voz/       # adaptadores de voz, máquina de estados de la conversación y disponibilidad
 ├── feed/      # componentes de la lista del día y aviso de sincronización
 ├── contrato/  # test de contrato contra el backend real (npm run test:contrato)
 └── ui/        # componentes base accesibles y tema
@@ -118,3 +142,8 @@ src/
 - **Batería:** las optimizaciones de algunos fabricantes (Samsung, Xiaomi) pueden demorar las alarmas. Se mitiga con alarmas exactas.
 - **Sincronización:** la app tiene que conectarse al menos una vez cada 48 h para tener alarmas nuevas. Si no, lo avisa en pantalla.
 - **Cuidadores:** en esta fase no confirman tomas en nombre de la persona.
+- **Voz:**
+  - requiere Android 13+ y el español descargado; en equipos más viejos solo hay botones;
+  - Android no escucha en segundo plano: para hablar hay que abrir la app (desde "Hoy" o desde la notificación);
+  - el vocabulario es cerrado (reglas): frases muy distintas a las previstas no se entienden, y ante la duda nunca confirma;
+  - el reconocimiento usa un módulo de la comunidad (`expo-speech-recognition`) aislado en `src/voz/adaptadores.js`: si hubiera que reemplazarlo, cambia solo ese archivo.
