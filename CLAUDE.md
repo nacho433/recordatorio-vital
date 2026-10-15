@@ -183,8 +183,7 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - 5.0 (módulos y permiso de micrófono);
   - 5.1 (intérprete `interpretarRespuesta` en `@rv/client`);
   - 5.2 (conversación de voz en `apps/mobile/src/voz/`, pantalla `/voz/[instanciaId]`, acción "Responder con la voz" en la notificación; confirma con `canal = 'voz'`, verificado contra el backend real);
-  - 5.3 (servicio voice con `voice.voice_interactions`, endpoints de registro y resumen, ruta `/voice` en el gateway; cola local `interacciones_voz_pendientes` como migración local v2, subida por el motor de sync después de las confirmaciones).
-
+  - 5.3 (servicio voice con `voice.voice_interactions`, endpoints de registro y resumen, ruta `/voice` en el gateway; cola local `interacciones_voz_pendientes` como migración local v2, subida por el motor de sync después de las confirmaciones);
   - 5.4 (conteo por canal desde `reminder_instances.canal_confirmacion`, sin migración: "Tomada (por voz)" en el panel y "Confirmadas por voz: X de Y" en el reporte).
 
 **Pendiente en dispositivo:** los checklists de las fases 3 y 5 en `apps/mobile/README.md`. La voz requiere Android 13+ y recompilar la app.
