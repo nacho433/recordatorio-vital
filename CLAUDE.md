@@ -190,6 +190,8 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 
 **Fase 6 (salud) en curso.** El plan aprobado está en [`docs/fase-6-salud.md`](docs/fase-6-salud.md). Es la **fuente de verdad** de las tablas `vital_readings`, `fall_events` y `health_alerts`, del criterio de cifrado y de la tabla local `caidas_pendientes`: se usan esas columnas y ese criterio, sin inventar otras.
 
-**Próximo paso:** etapa 6.0 (base del servicio `health` en Python: JWT, bus y cifrado AES-GCM).
+- Hecho: 6.0 (base del servicio `health`: JWT reverificado, errores uniformes, bus compatible con el Node, cifrado AES-256-GCM con versión de clave y contexto autenticado). Tests con `npm run test:health` (dentro de Docker; no hace falta Python local).
+
+**Próximo paso:** etapa 6.1, el esquema `health` con las tablas de `docs/fase-6-salud.md` y el rol de base propio.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

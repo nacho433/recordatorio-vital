@@ -12,6 +12,7 @@
   "scripts": {
     "up": "docker-compose up --build",
     "down": "docker-compose down",
-    "test": "npm test --workspaces --if-present"
+    "test": "npm test --workspaces --if-present",
+    "test:health": "docker compose run --rm --build health-test"
   }
 }

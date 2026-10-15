@@ -99,6 +99,19 @@ services:
   health:
     build: ./services/health
     ports: ["8002:8000"]
+    env_file: ./services/health/.env.example
+    depends_on: [postgres, redis]
+
+  # Tests del servicio health (Python) dentro de su imagen: no arranca con `up`.
+  # Uso: npm run test:health
+  health-test:
+    build:
+      context: ./services/health
+      target: test
+    profiles: ["test"]
+    environment:
+      TEST_REDIS_URL: redis://redis:6379/13
+      TEST_DATABASE_URL: postgres://rv_user:rv_pass@postgres:5432/recordatorio_vital_test
     depends_on: [postgres, redis]
 
 volumes:
