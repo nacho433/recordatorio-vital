@@ -188,4 +188,8 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 
 **Pendiente en dispositivo:** los checklists de las fases 3 y 5 en `apps/mobile/README.md`. La voz requiere Android 13+ y recompilar la app.
 
-**Próximo paso:** Fase 6 — módulo de salud (Health Connect con el Galaxy Watch, ingesta de presión y caídas, servicio `health` aislado y cifrado). Antes de escribir código, armar el plan y pedir las columnas de `vital_readings`, `fall_events` y `health_alerts`.
+**Fase 6 (salud) en curso.** El plan aprobado está en [`docs/fase-6-salud.md`](docs/fase-6-salud.md). Es la **fuente de verdad** de las tablas `vital_readings`, `fall_events` y `health_alerts`, del criterio de cifrado y de la tabla local `caidas_pendientes`: se usan esas columnas y ese criterio, sin inventar otras.
+
+**Próximo paso:** etapa 6.0 (base del servicio `health` en Python: JWT, bus y cifrado AES-GCM).
+
+**Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.
