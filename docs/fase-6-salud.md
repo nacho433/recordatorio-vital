@@ -164,6 +164,19 @@ CREATE INDEX IF NOT EXISTS idx_caidas_pend_sync ON caidas_pendientes (sincroniza
 - Todo lo de salud se oculta en iOS (regla 7.7).
 - **Listo cuando:** pasan los tests de la lectura incremental (con dobles de Health Connect), de la cola de caídas (con red, sin red, orden de prioridad, migración v2→v3) y del botón (confirmación, disparo accidental cancelado, llamada sin red), el bundle compila y el test de contrato verifica lecturas y caída de punta a punta.
 
+### Ajustes aprobados al empezar la 6.3 (2026-10-15)
+- **Se parte en dos commits:**
+  - **6.3a:** botón de ayuda, cola `caidas_pendientes`, teléfono del acompañante offline y ubicación opcional;
+  - **6.3b:** lecturas de Health Connect.
+  Así el código nativo de Health Connect, que no se puede probar sin reloj, queda aislado.
+- **Confirmación del botón con un segundo toque.** Al tocar "Necesito ayuda" se abre una pantalla grande "¿Pedir ayuda?" con *Sí, pedir ayuda* / *No, fue sin querer*, que se cancela sola a los 10 s. Se descartó mantener presionado: le cuesta más a una persona con temblor o poca fuerza en las manos.
+- **Envío:** la caída se guarda primero en la cola local y se intenta enviar en el momento. Si falla, se muestra "Llamar a mi acompañante" (`tel:`). El 503 del servidor no es un error permanente: se reintenta.
+- **Ubicación:** si no hay permiso o no se obtiene en 3 s, la caída sale sin ubicación. Nunca se demora el aviso esperando el GPS.
+- **Lecturas (6.3b):** solo se aceptan las de Samsung Health (`dataOrigin`), así `fuente = 'health_connect_samsung'` es fiel al origen. La app valida con las mismas reglas que el servidor y descarta lo inválido, para que una lectura rara no trabe la cola.
+- **Decisiones de privacidad (mínimo de permisos):** solo se pide `READ_BLOOD_PRESSURE`.
+  - **No se pide `READ_HEALTH_DATA_IN_BACKGROUND`:** las lecturas se sincronizan con la app abierta. Health Connect las conserva, así que no se pierden; solo llegan más tarde.
+  - **No se pide `READ_HEART_RATE`:** `frecuencia_cardiaca_enc` queda vacía, porque el registro de presión de Health Connect no trae pulso. La columna admite null; el esquema no cambia.
+
 ## Etapa 6.4: Panel: presión y caídas
 - **Gráfico de presión de 30 días:**
   - dos series (sistólica y diastólica) con paleta validada por script, tooltip y tabla accesible;

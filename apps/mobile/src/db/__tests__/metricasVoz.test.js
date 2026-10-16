@@ -16,7 +16,7 @@ describe('migración local v1 → v2', () => {
 
     await migrar(db);
 
-    expect((await db.getFirstAsync('PRAGMA user_version')).user_version).toBe(2);
+    expect((await db.getFirstAsync('PRAGMA user_version')).user_version).toBe(MIGRACIONES.length);
     const tablas = (await db.getAllAsync("SELECT name FROM sqlite_master WHERE type = 'table'")).map((r) => r.name);
     expect(tablas).toContain('interacciones_voz_pendientes');
     expect(await colaRepo.contarPendientes(db)).toBe(1); // la confirmación pendiente sigue ahí

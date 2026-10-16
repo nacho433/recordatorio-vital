@@ -1,10 +1,16 @@
 // Motor de sincronización offline-first.
-// Cada corrida: 1) sube la cola de confirmaciones, 2) baja el feed de la
-// ventana (hoy + 48 h) y 3) reprograma las alarmas locales con lo que haya en
-// el teléfono. El paso 3 se hace siempre, aun sin conexión.
+// Cada corrida, en este orden de prioridad:
+//   1) sube los pedidos de ayuda (caidas_pendientes),
+//   2) sube la cola de confirmaciones,
+//   3) sube las métricas de voz,
+//   4) baja el feed de la ventana (hoy + 48 h) y los teléfonos de los acompañantes,
+//   5) reprograma las alarmas locales con lo que haya en el teléfono.
+// El paso 5 se hace siempre, aun sin conexión.
 //
 // Confirmar es local primero: se encola, se marca en feed_cache y se cancela
-// la alarma al instante; la subida ocurre cuando haya red.
+// la alarma al instante; la subida ocurre cuando haya red. Pedir ayuda también
+// se encola primero, pero se intenta enviar en el momento, sin esperar al sync.
+import * as caidasRepo from '../db/caidasRepo';
 import * as feedRepo from '../db/feedRepo';
 import * as colaRepo from '../db/colaRepo';
 import * as metaRepo from '../db/metaRepo';
@@ -22,6 +28,55 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
   let corriendo = null;
   const oyentes = new Set();
   const avisar = () => oyentes.forEach((fn) => fn());
+
+  function enviarCaida(c) {
+    const ubicacion = c.lat != null && c.lon != null ? { lat: c.lat, lon: c.lon } : undefined;
+    return endpoints.registrarCaida(c.detectado_en, ubicacion);
+  }
+
+  // Pedidos de ayuda: primero que todo. El servidor es idempotente por
+  // detectado_en, así que reenviar uno que ya llegó no genera un segundo aviso.
+  // Un 503 (la caída quedó guardada pero no se pudo avisar) no es permanente:
+  // se reintenta en la próxima corrida.
+  async function subirCaidas(db) {
+    const resultado = { subidas: 0, rechazadas: 0, sinRed: false };
+    for (const c of await caidasRepo.pendientes(db)) {
+      try {
+        await enviarCaida(c);
+        await caidasRepo.marcarSubida(db, c.id);
+        resultado.subidas += 1;
+      } catch (err) {
+        if (err.code === 'SESSION_EXPIRED') throw err;
+        if (err.isPermanent) {
+          await caidasRepo.marcarRechazada(db, c.id, `${err.status} ${err.code}: ${err.message}`);
+          logger.warn?.('[sync] pedido de ayuda rechazado:', err.code);
+          resultado.rechazadas += 1;
+          continue;
+        }
+        await caidasRepo.marcarFallo(db, c.id, err.isNetwork ? 'sin conexión' : `${err.status} ${err.code}`);
+        if (err.isNetwork) {
+          resultado.sinRed = true;
+          break;
+        }
+      }
+    }
+    return resultado;
+  }
+
+  // Teléfonos de los acompañantes activos, guardados para llamarlos sin datos.
+  // No es crítico: si falla se conserva la última lista conocida.
+  async function guardarAcompanantes(db) {
+    try {
+      const vinculos = await endpoints.relationships();
+      const lista = vinculos
+        .filter((v) => v.estado === 'activo' && v.cuidador_telefono)
+        .map((v) => ({ nombre: v.cuidador_nombre, telefono: v.cuidador_telefono }));
+      await metaRepo.escribir(db, metaRepo.CLAVES.ACOMPANANTES, JSON.stringify(lista));
+    } catch (err) {
+      if (err.code === 'SESSION_EXPIRED') throw err;
+      logger.warn?.('[sync] no se pudieron actualizar los acompañantes:', err.code || err.message);
+    }
+  }
 
   async function subirCola(db, usuario) {
     const resultado = { subidas: 0, rechazadas: 0, sinRed: false };
@@ -111,9 +166,12 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
     const usuario = await getUsuario();
     if (!usuario || usuario.rol !== 'adulto_mayor') return { omitido: true };
     const db = await getDb();
-    const res = { subidas: 0, rechazadas: 0, feedActualizado: false, alarmas: 0, error: null };
+    const res = { caidas: 0, subidas: 0, rechazadas: 0, feedActualizado: false, alarmas: 0, error: null };
 
     try {
+      const caidas = await subirCaidas(db);
+      res.caidas = caidas.subidas;
+      if (caidas.sinRed) throw Object.assign(new Error('sin conexión'), { isNetwork: true });
       const cola = await subirCola(db, usuario);
       Object.assign(res, { subidas: cola.subidas, rechazadas: cola.rechazadas });
       if (cola.sinRed) throw Object.assign(new Error('sin conexión'), { isNetwork: true });
@@ -122,6 +180,7 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
       if (metricas.sinRed) throw Object.assign(new Error('sin conexión'), { isNetwork: true });
       await bajarFeed(db, usuario);
       res.feedActualizado = true;
+      await guardarAcompanantes(db);
       await metaRepo.escribir(db, metaRepo.CLAVES.ULTIMA_SYNC_OK, ahora().toISOString());
     } catch (err) {
       res.error = err.isNetwork ? 'sin_conexion' : err.code || 'error';
@@ -176,9 +235,57 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
       return nueva;
     },
 
+    // Botón "Necesito ayuda" (ya confirmado con el segundo toque). Se guarda
+    // primero en el teléfono, así nunca se pierde, y se intenta enviar en el
+    // momento. Devuelve { enviada }: si es false, queda en la cola y la
+    // pantalla ofrece llamar al acompañante.
+    async pedirAyuda({ ubicacion } = {}) {
+      const db = await getDb();
+      const t = ahora().toISOString();
+      const id = await caidasRepo.encolar(db, { detectado_en: t, lat: ubicacion?.lat, lon: ubicacion?.lon, creado_en: t });
+      avisar();
+      const c = await caidasRepo.obtener(db, id);
+      let enviada = false;
+      try {
+        await enviarCaida(c);
+        await caidasRepo.marcarSubida(db, id);
+        enviada = true;
+      } catch (err) {
+        if (err.isPermanent && err.code !== 'SESSION_EXPIRED') {
+          await caidasRepo.marcarRechazada(db, id, `${err.status} ${err.code}: ${err.message}`);
+          logger.warn?.('[sync] pedido de ayuda rechazado:', err.code);
+        } else {
+          await caidasRepo.marcarFallo(db, id, err.isNetwork ? 'sin conexión' : `${err.status} ${err.code}`);
+        }
+      }
+      avisar();
+      // Si no salió, el resto del sync lo reintenta cuando vuelva la red
+      if (!enviada) motor.avisarTrabajoNuevo();
+      return { enviada };
+    },
+
+    // La explicación del botón de ayuda (y el permiso de ubicación) se muestra una sola vez
+    async ayudaExplicada() {
+      return (await metaRepo.leer(await getDb(), metaRepo.CLAVES.AYUDA_EXPLICADA)) === '1';
+    },
+
+    async marcarAyudaExplicada() {
+      await metaRepo.escribir(await getDb(), metaRepo.CLAVES.AYUDA_EXPLICADA, '1');
+    },
+
+    async acompanantes() {
+      const valor = await metaRepo.leer(await getDb(), metaRepo.CLAVES.ACOMPANANTES);
+      try {
+        return valor ? JSON.parse(valor) : [];
+      } catch {
+        return [];
+      }
+    },
+
     async estado() {
       const db = await getDb();
       return {
+        caidasPendientes: await caidasRepo.contarPendientes(db),
         pendientes: await colaRepo.contarPendientes(db),
         ultimaSyncOk: await metaRepo.leer(db, metaRepo.CLAVES.ULTIMA_SYNC_OK),
       };
@@ -211,6 +318,7 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
         await colaRepo.vaciar(db);
         await metaRepo.vaciar(db);
         await metricasVozRepo.vaciar(db);
+        await caidasRepo.vaciar(db);
       } finally {
         bloqueado = false;
       }

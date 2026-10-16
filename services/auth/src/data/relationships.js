@@ -33,10 +33,15 @@ async function update(id, { estado, nivel_permiso }) {
   return rows[0];
 }
 
+// El teléfono del OTRO participante se incluye solo si el vínculo está activo
+// (Fase 6.3: el adulto mayor puede llamar a su acompañante aun sin datos).
+// Nunca se devuelve el de una invitación pendiente o revocada.
 async function listForUser(userId) {
   const { rows } = await getPool().query(
     `SELECT r.id, r.adulto_mayor_id, a.nombre_completo AS adulto_mayor_nombre,
             r.cuidador_id, c.nombre_completo AS cuidador_nombre,
+            CASE WHEN r.estado = 'activo' AND r.adulto_mayor_id = $1 THEN c.telefono END AS cuidador_telefono,
+            CASE WHEN r.estado = 'activo' AND r.cuidador_id = $1 THEN a.telefono END AS adulto_mayor_telefono,
             r.nivel_permiso, r.estado, r.created_at
        FROM auth.caregiver_relationships r
        JOIN auth.users a ON a.id = r.adulto_mayor_id

@@ -53,6 +53,7 @@ async function registrar(c, rol) {
     email: `${rol}.${sufijo}@contrato.com`,
     password: 'clave-segura-1',
     rol,
+    ...(rol === 'cuidador' && { telefono: '+54 11 5555-1111' }),
   });
   await c.session.saveTokens(tokens);
   return tokens.user;
@@ -284,6 +285,24 @@ describe('contrato app ↔ backend', () => {
     const alertas = await cuidador.endpoints.alertasSalud(rosa.id);
     expect(alertas[0]).toMatchObject({ tipo: 'caida', nivel_riesgo: 'alto', notificado: true });
   }, 30000);
+
+  it('botón de ayuda con el motor real: teléfono del acompañante offline y pedido que llega al servidor', async () => {
+    let db;
+    const motor = createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints: adulto.endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+    });
+    await motor.sincronizar();
+    // auth devuelve el teléfono del acompañante solo por el vínculo activo
+    expect(await motor.acompanantes()).toEqual([{ nombre: 'Juan Contrato', telefono: '+54 11 5555-1111' }]);
+
+    expect(await motor.pedirAyuda({ ubicacion: { lat: -34.61, lon: -58.4 } })).toEqual({ enviada: true });
+    expect((await motor.estado()).caidasPendientes).toBe(0);
+    const [ultima] = await cuidador.endpoints.caidas(rosa.id);
+    expect(ultima).toMatchObject({ estado: 'notificado', origen: 'boton_ayuda', ubicacion: { lat: -34.61, lon: -58.4 } });
+  });
 
   it('una sesión vencida se renueva sola con el refresh token', async () => {
     // simula access token vencido: se descarta el que está en memoria

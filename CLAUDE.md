@@ -196,6 +196,10 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 
 - Hecho: 6.2 (endpoints `/salud` en health y ruta en el gateway con control de acceso por vínculo: ingesta de lecturas idempotente por `hc_record_id`, lectura descifrada con leyenda "no reemplaza un tensiómetro", caída idempotente por `(user_id, detectado_en)` que publica `health.caida_detectada` sin la ubicación; si el bus falla responde 503 y el reintento avisa; endpoints en `@rv/client`; el test de contrato verifica que la caída llega a `notification_log` del cuidador).
 
-**Próximo paso:** etapa 6.3, la app: Health Connect, botón "Necesito ayuda", cola local `caidas_pendientes` (migración local v3) y teléfono del acompañante offline.
+- La 6.3 se partió en dos commits (ajustes aprobados en el plan): 6.3a (botón de ayuda) y 6.3b (Health Connect). Decisiones de privacidad: solo `READ_BLOOD_PRESSURE`, sin `READ_HEALTH_DATA_IN_BACKGROUND` ni `READ_HEART_RATE`.
+
+- Hecho: 6.3a (botón "Necesito ayuda" en "Hoy" con confirmación por segundo toque que se cancela sola a los 10 s; cola local `caidas_pendientes` como migración v3, con prioridad máxima en el motor; envío inmediato y, si falla, "Llamar a …" por teléfono; auth devuelve el teléfono del otro participante solo en vínculos activos, sin migración; ubicación opcional con `expo-location`, permiso pedido solo en la explicación inicial y tope de 3 s; checklist de dispositivo en `apps/mobile/README.md`).
+
+**Próximo paso:** etapa 6.3b, lecturas de presión desde Health Connect (`react-native-health-connect`), solo de Samsung Health, validadas en la app y subidas por lotes.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

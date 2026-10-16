@@ -41,6 +41,26 @@ test('flujo: el cuidador invita, el adulto acepta y ambos ven el vínculo', asyn
   }
 });
 
+test('teléfono del otro participante: solo con el vínculo activo', async () => {
+  const adulto = await registerUser({ rol: 'adulto_mayor', telefono: '+54 11 4444-0000' });
+  const cuidador = await registerUser({ rol: 'cuidador', telefono: '+54 11 5555-1111' });
+  const lista = async (u) => (await request(app).get('/relationships').set(bearer(u.accessToken))).body[0];
+
+  const inv = await invite(cuidador, adulto);
+  // invitación pendiente: nadie ve el teléfono del otro
+  assert.equal((await lista(adulto)).cuidador_telefono, null);
+  assert.equal((await lista(cuidador)).adulto_mayor_telefono, null);
+
+  await request(app).post(`/relationships/${inv.body.id}/accept`).set(bearer(adulto.accessToken)).send({});
+  const vistaAdulto = await lista(adulto);
+  assert.equal(vistaAdulto.cuidador_telefono, '+54 11 5555-1111');
+  assert.equal(vistaAdulto.adulto_mayor_telefono, null); // el propio no hace falta
+  assert.equal((await lista(cuidador)).adulto_mayor_telefono, '+54 11 4444-0000');
+
+  await request(app).post(`/relationships/${inv.body.id}/revoke`).set(bearer(adulto.accessToken)).send({});
+  assert.equal((await lista(adulto)).cuidador_telefono, null);
+});
+
 test('reglas: solo el cuidador invita, solo el adulto acepta, sin duplicados', async () => {
   const adulto = await registerUser({ rol: 'adulto_mayor' });
   const cuidador = await registerUser({ rol: 'cuidador' });

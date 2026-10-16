@@ -79,6 +79,13 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
   - confirmar entra en la misma cola offline, con `canal = 'voz'`;
   - si no entiende, pregunta una vez más y después ofrece los botones, que siempre están visibles;
   - cada conversación deja una métrica, solo con metadatos, en `interacciones_voz_pendientes`, que se sube al servicio voice.
+- **Botón "Necesito ayuda" (Fase 6.3a, solo Android):**
+  - está siempre arriba en "Hoy" y abre una confirmación por **segundo toque** ("Sí, pedir ayuda" / "No, fue sin querer"), que se cancela sola a los 10 s;
+  - el pedido se guarda primero en `caidas_pendientes` (migración local v3) y se intenta enviar en el momento, sin esperar al sync;
+  - si no sale, queda en la cola (prioridad máxima del motor) y la pantalla ofrece **"Llamar a …"**, una llamada telefónica que no necesita datos;
+  - los teléfonos de los acompañantes activos se guardan en `sync_meta` en cada sync, para tenerlos sin red;
+  - la ubicación es opcional: el permiso se pide una vez, en la explicación inicial del botón, nunca en la emergencia. Si no hay permiso o el GPS tarda más de 3 s, el pedido sale sin ubicación.
+- **Orden del motor de sync:** pedidos de ayuda → confirmaciones → métricas de voz → feed y acompañantes → alarmas.
 
 ## Prueba manual en dispositivos (checklist de la Fase 3)
 
@@ -117,6 +124,21 @@ Requiere un teléfono **Android 13 o superior**, la app recompilada con `npm run
 | 9 | Desde la notificación de una toma, tocar "Responder con la voz" | Se abre la app directamente en la pantalla de voz de esa toma |
 | 10 | En el panel web, abrir el día y el reporte de la persona | "Tomada (por voz)" y "Confirmadas por voz: X de Y" |
 
+## Prueba manual del botón de ayuda (checklist de la Fase 6.3a)
+
+Requiere un teléfono Android, la app recompilada con `npm run android` (por `expo-location`) y un acompañante con vínculo activo **y teléfono cargado**.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Abrir "Hoy" por primera vez | Aparece la explicación del botón; "Sí, incluir dónde estoy" pide el permiso de ubicación ("mientras se usa la app") |
+| 2 | Tocar "Necesito ayuda" y no elegir nada | A los 10 s se cierra sola; no llega ningún aviso |
+| 3 | Tocar "Necesito ayuda" → "No, fue sin querer" | Vuelve a "Hoy"; no llega ningún aviso |
+| 4 | Con red: "Necesito ayuda" → "Sí, pedir ayuda" | "Listo. Avisamos…"; el acompañante recibe el push de máxima prioridad; en el panel figura la caída con ubicación |
+| 5 | Con **modo avión**: pedir ayuda | "No pudimos avisar por internet…" y botón "Llamar a …" |
+| 6 | Tocar "Llamar a …" (sin datos, con señal de teléfono) | Se abre el marcador con el número del acompañante |
+| 7 | Quitar el modo avión | El pedido sale solo, con la hora real del toque; llega un solo aviso |
+| 8 | Denegar el permiso de ubicación y pedir ayuda | El aviso sale igual, sin ubicación |
+
 ## Estructura
 
 La lógica que no depende de la plataforma vive en **`packages/client` (`@rv/client`)** y la comparte con el panel web: cliente API con refresh automático, endpoints, sesión, controlador de auth, validaciones, mapeo del feed y lógica del cuidador. La app la usa como dependencia `file:` y Metro vigila esa carpeta (`metro.config.js`).
@@ -124,14 +146,15 @@ La lógica que no depende de la plataforma vive en **`packages/client` (`@rv/cli
 ```
 src/
 ├── app/       # pantallas (Expo Router: cada archivo es una ruta)
-│   ├── (adulto)/    hoy, medicamento-nuevo, cita-nueva, vinculos
+│   ├── (adulto)/    hoy, ayuda, medicamento-nuevo, cita-nueva, vinculos
 │   ├── (cuidador)/  personas, alertas, persona/[id]
 │   └── login, registro, alerta (detalle de un push)
 ├── auth/      # contexto de React de la sesión y navegación por rol
-├── db/        # SQLite local: esquema, feed_cache, cola de confirmaciones, sync_meta
+├── db/        # SQLite local: esquema, feed_cache, colas (confirmaciones, voz, caídas), sync_meta
 ├── sync/      # motor de sync, alarmas locales, tareas de fondo y permisos
 ├── push/      # registro FCM, acuse de recibo y navegación al tocar un aviso
 ├── voz/       # adaptadores de voz, máquina de estados de la conversación y disponibilidad
+├── salud/     # botón de ayuda (confirmación, explicación inicial), ubicación opcional, plataforma
 ├── feed/      # componentes de la lista del día y aviso de sincronización
 ├── contrato/  # test de contrato contra el backend real (npm run test:contrato)
 └── ui/        # componentes base accesibles y tema
@@ -147,3 +170,7 @@ src/
   - Android no escucha en segundo plano: para hablar hay que abrir la app (desde "Hoy" o desde la notificación);
   - el vocabulario es cerrado (reglas): frases muy distintas a las previstas no se entienden, y ante la duda nunca confirma;
   - el reconocimiento usa un módulo de la comunidad (`expo-speech-recognition`) aislado en `src/voz/adaptadores.js`: si hubiera que reemplazarlo, cambia solo ese archivo.
+- **Botón de ayuda:**
+  - es un pedido manual, no una detección automática de caídas (Health Connect no tiene ese dato);
+  - si el reloj del teléfono estuviera adelantado más de 5 min, el servidor rechaza el instante como futuro: el pedido queda rechazado y la pantalla igual ofrece la llamada (los teléfonos Android toman la hora de la red, así que es poco probable);
+  - en iOS no se muestra en esta fase (plan de la Fase 6: lo de salud es solo Android).

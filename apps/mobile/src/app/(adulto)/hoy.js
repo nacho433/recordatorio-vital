@@ -12,6 +12,9 @@ import { TarjetaRecordatorio } from '../../feed/TarjetaRecordatorio';
 import { EstadoSync } from '../../feed/EstadoSync';
 import { Boton, Mensaje, Parrafo, Titulo } from '../../ui/components';
 import { colors } from '../../ui/theme';
+import { SALUD_DISPONIBLE } from '../../salud/plataforma';
+import { ExplicacionAyuda } from '../../salud/ExplicacionAyuda';
+import { pedirPermiso } from '../../salud/ubicacion';
 
 export default function Hoy() {
   const { user, signOut } = useAuth();
@@ -19,11 +22,13 @@ export default function Hoy() {
   const [estado, setEstado] = useState(null);
   const [sincronizando, setSincronizando] = useState(false);
   const [ofrecerAlarma, setOfrecerAlarma] = useState(false);
+  const [explicarAyuda, setExplicarAyuda] = useState(false);
 
   const cargar = useCallback(async () => {
     const { desde, hasta } = rangoDelDia();
     setFilas(await motor.filasDelRango(user.id, desde, hasta));
     setEstado(await motor.estado());
+    if (SALUD_DISPONIBLE) setExplicarAyuda(!(await motor.ayudaExplicada()));
   }, [user.id]);
 
   useEffect(() => {
@@ -40,11 +45,14 @@ export default function Hoy() {
 
   async function salir() {
     await motor.sincronizar().catch(() => {});
-    const { pendientes } = await motor.estado();
-    if (!pendientes) return signOut();
+    const { pendientes, caidasPendientes } = await motor.estado();
+    if (!pendientes && !caidasPendientes) return signOut();
+    const partes = [];
+    if (caidasPendientes) partes.push(`${caidasPendientes} ${caidasPendientes === 1 ? 'pedido de ayuda' : 'pedidos de ayuda'}`);
+    if (pendientes) partes.push(`${pendientes} ${pendientes === 1 ? 'confirmación' : 'confirmaciones'}`);
     Alert.alert(
-      'Hay confirmaciones sin enviar',
-      `${pendientes} ${pendientes === 1 ? 'confirmación todavía no llegó' : 'confirmaciones todavía no llegaron'} al servidor. Si salís ahora se pierden. Conectate a internet y esperá un momento.`,
+      'Hay datos sin enviar',
+      `${partes.join(' y ')} todavía no ${pendientes + caidasPendientes === 1 ? 'llegó' : 'llegaron'} al servidor. Si salís ahora se pierden. Conectate a internet y esperá un momento.`,
       [{ text: 'Quedarme', style: 'cancel' }, { text: 'Salir igual', style: 'destructive', onPress: signOut }],
     );
   }
@@ -60,6 +68,16 @@ export default function Hoy() {
     >
       <Stack.Screen options={{ title: 'Hoy' }} />
       <Titulo>Hola, {user.nombre_completo.split(' ')[0]}</Titulo>
+      {/* Siempre a mano, arriba de todo; abre la confirmación por segundo toque */}
+      {SALUD_DISPONIBLE ? (
+        <Boton titulo="Necesito ayuda" variante="emergencia" onPress={() => router.push('/ayuda')} />
+      ) : null}
+      {SALUD_DISPONIBLE && explicarAyuda ? (
+        <ExplicacionAyuda
+          pedirPermiso={pedirPermiso}
+          onListo={async () => { await motor.marcarAyudaExplicada(); setExplicarAyuda(false); }}
+        />
+      ) : null}
       <EstadoSync estado={estado} />
 
       {ofrecerAlarma ? (

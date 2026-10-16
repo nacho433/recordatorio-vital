@@ -56,6 +56,22 @@ export const MIGRACIONES = [
   );
   CREATE INDEX IF NOT EXISTS idx_interacciones_voz_sync ON interacciones_voz_pendientes (sincronizado);
   `,
+  // v3 (Fase 6.3): cola offline de caídas del botón "Necesito ayuda" (tabla
+  // definida por Ignacio en docs/fase-6-salud.md). Prioridad máxima en el sync.
+  // La ubicación se guarda en claro en el teléfono y se cifra en el servidor.
+  `
+  CREATE TABLE IF NOT EXISTS caidas_pendientes (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    detectado_en   TEXT NOT NULL,
+    lat            REAL,
+    lon            REAL,
+    sincronizado   INTEGER NOT NULL DEFAULT 0,
+    intentos_sync  INTEGER NOT NULL DEFAULT 0,
+    ultimo_error   TEXT,
+    creado_en      TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_caidas_pend_sync ON caidas_pendientes (sincronizado);
+  `,
 ];
 
 // Valores de confirmaciones_pendientes.sincronizado

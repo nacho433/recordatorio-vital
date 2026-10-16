@@ -47,6 +47,13 @@ module.exports = {
         microphonePermission: 'Recordatorio Vital usa el micrófono para que puedas responder con la voz si ya tomaste tu remedio. El audio no sale del teléfono.',
         speechRecognitionPermission: 'Recordatorio Vital reconoce tu respuesta en el teléfono para confirmar las tomas.',
       }],
+      // Botón de ayuda (Fase 6.3): ubicación opcional, solo con la app en uso;
+      // nunca en segundo plano. Se pide una vez, en la explicación del botón.
+      ['expo-location', {
+        locationWhenInUsePermission: 'Si pedís ayuda, Recordatorio Vital puede incluir dónde estás en el aviso a tus acompañantes.',
+        isAndroidBackgroundLocationEnabled: false,
+        isIosBackgroundLocationEnabled: false,
+      }],
     ],
   },
 };

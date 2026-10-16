@@ -23,3 +23,12 @@ jest.mock('expo-speech-recognition', () => ({
   },
   useSpeechRecognitionEvent: jest.fn(),
 }));
+
+// Ubicación del botón de ayuda: sin permiso por defecto (cada test lo cambia)
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: false })),
+  getForegroundPermissionsAsync: jest.fn(async () => ({ granted: false })),
+  getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: -34.6037, longitude: -58.3816 } })),
+  getLastKnownPositionAsync: jest.fn(async () => null),
+}));

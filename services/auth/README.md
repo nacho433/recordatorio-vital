@@ -13,7 +13,7 @@ Errores con formato `{ error: { code, message } }`.
 | POST | `/auth/logout` | — | `{ refreshToken }` → 204 |
 | GET/PATCH | `/users/me` | JWT | Datos propios (`nombre_completo`, `fecha_nacimiento`, `telefono`, `zona_horaria`) |
 | GET/PUT | `/accessibility-profile` | JWT | Perfil de accesibilidad propio (solo persistencia en Fase 2) |
-| GET | `/relationships` | JWT | Vínculos donde participa el usuario |
+| GET | `/relationships` | JWT | Vínculos donde participa el usuario. Incluye `cuidador_telefono` / `adulto_mayor_telefono` del **otro** participante solo si el vínculo está activo (para llamarlo sin datos desde el botón de ayuda) |
 | POST | `/relationships` | cuidador | Invita: `{ adulto_mayor_email, nivel_permiso? }` |
 | POST | `/relationships/:id/accept` | adulto_mayor | Acepta y puede fijar `nivel_permiso` |
 | PATCH | `/relationships/:id` | adulto_mayor | Cambia `nivel_permiso` |

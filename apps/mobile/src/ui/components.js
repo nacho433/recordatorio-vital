@@ -88,6 +88,8 @@ const VARIANTES = {
   exito: { boton: { backgroundColor: colors.exito }, texto: { color: colors.primarioTexto } },
   secundario: { boton: { backgroundColor: colors.fondo, borderWidth: 2, borderColor: colors.primario }, texto: { color: colors.primario } },
   peligro: { boton: { backgroundColor: colors.fondo, borderWidth: 2, borderColor: colors.alerta }, texto: { color: colors.alerta } },
+  // Botón de ayuda: relleno rojo, texto blanco (contraste 6,6:1)
+  emergencia: { boton: { backgroundColor: colors.alerta, minHeight: 80 }, texto: { color: colors.primarioTexto } },
 };
 
 const styles = StyleSheet.create({
