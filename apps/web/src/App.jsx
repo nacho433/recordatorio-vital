@@ -15,6 +15,7 @@ import { FormCita } from './paginas/FormCita';
 import { Avisos } from './paginas/Avisos';
 // La página de reportes trae la librería de gráficos: se carga recién al abrirla
 const Reporte = lazy(() => import('./paginas/Reporte').then((m) => ({ default: m.Reporte })));
+const Salud = lazy(() => import('./paginas/Salud').then((m) => ({ default: m.Salud })));
 import { NoEncontrada } from './paginas/NoEncontrada';
 
 export function Rutas() {
@@ -33,6 +34,10 @@ export function Rutas() {
         <Route
           path="personas/:id/reporte"
           element={<Suspense fallback={<p role="status">Cargando…</p>}><Reporte /></Suspense>}
+        />
+        <Route
+          path="personas/:id/salud"
+          element={<Suspense fallback={<p role="status">Cargando…</p>}><Salud /></Suspense>}
         />
         <Route path="alertas" element={<Alertas />} />
         <Route path="*" element={<NoEncontrada />} />

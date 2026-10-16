@@ -192,6 +192,17 @@ CREATE INDEX IF NOT EXISTS idx_caidas_pend_sync ON caidas_pendientes (sincroniza
 - **Alertas de salud** de la persona.
 - **Listo cuando:** pasan los tests del panel y la paleta se valida con el script.
 
+### Decisiones aprobadas al empezar la 6.4 (2026-10-15)
+- **Página "Salud"** (`personas/:id/salud`), con carga diferida como el reporte. Tiene tres secciones: presión de 30 días, caídas de 90 días y alertas.
+- **Gráfico:**
+  - líneas de sistólica y diastólica sobre un eje de tiempo real, con un solo eje en mmHg;
+  - colores `--serie-1` / `--serie-2`, validados con el script: CVD ΔE 24,7 y contraste ≥ 3:1 sobre blanco;
+  - leyenda, etiqueta directa al final de cada línea, tooltip y tabla;
+  - sin umbrales ni colores de riesgo.
+- **Ubicación de una caída: enlace "Ver en el mapa" a OpenStreetMap,** que abre en pestaña nueva (`target="_blank"`, `rel="noopener noreferrer"`).
+  - **Las coordenadas solo se envían a OpenStreetMap si el cuidador hace clic explícitamente en ese enlace; nunca automáticamente.** El panel no carga mapas, imágenes ni scripts de OSM, ni hace ningún pedido con la ubicación al mostrar la página.
+  - Fuera de ese clic, la ubicación solo viaja entre health (donde está cifrada) y el panel del cuidador con permiso.
+
 ## Cierre
 - **Script e2e de salud** con lecturas simuladas: ingesta, base ilegible sin la clave, caída, aviso al cuidador y caída resuelta.
 - **Checklist con el reloj** en `apps/mobile/README.md`: medir en el Galaxy Watch, verlo en Health Connect, sincronizar, verlo en el panel, botón de ayuda con y sin red, llamada al acompañante.

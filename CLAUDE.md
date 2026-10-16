@@ -214,6 +214,13 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 
 **Pendiente en dispositivo:** los checklists de las fases 6.3a (botón de ayuda) y 6.3b (reloj) en `apps/mobile/README.md`.
 
-**Próximo paso:** etapa 6.4, panel: gráfico de presión de 30 días (paleta validada por script, sin umbrales), caídas con "Marcar como atendida" y alertas de salud.
+- Hecho: 6.4, página "Salud" del panel (`personas/:id/salud`, con carga diferida):
+  - gráfico de presión de 30 días: dos líneas en un solo eje, sin umbrales, con la leyenda fija de no reemplazo, tooltip y tabla; paleta validada por script;
+  - pedidos de ayuda con estado en texto y "Marcar como atendida" con `gestion_completa`, actualizados en vivo;
+  - ubicación como enlace a OpenStreetMap en pestaña nueva, que solo se envía por clic explícito del cuidador;
+  - alertas de salud;
+  - checklist en `apps/web/README.md`.
+
+**Próximo paso:** cierre de la Fase 6. Falta el script e2e de salud (ingesta, base ilegible sin la clave, caída, aviso y caída resuelta) y el commit `Fase 6: módulo de salud completo`.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

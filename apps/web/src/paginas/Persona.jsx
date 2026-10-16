@@ -88,6 +88,7 @@ export function Persona() {
       <p className="suave">Tu permiso: {PERMISOS[rel.nivel_permiso]}</p>
       <p className="acciones">
         <Link to={`/personas/${rel.adulto_mayor_id}/reporte`}>Ver reporte de tomas</Link>
+        <Link to={`/personas/${rel.adulto_mayor_id}/salud`}>Ver presión y caídas</Link>
         <Link to={`/personas/${rel.adulto_mayor_id}/avisos`}>Cómo y cuándo se avisa</Link>
       </p>
       <Mensaje>{errorAccion}</Mensaje>

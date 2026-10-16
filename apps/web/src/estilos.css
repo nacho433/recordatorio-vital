@@ -135,6 +135,9 @@ h1, h2, h3 { line-height: 1.25; margin: 0 0 0.5em; }
 .indicador-titulo { font-weight: 600; color: var(--texto-suave); }
 .indicador-valor { font-size: 2.6rem; font-weight: 700; line-height: 1.1; margin: 4px 0 !important; color: var(--texto); }
 .grafico { margin: 16px 0; }
+/* Leyenda fija de la presión del reloj (regla 7.1): siempre visible, sobre el gráfico */
+.unidad-grafico { margin: 0 0 4px; font-size: 0.95rem; }
+.leyenda-fija { background: var(--aviso-fondo); color: var(--aviso); padding: 10px 14px; border-radius: 8px; }
 .tooltip { background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
 .tooltip-fila { display: flex; align-items: center; gap: 8px; }
 .muestra { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }

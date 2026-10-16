@@ -15,6 +15,12 @@ SPA en React + Vite. Habla solo con el gateway.
   - gráfico diario de tomadas y sin confirmar, con leyenda, tooltip y tabla como alternativa accesible;
   - aclara que no es una evaluación médica;
   - la librería de gráficos (recharts) se carga recién al abrir el reporte.
+- **Salud** de cada persona (Fase 6.4, desde "Ver presión y caídas"):
+  - **presión de los últimos 30 días:** líneas de sistólica y diastólica en un solo eje (mmHg) y tiempo real, con leyenda, etiqueta al final de cada línea, tooltip y tabla. Arriba, la leyenda fija "Estimación del reloj; no reemplaza un tensiómetro ni la consulta médica". **Sin umbrales ni colores de riesgo** (regla 7.1). Los colores son los del reporte, validados con el script de paleta;
+  - **pedidos de ayuda de los últimos 90 días:** estado con texto (Detectada / Avisada / Atendida). Con `gestion_completa` aparece "Marcar como atendida", con confirmación. Un pedido nuevo llega en vivo;
+  - **ubicación:** el enlace "Ver en el mapa" abre OpenStreetMap en una pestaña nueva (`rel="noopener noreferrer"`). **Las coordenadas solo se envían a OSM si el cuidador hace clic**; la página no incrusta mapas ni hace pedidos con la ubicación;
+  - **alertas de salud** con su prioridad como texto (prioriza el aviso; no es un diagnóstico);
+  - las fechas se muestran en la hora local del navegador, como en el resto del panel.
 - **En vivo:** el panel se conecta por Socket.IO al gateway.
   - El dashboard, el detalle de una persona y las alertas se actualizan solos.
   - Un anuncio accesible informa la novedad; si es una posible caída, el anuncio es urgente y queda fijo hasta cerrarlo.
@@ -63,3 +69,17 @@ Preparación:
 | 8 | Publicar una caída sintética (paso 8 de `scripts/e2e-fase2.sh`) | Anuncio urgente en rojo, fijo hasta tocar "Entendido" |
 | 9 | Revocar el vínculo desde la API con el panel abierto | Al minuto deja de recibir eventos de esa persona |
 | 10 | Detener el gateway (`docker compose stop gateway`) y volver a levantarlo | El indicador pasa a "Reconectando…" y vuelve solo a "En vivo" |
+
+## Prueba manual de salud (checklist de la Fase 6.4)
+
+Con el entorno levantado y una persona vinculada que ya tenga lecturas y un pedido de ayuda (por ejemplo, con `npm run test:contrato` en `apps/mobile` o desde la app).
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Desde la persona, "Ver presión y caídas" | Gráfico con dos líneas, leyenda fija de no reemplazo arriba, sin líneas de referencia ni colores de riesgo |
+| 2 | Pasar el mouse sobre el gráfico | Tooltip con fecha, hora y los dos valores en mmHg |
+| 3 | Abrir "Ver los datos como tabla" | Una fila por lectura |
+| 4 | En un pedido de ayuda con ubicación, "Ver en el mapa" | Abre OpenStreetMap en una pestaña nueva con el marcador; antes del clic, la pestaña de red del navegador no muestra pedidos a openstreetmap.org |
+| 5 | Con permiso "Solo ver" | No aparece "Marcar como atendida" |
+| 6 | Con "Ver y ayudar a cargar", "Marcar como atendida" → Aceptar | El estado pasa a "Atendida" |
+| 7 | Con la página abierta, pedir ayuda desde la app | Anuncio urgente y el pedido aparece en la lista sin recargar |
