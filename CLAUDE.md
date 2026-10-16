@@ -143,7 +143,7 @@ Una funcionalidad está terminada cuando: cumple su objetivo, tiene validación 
 
 - Migraciones: las aplica el job `migrate` del compose (`db/migrate.sh`).
 - Tests: `npm test` en la raíz (requiere Postgres y Redis del compose; usa la base `recordatorio_vital_test`).
-- Prueba e2e de la Fase 2: `bash scripts/e2e-fase2.sh` con el entorno levantado.
+- Pruebas e2e (con el entorno levantado): `bash scripts/e2e-fase2.sh` (Fase 2) y `bash scripts/e2e-salud.sh` (Fase 6).
 
 **Fase 3 completa en código, pendiente de prueba en dispositivos.** App móvil en `apps/mobile` (Expo SDK 57, JavaScript, Expo Router), fuera de los workspaces de npm:
 - sesión offline-first;
@@ -188,7 +188,7 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 
 **Pendiente en dispositivo:** los checklists de las fases 3 y 5 en `apps/mobile/README.md`. La voz requiere Android 13+ y recompilar la app.
 
-**Fase 6 (salud) en curso.** El plan aprobado está en [`docs/fase-6-salud.md`](docs/fase-6-salud.md). Es la **fuente de verdad** de las tablas `vital_readings`, `fall_events` y `health_alerts`, del criterio de cifrado y de la tabla local `caidas_pendientes`: se usan esas columnas y ese criterio, sin inventar otras.
+**Fase 6 (salud) completa en código, pendiente de prueba con el reloj.** El plan aprobado está en [`docs/fase-6-salud.md`](docs/fase-6-salud.md). Es la **fuente de verdad** de las tablas `vital_readings`, `fall_events` y `health_alerts`, del criterio de cifrado y de la tabla local `caidas_pendientes`: se usan esas columnas y ese criterio, sin inventar otras.
 
 - Hecho: 6.0 (base del servicio `health`: JWT reverificado, errores uniformes, bus compatible con el Node, cifrado AES-256-GCM con versión de clave y contexto autenticado). Tests con `npm run test:health` (dentro de Docker; no hace falta Python local).
 
@@ -221,6 +221,26 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - alertas de salud;
   - checklist en `apps/web/README.md`.
 
-**Próximo paso:** cierre de la Fase 6. Falta el script e2e de salud (ingesta, base ilegible sin la clave, caída, aviso y caída resuelta) y el commit `Fase 6: módulo de salud completo`.
+- Cierre (2026-10-16): `bash scripts/e2e-salud.sh` recorre la fase de punta a punta por el gateway y verifica cada paso:
+  - ingesta idempotente;
+  - base ilegible sin la clave;
+  - el rol `health` rechazado en `auth`;
+  - lectura descifrada solo con vínculo;
+  - pedido de ayuda idempotente, con la ubicación cifrada y fuera del bus;
+  - un único aviso al cuidador;
+  - caída resuelta.
+
+**Pendientes de la Fase 6 en dispositivo:**
+- los checklists 6.3a (botón de ayuda) y 6.3b (reloj) en `apps/mobile/README.md`;
+- verificar antes que Samsung Health Monitor esté disponible en Argentina para el modelo de reloj;
+- el checklist 6.4 del panel en `apps/web/README.md`.
+
+**Notas para la Fase 9:**
+- crear particiones de `vital_readings` para 2028 en adelante;
+- roles de base por servicio;
+- una política de privacidad propia para el aviso de Health Connect;
+- `JWT_SECRET` de al menos 32 bytes.
+
+**Próximo paso:** Fase 7 (IA), empezando por proponer su plan. Ya hay datos fluyendo: `reminder_instances` para el modelo de adherencia y `vital_readings` para el de tendencia de presión.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

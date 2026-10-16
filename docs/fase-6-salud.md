@@ -209,6 +209,13 @@ CREATE INDEX IF NOT EXISTS idx_caidas_pend_sync ON caidas_pendientes (sincroniza
 - **CLAUDE.md:** estado y pendientes en dispositivo.
 - Commit `Fase 6: módulo de salud completo`.
 
+## Estado del cierre (2026-10-16)
+- **Completa en código.** Todas las etapas están commiteadas con sus tests en verde: 6.0, 6.1, 6.2, 6.3a, 6.3b y 6.4.
+- **Script e2e:** `bash scripts/e2e-salud.sh`, que verifica cada paso y termina con error si algo falla.
+- **Pendiente con hardware:**
+  - los checklists de `apps/mobile/README.md` (botón de ayuda y reloj) y de `apps/web/README.md` (panel de salud);
+  - primero, verificar que Samsung Health Monitor esté disponible en Argentina para el modelo de reloj.
+
 ## Riesgos y límites (para la defensa)
 - **Caídas manuales:** no hay detección automática desde el reloj. `origen = 'automatico'` queda reservado para una fuente futura (app Wear OS) sin cambiar el esquema.
 - **Presión del reloj:** no es de grado médico. Samsung Health Monitor exige calibrar cada 4 semanas y **su disponibilidad depende del país**: hay que verificarla en Argentina con tu modelo de reloj.
