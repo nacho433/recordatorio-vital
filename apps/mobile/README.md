@@ -85,7 +85,13 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
   - si no sale, queda en la cola (prioridad máxima del motor) y la pantalla ofrece **"Llamar a …"**, una llamada telefónica que no necesita datos;
   - los teléfonos de los acompañantes activos se guardan en `sync_meta` en cada sync, para tenerlos sin red;
   - la ubicación es opcional: el permiso se pide una vez, en la explicación inicial del botón, nunca en la emergencia. Si no hay permiso o el GPS tarda más de 3 s, el pedido sale sin ubicación.
-- **Orden del motor de sync:** pedidos de ayuda → confirmaciones → métricas de voz → feed y acompañantes → alarmas.
+- **Presión del reloj vía Health Connect (Fase 6.3b, solo Android):**
+  - una tarjeta en "Hoy" explica en lenguaje simple qué se comparte (con la leyenda "no reemplaza un tensiómetro ni la consulta médica"), guía a instalar Health Connect si falta y deja posponerlo ("Ahora no");
+  - se pide **un solo permiso**: leer presión arterial. La app no muestra ni interpreta valores; los ve el acompañante en el panel;
+  - solo se toman lecturas de **Samsung Health** (`dataOrigin`), validadas con las mismas reglas técnicas que el servidor; las inválidas se descartan para no trabar la subida;
+  - **lectura incremental:** la primera vez, los últimos 30 días; después se relee una ventana de 7 días desde la última marca (`sync_meta`) y se envían solo los registros agregados después de esa marca (`lastModifiedTime`). Así entran también las mediciones que el reloj pasa a Health Connect horas más tarde, sin reenviar las ya subidas; el servidor es idempotente por `hc_record_id`;
+  - **no hay tabla local para las lecturas:** Health Connect es el almacén del teléfono. Sin red, la marca no avanza y se reintenta.
+- **Orden del motor de sync:** pedidos de ayuda → confirmaciones → métricas de voz → lecturas de presión → feed y acompañantes → alarmas.
 
 ## Prueba manual en dispositivos (checklist de la Fase 3)
 
@@ -139,6 +145,21 @@ Requiere un teléfono Android, la app recompilada con `npm run android` (por `ex
 | 7 | Quitar el modo avión | El pedido sale solo, con la hora real del toque; llega un solo aviso |
 | 8 | Denegar el permiso de ubicación y pedir ayuda | El aviso sale igual, sin ubicación |
 
+## Prueba manual de la presión del reloj (checklist de la Fase 6.3b)
+
+Requiere un **Galaxy Watch 4 o posterior** con Samsung Health Monitor (calibrado en las últimas 4 semanas), un teléfono Android con Samsung Health y Health Connect, y la app recompilada con `npm run android`.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Verificar que Samsung Health Monitor esté disponible en el país para tu modelo de reloj | La app de presión abre en el reloj (si no, no hay lecturas que probar: ver Límites) |
+| 2 | En Samsung Health, activar la sincronización con Health Connect | La presión aparece en Health Connect → Datos → Presión arterial |
+| 3 | En "Hoy", tarjeta de la presión → "Permitir leer la presión" | El diálogo de Health Connect pide **solo** "Presión arterial" (lectura); al aceptar, figura "Presión del reloj conectada." |
+| 4 | Medir la presión con el reloj y abrir la app | La lectura llega al servidor; en el panel la ve el acompañante con la leyenda |
+| 5 | Medir con **modo avión**, abrir la app y después quitar el modo avión | Al volver la red se sube la lectura pendiente, una sola vez |
+| 6 | En un teléfono sin Health Connect (Android 13 o anterior) | La tarjeta ofrece "Instalar Health Connect" y abre la tienda |
+| 7 | Tocar "Ahora no" | La tarjeta se reduce a "Conectar la presión del reloj" |
+| 8 | Quitar el permiso desde Health Connect | La app vuelve a ofrecer conectarla; el resto del sync sigue funcionando |
+
 ## Estructura
 
 La lógica que no depende de la plataforma vive en **`packages/client` (`@rv/client`)** y la comparte con el panel web: cliente API con refresh automático, endpoints, sesión, controlador de auth, validaciones, mapeo del feed y lógica del cuidador. La app la usa como dependencia `file:` y Metro vigila esa carpeta (`metro.config.js`).
@@ -154,7 +175,7 @@ src/
 ├── sync/      # motor de sync, alarmas locales, tareas de fondo y permisos
 ├── push/      # registro FCM, acuse de recibo y navegación al tocar un aviso
 ├── voz/       # adaptadores de voz, máquina de estados de la conversación y disponibilidad
-├── salud/     # botón de ayuda (confirmación, explicación inicial), ubicación opcional, plataforma
+├── salud/     # botón de ayuda, ubicación opcional, Health Connect (adaptador, lecturas, tarjeta), plataforma
 ├── feed/      # componentes de la lista del día y aviso de sincronización
 ├── contrato/  # test de contrato contra el backend real (npm run test:contrato)
 └── ui/        # componentes base accesibles y tema
@@ -175,3 +196,9 @@ src/
   - si el reloj del teléfono estuviera adelantado más de 5 min, el servidor rechaza el instante como futuro: el pedido queda rechazado y la pantalla igual ofrece la llamada (los teléfonos Android toman la hora de la red, así que es poco probable);
   - en iOS no se muestra, por el alcance del piloto (todo se valida en Android). El botón no depende del reloj ni de Health Connect; habilitarlo en iOS es **trabajo futuro**: cambiar `BOTON_AYUDA_DISPONIBLE` en `src/salud/plataforma.js` y validarlo en un iPhone;
   - no llama a servicios de emergencia (107 / 911): esa integración queda **fuera de alcance**, como trabajo futuro. El botón avisa a los acompañantes y, sin red, ofrece llamarlos.
+- **Presión del reloj (decisiones de privacidad, mínimo de permisos):**
+  - solo se sincroniza **con la app abierta**: no se pide `READ_HEALTH_DATA_IN_BACKGROUND` (la tarea de fondo saltea Health Connect). Health Connect conserva las mediciones, así que no se pierden: llegan cuando la persona abre la app;
+  - **no se envía pulso**: no se pide `READ_HEART_RATE` y el registro de presión de Health Connect no lo trae (`frecuencia_cardiaca_enc` queda vacía);
+  - solo Samsung Health como origen; otras apps que escriban presión en Health Connect se ignoran;
+  - la presión del reloj **no es de grado médico** (regla 7.5) y Samsung Health Monitor depende del país y del modelo: hay que verificarlo en Argentina;
+  - el aviso de privacidad que Health Connect abre desde su diálogo de permisos lleva a la pantalla principal de la app; una política de privacidad propia queda para la publicación (Fase 9).

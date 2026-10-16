@@ -5,14 +5,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
-import { motor } from '../../sync';
+import { healthConnect, motor } from '../../sync';
 import { abrirAjusteAlarmaExacta, debeOfrecerAlarmaExacta } from '../../sync/permisos';
 import { rangoDelDia } from '@rv/client';
 import { TarjetaRecordatorio } from '../../feed/TarjetaRecordatorio';
 import { EstadoSync } from '../../feed/EstadoSync';
 import { Boton, Mensaje, Parrafo, Titulo } from '../../ui/components';
 import { colors } from '../../ui/theme';
-import { BOTON_AYUDA_DISPONIBLE } from '../../salud/plataforma';
+import { BOTON_AYUDA_DISPONIBLE, SALUD_DISPONIBLE } from '../../salud/plataforma';
+import { ConexionPresion } from '../../salud/ConexionPresion';
 import { ExplicacionAyuda } from '../../salud/ExplicacionAyuda';
 import { pedirPermiso } from '../../salud/ubicacion';
 
@@ -23,12 +24,14 @@ export default function Hoy() {
   const [sincronizando, setSincronizando] = useState(false);
   const [ofrecerAlarma, setOfrecerAlarma] = useState(false);
   const [explicarAyuda, setExplicarAyuda] = useState(false);
+  const [presionPospuesta, setPresionPospuesta] = useState(false);
 
   const cargar = useCallback(async () => {
     const { desde, hasta } = rangoDelDia();
     setFilas(await motor.filasDelRango(user.id, desde, hasta));
     setEstado(await motor.estado());
     if (BOTON_AYUDA_DISPONIBLE) setExplicarAyuda(!(await motor.ayudaExplicada()));
+    if (SALUD_DISPONIBLE) setPresionPospuesta(await motor.presionPospuesta());
   }, [user.id]);
 
   useEffect(() => {
@@ -79,6 +82,14 @@ export default function Hoy() {
         />
       ) : null}
       <EstadoSync estado={estado} />
+      {SALUD_DISPONIBLE ? (
+        <ConexionPresion
+          fuente={healthConnect}
+          pospuesta={presionPospuesta}
+          onPosponer={async () => { await motor.posponerPresion(); setPresionPospuesta(true); }}
+          onConectada={() => motor.avisarTrabajoNuevo()}
+        />
+      ) : null}
 
       {ofrecerAlarma ? (
         <View style={styles.permiso}>

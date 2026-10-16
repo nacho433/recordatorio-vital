@@ -3,9 +3,10 @@
 //   1) sube los pedidos de ayuda (caidas_pendientes),
 //   2) sube la cola de confirmaciones,
 //   3) sube las métricas de voz,
-//   4) baja el feed de la ventana (hoy + 48 h) y los teléfonos de los acompañantes,
-//   5) reprograma las alarmas locales con lo que haya en el teléfono.
-// El paso 5 se hace siempre, aun sin conexión.
+//   4) sube las lecturas de presión nuevas de Health Connect (solo Android),
+//   5) baja el feed de la ventana (hoy + 48 h) y los teléfonos de los acompañantes,
+//   6) reprograma las alarmas locales con lo que haya en el teléfono.
+// El paso 6 se hace siempre, aun sin conexión.
 //
 // Confirmar es local primero: se encola, se marca en feed_cache y se cancela
 // la alarma al instante; la subida ocurre cuando haya red. Pedir ayuda también
@@ -16,15 +17,31 @@ import * as colaRepo from '../db/colaRepo';
 import * as metaRepo from '../db/metaRepo';
 import * as metricasVozRepo from '../db/metricasVozRepo';
 import { aFilaLocal } from '@rv/client';
+import { aLectura, enLotes } from '../salud/lecturas';
 
 const HORIZONTE_H = 48;
+const DIA_MS = 24 * 3600 * 1000;
+// Lecturas de Health Connect: la primera vez se traen los últimos 30 días (lo
+// que Health Connect permite sin el permiso de historial). Después se relee
+// una ventana de 7 días hacia atrás desde la última marca, porque el reloj
+// puede pasar a Health Connect una medición horas después de tomarla. De esa
+// ventana se envían solo los registros agregados o cambiados después de la
+// marca (metadata.lastModifiedTime), con 10 min de margen; el servidor es
+// idempotente por hc_record_id, así que un reenvío no duplica.
+const PRIMERA_LECTURA_MS = 30 * DIA_MS;
+const RELECTURA_MS = 7 * DIA_MS;
+const MARGEN_MARCA_MS = 10 * 60 * 1000;
 const RETENCION_H = 48; // lo anterior a esto se borra del teléfono
 
 function inicioDelDia(d) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
-export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () => new Date(), logger = console }) {
+// fuenteLecturas: adaptador de Health Connect (src/salud/healthConnect.js), o
+// null donde no hay salud (iOS) y en los tests que no lo usan.
+// enPrimerPlano: Health Connect solo se lee con la app abierta (no se pide el
+// permiso de lectura en segundo plano), así que la tarea de fondo lo saltea.
+export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLecturas = null, enPrimerPlano = () => true, ahora = () => new Date(), logger = console }) {
   let corriendo = null;
   const oyentes = new Set();
   const avisar = () => oyentes.forEach((fn) => fn());
@@ -142,6 +159,62 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
     return resultado;
   }
 
+  // Lecturas de presión: después de las otras colas (son las menos urgentes;
+  // Health Connect las conserva, así que esperar no pierde nada). Si Health
+  // Connect no está listo o falla, no bloquea el resto del sync.
+  async function subirLecturas(db) {
+    const resultado = { enviadas: 0, descartadas: 0, sinRed: false };
+    if (!fuenteLecturas || !enPrimerPlano()) return resultado;
+    if ((await fuenteLecturas.disponibilidad()) !== 'listo') return resultado;
+
+    const t = ahora();
+    const hasta = t.toISOString();
+    const marca = await metaRepo.leer(db, metaRepo.CLAVES.HC_ULTIMA_LECTURA);
+    const desde = new Date(marca ? Date.parse(marca) - RELECTURA_MS : t.getTime() - PRIMERA_LECTURA_MS).toISOString();
+    const cambiadoDesde = marca ? Date.parse(marca) - MARGEN_MARCA_MS : -Infinity;
+
+    let pageToken = null;
+    do {
+      let pagina;
+      try {
+        pagina = await fuenteLecturas.leerPresion({ desde, hasta, pageToken });
+      } catch (err) {
+        logger.warn?.('[sync] no se pudo leer Health Connect:', err.message);
+        return resultado; // la marca no avanza: se reintenta en la próxima corrida
+      }
+      const validas = [];
+      for (const r of pagina.registros) {
+        const modificado = Date.parse(r.metadata?.lastModifiedTime);
+        if (Number.isFinite(modificado) && modificado < cambiadoDesde) continue; // ya enviado antes
+        const lectura = aLectura(r, t);
+        if (lectura) validas.push(lectura);
+        else resultado.descartadas += 1;
+      }
+      for (const lote of enLotes(validas)) {
+        try {
+          await endpoints.registrarLecturas(lote);
+          resultado.enviadas += lote.length;
+        } catch (err) {
+          if (err.code === 'SESSION_EXPIRED') throw err;
+          if (err.isNetwork) {
+            resultado.sinRed = true;
+            return resultado;
+          }
+          if (!err.isPermanent) return resultado; // servidor caído: se reintenta sin avanzar la marca
+          // Ya se validó con las reglas del servidor: un rechazo permanente es
+          // un error de la app. Se descarta el lote para no trabar la subida.
+          logger.warn?.('[sync] lote de lecturas rechazado:', err.code);
+          resultado.descartadas += lote.length;
+        }
+      }
+      pageToken = pagina.pageToken;
+    } while (pageToken);
+
+    if (resultado.descartadas) logger.warn?.(`[sync] ${resultado.descartadas} lecturas descartadas por inválidas`);
+    await metaRepo.escribir(db, metaRepo.CLAVES.HC_ULTIMA_LECTURA, hasta);
+    return resultado;
+  }
+
   async function bajarFeed(db, usuario) {
     const t = ahora();
     const desde = inicioDelDia(t).toISOString();
@@ -178,6 +251,9 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
       const metricas = await subirMetricasVoz(db);
       res.metricasVoz = metricas.subidas;
       if (metricas.sinRed) throw Object.assign(new Error('sin conexión'), { isNetwork: true });
+      const lecturas = await subirLecturas(db);
+      res.lecturas = lecturas.enviadas;
+      if (lecturas.sinRed) throw Object.assign(new Error('sin conexión'), { isNetwork: true });
       await bajarFeed(db, usuario);
       res.feedActualizado = true;
       await guardarAcompanantes(db);
@@ -271,6 +347,15 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, ahora = () 
 
     async marcarAyudaExplicada() {
       await metaRepo.escribir(await getDb(), metaRepo.CLAVES.AYUDA_EXPLICADA, '1');
+    },
+
+    // "Ahora no" al ofrecer conectar la presión del reloj (se puede conectar después)
+    async presionPospuesta() {
+      return (await metaRepo.leer(await getDb(), metaRepo.CLAVES.PRESION_POSPUESTA)) === '1';
+    },
+
+    async posponerPresion() {
+      await metaRepo.escribir(await getDb(), metaRepo.CLAVES.PRESION_POSPUESTA, '1');
     },
 
     async acompanantes() {

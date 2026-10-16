@@ -205,9 +205,17 @@ describe('contrato app ↔ backend', () => {
 
     // la persona le da permiso de gestión
     await adulto.endpoints.changePermission(relId, 'gestion_completa');
-    await new Promise((r) => setTimeout(r, 31000)); // el gateway cachea la decisión de acceso 30 s
-
-    const creada = await cuidador.endpoints.createEscalationRule(rosa.id, regla);
+    // El gateway cachea la decisión de acceso 30 s: se reintenta hasta que vence
+    // (antes era una espera fija de 31 s, con un margen tan justo que fallaba a veces)
+    let creada;
+    for (const limite = Date.now() + 40000; !creada;) {
+      try {
+        creada = await cuidador.endpoints.createEscalationRule(rosa.id, regla);
+      } catch (err) {
+        if (err.status !== 403 || Date.now() > limite) throw err;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
     expect(Object.keys(creada).sort()).toEqual(['accion', 'condicion', 'demora_minutos', 'id', 'user_id']);
     expect(creada).toMatchObject({ ...regla, user_id: rosa.id });
     const editada = await cuidador.endpoints.updateEscalationRule(rosa.id, creada.id, { ...regla, demora_minutos: 45 });
@@ -302,6 +310,38 @@ describe('contrato app ↔ backend', () => {
     expect((await motor.estado()).caidasPendientes).toBe(0);
     const [ultima] = await cuidador.endpoints.caidas(rosa.id);
     expect(ultima).toMatchObject({ estado: 'notificado', origen: 'boton_ayuda', ubicacion: { lat: -34.61, lon: -58.4 } });
+  });
+
+  it('lecturas de Health Connect con el motor real: solo Samsung Health, validadas y sin duplicar', async () => {
+    const hace = (min) => new Date(Date.now() - min * 60000).toISOString();
+    const reg = (id, time, sis, dia, origen = 'com.sec.android.app.shealth') => ({
+      recordType: 'BloodPressure', time,
+      systolic: { inMillimetersOfMercury: sis }, diastolic: { inMillimetersOfMercury: dia },
+      metadata: { id: `${id}-${Date.now()}`, dataOrigin: origen, lastModifiedTime: time },
+    });
+    const registros = [reg('hc-a', hace(120), 131, 84), reg('hc-b', hace(60), 129, 83), reg('hc-mala', hace(30), 70, 90)];
+    const fuente = {
+      disponibilidad: async () => 'listo',
+      leerPresion: async ({ desde, hasta }) => ({ registros: registros.filter((r) => r.time >= desde && r.time <= hasta), pageToken: null }),
+    };
+    let db;
+    const motor = createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints: adulto.endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+      fuenteLecturas: fuente,
+    });
+    const r1 = await motor.sincronizar();
+    expect(r1).toMatchObject({ lecturas: 2, error: null });
+    const r2 = await motor.sincronizar();
+    expect(r2.lecturas).toBe(0); // nada nuevo: no se reenvía
+
+    const { lecturas } = await cuidador.endpoints.lecturasPresion(rosa.id);
+    const nuevas = lecturas.filter((l) => l.sistolica === 131 || l.sistolica === 129);
+    expect(nuevas).toHaveLength(2); // la inválida (70/90) no llegó
+    // desde Health Connect nunca viaja pulso (no se pide READ_HEART_RATE)
+    expect(nuevas.every((l) => l.frecuencia_cardiaca === null && l.fuente === 'health_connect_samsung')).toBe(true);
   });
 
   it('una sesión vencida se renueva sola con el refresh token', async () => {

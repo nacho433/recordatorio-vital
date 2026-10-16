@@ -200,6 +200,20 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 
 - Hecho: 6.3a (botón "Necesito ayuda" en "Hoy" con confirmación por segundo toque que se cancela sola a los 10 s; cola local `caidas_pendientes` como migración v3, con prioridad máxima en el motor; envío inmediato y, si falla, "Llamar a …" por teléfono; auth devuelve el teléfono del otro participante solo en vínculos activos, sin migración; ubicación opcional con `expo-location`, permiso pedido solo en la explicación inicial y tope de 3 s; checklist de dispositivo en `apps/mobile/README.md`).
 
-**Próximo paso:** etapa 6.3b, lecturas de presión desde Health Connect (`react-native-health-connect`), solo de Samsung Health, validadas en la app y subidas por lotes.
+- Decisiones al cerrar la 6.3a (en el plan):
+  - el botón de ayuda queda solo en Android por el alcance del piloto; habilitarlo en iOS es trabajo futuro (una línea en `src/salud/plataforma.js`);
+  - la integración con servicios de emergencia queda fuera de alcance.
+
+- Hecho: 6.3b (lecturas de presión desde Health Connect con `react-native-health-connect` 4.1.3, que registra solo el delegado de permisos, sin tocar `MainActivity`):
+  - un solo permiso, `READ_BLOOD_PRESSURE`, con `minSdkVersion 26`;
+  - solo origen Samsung Health, validadas en la app con las reglas del servidor;
+  - lectura incremental: 30 días la primera vez, después se relee una ventana de 7 días y se envía solo lo agregado desde la marca, así entran las mediciones que llegan tarde;
+  - solo con la app abierta: la tarea de fondo saltea Health Connect;
+  - tarjeta "Conectar la presión del reloj" en "Hoy";
+  - checklist con el reloj en `apps/mobile/README.md`.
+
+**Pendiente en dispositivo:** los checklists de las fases 6.3a (botón de ayuda) y 6.3b (reloj) en `apps/mobile/README.md`.
+
+**Próximo paso:** etapa 6.4, panel: gráfico de presión de 30 días (paleta validada por script, sin umbrales), caídas con "Marcar como atendida" y alertas de salud.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.
