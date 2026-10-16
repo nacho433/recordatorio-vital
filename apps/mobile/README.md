@@ -173,4 +173,5 @@ src/
 - **Botón de ayuda:**
   - es un pedido manual, no una detección automática de caídas (Health Connect no tiene ese dato);
   - si el reloj del teléfono estuviera adelantado más de 5 min, el servidor rechaza el instante como futuro: el pedido queda rechazado y la pantalla igual ofrece la llamada (los teléfonos Android toman la hora de la red, así que es poco probable);
-  - en iOS no se muestra en esta fase (plan de la Fase 6: lo de salud es solo Android).
+  - en iOS no se muestra, por el alcance del piloto (todo se valida en Android). El botón no depende del reloj ni de Health Connect; habilitarlo en iOS es **trabajo futuro**: cambiar `BOTON_AYUDA_DISPONIBLE` en `src/salud/plataforma.js` y validarlo en un iPhone;
+  - no llama a servicios de emergencia (107 / 911): esa integración queda **fuera de alcance**, como trabajo futuro. El botón avisa a los acompañantes y, sin red, ofrece llamarlos.

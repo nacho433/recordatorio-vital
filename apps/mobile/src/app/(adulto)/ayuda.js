@@ -5,7 +5,7 @@ import { Linking } from 'react-native';
 import { Redirect, router, Stack } from 'expo-router';
 import { motor } from '../../sync';
 import { PedidoDeAyuda } from '../../salud/PedidoDeAyuda';
-import { SALUD_DISPONIBLE } from '../../salud/plataforma';
+import { BOTON_AYUDA_DISPONIBLE } from '../../salud/plataforma';
 import { ubicacionActual } from '../../salud/ubicacion';
 
 export function llamar(telefono) {
@@ -14,7 +14,7 @@ export function llamar(telefono) {
 
 export default function Ayuda() {
   const cerrar = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/hoy')), []);
-  if (!SALUD_DISPONIBLE) return <Redirect href="/hoy" />;
+  if (!BOTON_AYUDA_DISPONIBLE) return <Redirect href="/hoy" />;
   return (
     <>
       <Stack.Screen options={{ title: 'Pedir ayuda' }} />

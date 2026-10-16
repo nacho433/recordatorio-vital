@@ -177,6 +177,12 @@ CREATE INDEX IF NOT EXISTS idx_caidas_pend_sync ON caidas_pendientes (sincroniza
   - **No se pide `READ_HEALTH_DATA_IN_BACKGROUND`:** las lecturas se sincronizan con la app abierta. Health Connect las conserva, así que no se pierden; solo llegan más tarde.
   - **No se pide `READ_HEART_RATE`:** `frecuencia_cardiaca_enc` queda vacía, porque el registro de presión de Health Connect no trae pulso. La columna admite null; el esquema no cambia.
 
+### Decisiones al cerrar la 6.3a (2026-10-15)
+- **El botón de ayuda queda solo en Android**, por coherencia con el alcance del piloto: todo se valida en Android y iOS no se puede probar.
+  - El botón es **independiente de la plataforma**: no usa el reloj ni Health Connect, solo la cola local, el backend y una llamada telefónica.
+  - **Trabajo futuro:** habilitarlo en iOS es cambiar una línea en `apps/mobile/src/salud/plataforma.js`, y después validarlo en un iPhone.
+- **No hay integración con servicios de emergencia (107 / 911):** queda **fuera de alcance**, como trabajo futuro. El botón avisa a los acompañantes; si no hay teléfono cargado, la pantalla pide que lo agreguen en su perfil.
+
 ## Etapa 6.4: Panel: presión y caídas
 - **Gráfico de presión de 30 días:**
   - dos series (sistólica y diastólica) con paleta validada por script, tooltip y tabla accesible;

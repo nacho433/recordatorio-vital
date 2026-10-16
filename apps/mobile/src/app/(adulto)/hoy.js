@@ -12,7 +12,7 @@ import { TarjetaRecordatorio } from '../../feed/TarjetaRecordatorio';
 import { EstadoSync } from '../../feed/EstadoSync';
 import { Boton, Mensaje, Parrafo, Titulo } from '../../ui/components';
 import { colors } from '../../ui/theme';
-import { SALUD_DISPONIBLE } from '../../salud/plataforma';
+import { BOTON_AYUDA_DISPONIBLE } from '../../salud/plataforma';
 import { ExplicacionAyuda } from '../../salud/ExplicacionAyuda';
 import { pedirPermiso } from '../../salud/ubicacion';
 
@@ -28,7 +28,7 @@ export default function Hoy() {
     const { desde, hasta } = rangoDelDia();
     setFilas(await motor.filasDelRango(user.id, desde, hasta));
     setEstado(await motor.estado());
-    if (SALUD_DISPONIBLE) setExplicarAyuda(!(await motor.ayudaExplicada()));
+    if (BOTON_AYUDA_DISPONIBLE) setExplicarAyuda(!(await motor.ayudaExplicada()));
   }, [user.id]);
 
   useEffect(() => {
@@ -69,10 +69,10 @@ export default function Hoy() {
       <Stack.Screen options={{ title: 'Hoy' }} />
       <Titulo>Hola, {user.nombre_completo.split(' ')[0]}</Titulo>
       {/* Siempre a mano, arriba de todo; abre la confirmación por segundo toque */}
-      {SALUD_DISPONIBLE ? (
+      {BOTON_AYUDA_DISPONIBLE ? (
         <Boton titulo="Necesito ayuda" variante="emergencia" onPress={() => router.push('/ayuda')} />
       ) : null}
-      {SALUD_DISPONIBLE && explicarAyuda ? (
+      {BOTON_AYUDA_DISPONIBLE && explicarAyuda ? (
         <ExplicacionAyuda
           pedirPermiso={pedirPermiso}
           onListo={async () => { await motor.marcarAyudaExplicada(); setExplicarAyuda(false); }}
