@@ -1,5 +1,4 @@
 """Entrenamiento del modelo de adherencia (7.3)."""
-import re
 
 import numpy as np
 import pytest
@@ -100,16 +99,17 @@ def test_registra_las_metricas_de_prueba(db, res):
     assert [float(v) for v in fila[2:]] == pytest.approx([m["precision"], m["recall"], m["f1"]], abs=1e-4)
 
 
-def test_informe_con_calibracion_coeficientes_y_cita_generica(res):
+def test_informe_con_calibracion_coeficientes_y_cita(res):
     texto = informe(res)
     for seccion in ("## Comparación de candidatos", "## Calibración (Brier)", "## Coeficientes (explicabilidad)",
-                    "## Lectura honesta de las métricas"):
+                    "## Lectura honesta de las métricas", "## Referencias"):
         assert seccion in texto
     for variable in ("adherencia_7d", "demora_promedio_min", "dia_semana", "franja_horaria"):
         assert variable in texto
-    # La cita queda genérica hasta que se resuelva la bibliografía (sin año ni título)
-    assert "Chen et al." in texto
-    assert not re.search(r"Chen et al\.,? \(?\d{4}", texto)
+    # Referencia del marco teórico con la cita completa (bibliografía resuelta: Gu et al., 2021)
+    assert "Gu et al. (2021)" in texto
+    assert "*Scientific Reports, 11*, 18961." in texto
+    assert "Chen" not in texto
     assert "sintéticos" in texto  # regla 7.8: declara el origen de los datos
 
 

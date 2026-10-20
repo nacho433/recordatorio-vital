@@ -41,6 +41,11 @@ NUMERICAS = ["adherencia_7d", "demora_promedio_min"]
 CATEGORICAS = ["dia_semana", "franja_horaria"]
 VARIABLES = NUMERICAS + CATEGORICAS
 DIAS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"]
+# Referencia del marco teórico de la tesina (variables del modelo, docs/fase-7-ia.md)
+REFERENCIA_GU_2021 = (
+    "Gu, Y., Zalkikar, A., Liu, M., Kelly, L., Hall, A., Daly, K., & Ward, T. (2021). Predicting medication adherence "
+    "using ensemble learning and deep learning models with large scale healthcare data. *Scientific Reports, 11*, 18961."
+)
 
 
 # --- Datos -----------------------------------------------------------------
@@ -260,7 +265,9 @@ def informe(res: dict) -> str:
         f"  - validación: {t['validacion'][0]} tomas de {t['validacion'][1]} personas;",
         f"  - prueba: {t['prueba'][0]} tomas de {t['prueba'][1]} personas.",
         "- **Variables (4):** adherencia_7d, demora_promedio_min, dia_semana y franja_horaria, calculadas con app/variables.py "
-        "(el mismo código que producción). Respaldo de la elección: Chen et al., la referencia del marco teórico de la tesina.",
+        "(el mismo código que producción). Gu et al. (2021) muestran que la adherencia puede predecirse con aprendizaje "
+        "automático sobre datos de salud a gran escala (ensambles y aprendizaje profundo); con datos sintéticos se usa un "
+        "modelo lineal con pocas variables, explicable. Detalle en docs/fase-7-ia.md.",
         "",
         "## Comparación de candidatos",
         "El corte de cada candidato se elige en **validación** (el que maximiza F1). Las métricas de abajo son de **prueba**.",
@@ -342,6 +349,9 @@ def informe(res: dict) -> str:
         f"- Corte de alerta: {num(e['umbral'])}.",
         "- Sin 7 días de historia en la franja no hay predicción: no se avisa sin base.",
         "- Nunca diagnostica (regla 7.1): estima la probabilidad de olvidar una toma para recordarla antes.",
+        "",
+        "## Referencias",
+        f"- {REFERENCIA_GU_2021}",
         "",
     ]
     return "\n".join(lineas)

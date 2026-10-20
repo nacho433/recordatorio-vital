@@ -9,7 +9,7 @@ Generado por `python -m app.ml.entrenar` (etapa 7.3, docs/fase-7-ia.md). Datos *
   - entrenamiento: 122591 tomas de 700 personas;
   - validación: 24734 tomas de 150 personas;
   - prueba: 24568 tomas de 150 personas.
-- **Variables (4):** adherencia_7d, demora_promedio_min, dia_semana y franja_horaria, calculadas con app/variables.py (el mismo código que producción). Respaldo de la elección: Chen et al., la referencia del marco teórico de la tesina.
+- **Variables (4):** adherencia_7d, demora_promedio_min, dia_semana y franja_horaria, calculadas con app/variables.py (el mismo código que producción). Gu et al. (2021) muestran que la adherencia puede predecirse con aprendizaje automático sobre datos de salud a gran escala (ensambles y aprendizaje profundo); con datos sintéticos se usa un modelo lineal con pocas variables, explicable. Detalle en docs/fase-7-ia.md.
 
 ## Comparación de candidatos
 El corte de cada candidato se elige en **validación** (el que maximiza F1). Las métricas de abajo son de **prueba**.
@@ -64,4 +64,7 @@ Los coeficientes son del clasificador balanceado, **antes** de la recalibración
 - Corte de alerta: 0,152.
 - Sin 7 días de historia en la franja no hay predicción: no se avisa sin base.
 - Nunca diagnostica (regla 7.1): estima la probabilidad de olvidar una toma para recordarla antes.
+
+## Referencias
+- Gu, Y., Zalkikar, A., Liu, M., Kelly, L., Hall, A., Daly, K., & Ward, T. (2021). Predicting medication adherence using ensemble learning and deep learning models with large scale healthcare data. *Scientific Reports, 11*, 18961.
 

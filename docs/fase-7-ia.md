@@ -101,9 +101,14 @@ El modelo de adherencia usa **exactamente 4 variables**, las columnas de `adhere
 | `franja_horaria` | mañana / tarde / noche | contexto |
 
 **Se descartó la lista más larga del borrador original:** racha de omisiones, tasas de omisión a 14 y 28 días, proporción de confirmaciones por voz y hora exacta. Las razones:
-1. **Variables contextuales:** el olvido depende sobre todo del momento (día y franja) y del comportamiento reciente (adherencia y demora). Este enfoque está alineado con Chen et al., la referencia del marco teórico de la tesina sobre predicción de adherencia con variables contextuales.
+1. **Variables contextuales:** el olvido depende sobre todo del momento (día y franja) y del comportamiento reciente (adherencia y demora).
+   - Gu et al. (2021) muestran que la adherencia a la medicación puede predecirse con aprendizaje automático a partir de datos de salud a gran escala, con modelos de ensamble y de aprendizaje profundo.
+   - Este proyecto toma esa base (la adherencia es predecible a partir de datos de comportamiento), pero la adapta a su escala. Sin datos reales en volumen, usa pocas variables de comportamiento y contexto y un modelo lineal (punto 2).
 2. **Explicabilidad con datos sintéticos:** con escenarios sintéticos, más variables no aportan información real; agregarían complejidad y riesgo de que el modelo aprenda los supuestos del generador. Con 4 variables, cada coeficiente de la regresión logística se puede explicar ante el tribunal.
+   - Los modelos de ensamble y de aprendizaje profundo de Gu et al. (2021) se justifican con datos reales a gran escala, que esta prueba de concepto no tiene (regla 7.8).
 3. **Coherencia con el modelo de datos:** las variables son las columnas definidas en la tesina. No se agregan columnas para variables que el modelo no necesita.
+
+**Referencia:** Gu, Y., Zalkikar, A., Liu, M., Kelly, L., Hall, A., Daly, K., & Ward, T. (2021). Predicting medication adherence using ensemble learning and deep learning models with large scale healthcare data. *Scientific Reports, 11*, 18961.
 - **Consecuencias de estas columnas en el diseño:**
   - **las variables del modelo son exactamente las de `adherence_features`**: `adherencia_7d`, `demora_promedio_min`, `dia_semana` y `franja_horaria`. Se descarta la lista más larga que había en el borrador (racha, tasas de 14/28 días, proporción por voz);
   - **la granularidad es persona + franja**, no remedio: el riesgo se estima para la persona en esa franja;
@@ -287,8 +292,8 @@ Son 1000 series simuladas por escenario: 35 días de lecturas alrededor de 125/8
   - la verificación de "cifrado en reposo" dejó de buscar subcadenas de 2 bytes en datos aleatorios (falso positivo ~1 de cada 2000). Ahora verifica la estructura de AES-GCM y que ningún valor sea legible (`services/health/tests/utiles.py`).
 - **Pendiente:**
   - la prueba manual del asistente con la clave real (checklist 7.6 en `apps/mobile/README.md`);
-  - los checklists de dispositivo de las fases anteriores;
-  - la cita exacta de Chen et al., que espera que se resuelva la bibliografía.
+  - los checklists de dispositivo de las fases anteriores.
+- **Bibliografía resuelta (2026-10-20):** la referencia genérica a "Chen et al." se reemplazó por Gu et al. (2021), con la cita completa en la decisión de diseño de las 4 variables y en el informe del modelo.
 
 ## Riesgos y límites (para la defensa)
 - **Datos sintéticos:** las métricas validan el método, no la eficacia en personas reales.
