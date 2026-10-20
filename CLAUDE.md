@@ -298,6 +298,15 @@ Decisiones:
 - Cierre (2026-10-20): `bash scripts/e2e-ia.sh` encadena la alerta proactiva, la tendencia y el asistente (filtro sin clave; respuesta del modelo si hay clave).
   - Se corrigieron dos fragilidades de los tests: la comparación entre relojes de la PC y del contenedor, y la búsqueda de subcadenas de 2 bytes en texto cifrado. Ahora se verifica la estructura de AES-GCM.
 
-**Próximo paso:** Fase 8 (motor de accesibilidad), empezando por proponer su plan.
+**Fase 8 (motor de accesibilidad) en curso.** El plan aprobado está en [`docs/fase-8-accesibilidad.md`](docs/fase-8-accesibilidad.md).
+
+Decisiones:
+- tres niveles (`estandar`, `asistido`, `maximo`) que solo cambian la presentación: letra, contraste, tamaño de los toques y espacio. Nunca la estructura (regla 7.6); un test de estructura lo verifica;
+- el motor corre en el teléfono y **sugiere**: la persona acepta, nunca baja de nivel solo y `ajuste_manual` lo congela;
+- la telemetría del motor es solo local (7 días);
+- **instrumentación del piloto:** tablas locales `estudio_sesiones` y `estudio_eventos` (definidas por Ignacio), anónimas por código de participante, exportables en CSV. No forman parte del modelo de datos del sistema; son un instrumento de medición;
+- el panel ve el nivel y lo cambia con `gestion_completa`.
+
+**Próximo paso:** etapa 8.0, vocabulario cerrado de `nivel_contraste` y `densidad` en auth (sin migración) y los niveles en `@rv/client`.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

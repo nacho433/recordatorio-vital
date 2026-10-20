@@ -1,0 +1,172 @@
+# Plan de la Fase 8: motor de accesibilidad (aprobado el 2026-10-20)
+
+> Plan versionado en `docs/fase-8-accesibilidad.md` y referenciado desde CLAUDE.md.
+
+## Contexto
+El anteproyecto promete que la app **se adapta a las capacidades de cada persona**. La regla 7.6 lo acota:
+- reglas explícitas, no un modelo opaco;
+- tres niveles discretos: `estandar`, `asistido` y `maximo`;
+- **nunca reubica elementos ni altera la estructura** de la interfaz.
+
+La sección 3 fija que el motor **corre en el cliente**.
+
+**Lo que ya existe (verificado en el código):**
+- `auth.accessibility_profiles` (Fase 1): `nivel_soporte` (los 3 niveles, con CHECK), `escala_fuente` NUMERIC(3,2), `nivel_contraste` VARCHAR(20), `densidad` VARCHAR(20), `ajuste_manual` BOOLEAN y `updated_at`. Se crea con valores por defecto al registrarse.
+- `GET`/`PUT /accessibility-profile` en auth (solo el propio usuario). `nivel_contraste` y `densidad` se validan como "texto libre acotado hasta definir sus valores en la Fase 8".
+- **No hay tabla de telemetría** en el modelo de datos.
+- La app tiene un **tema estático**: `apps/mobile/src/ui/theme.js` (colores, `font`, `TOUCH_MIN = 56`), que 15 archivos importan dentro de `StyleSheet.create`. El texto ya es grande (20/24/28) y los toques amplios, que es la base del nivel `estandar`.
+- Ya hay datos de comportamiento útiles en el teléfono: la demora en confirmar (`feed_cache.confirmado_en` vs `programado_para`), las métricas de voz (`interacciones_voz_pendientes`) y los pedidos de ayuda cancelados.
+
+## ¿Hay que instalar algo?
+Nada en la PC. En la app se suman `expo-sharing` y `expo-file-system` (oficiales de Expo) para exportar el CSV de las sesiones del piloto (8.2). Requieren recompilar la app, como en las fases 5 y 6.
+
+## Principios
+- **Una etapa = un commit** con tests en verde. 🚩 marca un punto de freno; antes de cada etapa se propone el enfoque.
+- **Regla 7.6, lo que el motor SÍ puede cambiar** (presentación): tamaño de letra, contraste de colores, tamaño mínimo de los toques y espacio entre elementos.
+- **Lo que NUNCA cambia:** el orden, la ubicación o la presencia de los elementos, la navegación y los textos. Un test lo verifica: la misma pantalla en los 3 niveles tiene el mismo árbol de elementos y en el mismo orden.
+- **Reglas explícitas y explicables:** cada regla tiene una señal, un umbral, una ventana y un texto que explica por qué se sugiere el cambio. Son una tabla, no un modelo.
+- **Offline-first (regla 7.2):** el nivel se aplica y se guarda en el teléfono al instante, y se sincroniza con auth cuando hay red.
+- **Autonomía:** la persona siempre puede elegir su nivel a mano. `ajuste_manual = true` congela el motor.
+
+## Decisiones técnicas
+| Necesidad | Elección | Alternativa | Por qué |
+|---|---|---|---|
+| Tema por nivel | `TemaProvider` + hook `useTema()` y estilos generados por nivel (`crearEstilos(tema)`) | `PixelRatio`/escala global del sistema | Control explícito de cada token, testeable y sin depender del sistema operativo |
+| Reglas | Funciones puras en `@rv/client` (`accesibilidad/reglas.js`) | Dentro de la app | Testeables con Vitest y reutilizables por el panel para mostrar el "por qué" |
+| Valores de contraste y densidad | Vocabulario cerrado: `nivel_contraste` ∈ {`normal`, `alto`}; `densidad` ∈ {`normal`, `amplia`} | Texto libre | Cierra lo que la Fase 1 dejó abierto; **es validación, no migración** (las columnas ya son VARCHAR) |
+| Telemetría | **Solo en el teléfono** (decisión de Ignacio): contadores agregados de 7 días en `sync_meta`, sin tabla nueva | Tabla en el servidor | Los datos no salen del dispositivo; coincide con "el motor corre en el cliente" (sección 3) |
+| Cómo se aplica | **Sugiere y la persona acepta** (decisión de Ignacio): "¿Querés letras más grandes? Notamos que…", con Sí / No | Aplicarlo solo y avisar | Preserva la autonomía y explica el porqué; si dice que no, no vuelve a preguntar por 7 días |
+| Panel | **Verlo siempre; cambiarlo con `gestion_completa`** (decisión de Ignacio) | Solo verlo / nada | Permite ayudar a configurarlo a distancia; la persona ve el cambio y puede volver atrás |
+
+### Niveles (propuesta; los valores se validan con el script de contraste)
+| | `estandar` | `asistido` | `maximo` |
+|---|---|---|---|
+| `escala_fuente` | 1,00 | 1,25 | 1,50 |
+| `nivel_contraste` | normal (≥ 4,5:1, AA) | alto (≥ 7:1, AAA) | alto (≥ 7:1, AAA) |
+| `densidad` | normal | amplia | amplia |
+| Toque mínimo | 56 dp | 64 dp | 72 dp |
+| Espacio entre elementos | 16 | 20 | 24 |
+
+---
+
+## Etapa 8.0: Vocabulario y validación en auth
+- `nivel_contraste` y `densidad` pasan a enum en la validación de `PUT /accessibility-profile`. Sin migración.
+- Las combinaciones por nivel quedan en `@rv/client` (`accesibilidad/niveles.js`), compartidas por la app y el panel.
+- **Listo cuando:** pasan los tests de auth y de `@rv/client`.
+
+## Etapa 8.1: Tema dinámico en la app (los 3 niveles, sin reestructurar) 🚩
+- `TemaProvider` y `useTema()`. Los 15 archivos que usan `theme.js` pasan a `crearEstilos(tema)`: **mismo árbol de elementos, solo cambian los valores**.
+- Paletas de contraste normal y alto, validadas con el script de contraste.
+- **Persistencia:**
+  - el nivel se guarda en `sync_meta` y se aplica al abrir, también sin red;
+  - el motor de sync lo sube a auth con `PUT` y lo baja al iniciar sesión;
+  - si hay conflicto, gana el `updated_at` más reciente.
+- **Pantalla "Tamaño y contraste":** la persona elige su nivel a mano, con vista previa. Elegir a mano marca `ajuste_manual = true`.
+- **El test de estructura corre durante todo el refactor, no solo al final** (pedido de Ignacio):
+  - se escribe **primero**, antes de tocar los 15 archivos, y deja fijado el árbol actual de cada pantalla principal;
+  - el refactor avanza por grupos chicos: componentes base, "Hoy" y tarjetas, formularios, salud y voz, asistente y cuidador;
+  - **después de cada grupo** se corren el test de estructura y la suite de la app. No se pasa al grupo siguiente con algo en rojo.
+- **Listo cuando:**
+  - un test de estructura muestra que cada pantalla principal tiene el mismo árbol en los 3 niveles;
+  - los contrastes validan;
+  - el nivel persiste sin red.
+
+## Etapa 8.2: Telemetría local y motor de reglas 🚩
+- **Telemetría solo en el teléfono:** contadores diarios agregados de los últimos 7 días en `sync_meta` (JSON). Nunca sale del dispositivo; se borra al cerrar sesión.
+- **Reglas explícitas** (`@rv/client/accesibilidad/reglas.js`, funciones puras). Son hipótesis que el piloto tiene que ajustar:
+
+  | Regla | Señal | Umbral (ventana de 7 días) | Sugerencia |
+  |---|---|---|---|
+  | R1 | Escala de letra del sistema operativo | ≥ 1,3 → `asistido`; ≥ 1,6 → `maximo` | Al primer uso |
+  | R2 | Demora en confirmar las tomas | Mediana > 20 min en ≥ 4 días | Subir un nivel |
+  | R3 | Toques accidentales ("No, fue sin querer", doble toque, cancelar) | ≥ 3 | Subir un nivel |
+  | R4 | Voz que no entiende | ≥ 50 % de no entendidas, con ≥ 6 intentos | Subir un nivel |
+
+- **Histéresis:**
+  - hacen falta al menos 4 días con datos;
+  - **el motor nunca baja de nivel solo** (bajar es siempre decisión de la persona);
+  - con `ajuste_manual = true`, el motor no sugiere nada.
+- **Cómo se aplica: sugerencia que la persona acepta.**
+  - Muestra una tarjeta en "Hoy": "¿Querés letras más grandes? Notamos que…", con el motivo de la regla en lenguaje simple y Sí / No.
+  - Si acepta, se aplica y se sincroniza.
+  - Si dice que no, no se vuelve a preguntar por 7 días.
+  - Nunca interrumpe una alarma ni el botón de ayuda.
+- **Listo cuando:** los tests con historiales simulados disparan cada regla y solo esa, el rechazo silencia 7 días y `ajuste_manual` congela el motor.
+
+### Telemetría exportable para las sesiones supervisadas del piloto (pedido de Ignacio, sección 5.2 de la tesina)
+La ventana móvil de 7 días alcanza para el motor, pero **no para la evaluación**: la tesina compara toques fallidos y tiempos de tarea entre la **línea base** y el **uso del sistema**. Por eso hay un registro separado, que no se borra al cerrar sesión y se exporta.
+
+- **Modo "sesión de estudio":**
+  - lo activa quien supervisa, desde una sección protegida por un código del piloto en "Tamaño y contraste";
+  - la sesión se etiqueta con un **código de participante anónimo** (nunca nombre ni `user_id`, por la anonimización de la sección 9) y una fase: `linea_base` o `sistema`.
+- **Qué se mide durante la sesión:**
+  - **toques fallidos:** toques que no caen en ningún elemento tocable, capturados por una capa raíz que solo cuenta y no altera nada (regla 7.6);
+  - **toques accidentales:** "No, fue sin querer" y toques repetidos o cancelados;
+  - **tiempos de tarea:** inicio y fin de tareas instrumentadas: confirmar una toma (desde que se abre la notificación o la tarjeta), cargar un remedio, pedir y cancelar ayuda, y responder por voz;
+  - el nivel de accesibilidad activo en cada momento.
+- **Dónde se guarda: dos tablas locales, migración local v4** (definidas por Ignacio; se usan tal cual).
+  - **No se borran al cerrar sesión.** Se borran después de exportar (`exportada_en`) o a mano.
+  - Son **instrumentación del piloto, local y anónima**: no forman parte del modelo de datos del sistema, pero se documentan como instrumento de medición (anexo de metodología).
+
+```sql
+-- Local SQLite del teléfono (migración v4). Instrumentación del piloto, anónima.
+
+CREATE TABLE IF NOT EXISTS estudio_sesiones (
+  id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+  codigo_participante TEXT NOT NULL,          -- código anónimo; nunca nombre ni user_id
+  fase               TEXT NOT NULL CHECK (fase IN ('linea_base','sistema')),
+  iniciada_en        TEXT NOT NULL,           -- ISO 8601
+  cerrada_en         TEXT,                     -- ISO 8601, null mientras está abierta
+  exportada_en       TEXT,                     -- ISO 8601, cuándo se exportó (para borrar luego)
+  creado_en          TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS estudio_eventos (
+  id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+  sesion_id           INTEGER NOT NULL REFERENCES estudio_sesiones(id) ON DELETE CASCADE,
+  tipo_evento         TEXT NOT NULL CHECK (tipo_evento IN ('tarea','toque_fallido','toque_accidental')),
+  tarea               TEXT,                    -- confirmar_toma | cargar_remedio | pedir_ayuda | cancelar_ayuda | responder_voz; null si no es 'tarea'
+  inicio              TEXT,                    -- ISO 8601 (para 'tarea', el inicio; para toques, el instante)
+  fin                 TEXT,                    -- ISO 8601 (solo 'tarea')
+  duracion_ms         INTEGER,                 -- solo 'tarea'
+  exito               INTEGER,                 -- 0/1, si la tarea se completó (solo 'tarea')
+  nivel_accesibilidad TEXT NOT NULL CHECK (nivel_accesibilidad IN ('estandar','asistido','maximo')),
+  creado_en           TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_estudio_eventos_sesion ON estudio_eventos (sesion_id);
+```
+  - **La FK real entre las dos tablas es válida:** están en la misma base local del teléfono. Es el mismo criterio del proyecto, que admite FK reales dentro de un mismo esquema.
+    - SQLite solo aplica las FK con `PRAGMA foreign_keys = ON`; se activa al abrir la base.
+  - **Anonimización:** nunca se guarda el nombre ni el `user_id`, solo el código de participante (sección 9).
+- **Exportación:**
+  - un CSV que une las dos tablas: de la sesión, `codigo_participante` y `fase`; de cada evento, `tipo_evento`, `tarea`, `inicio`, `fin`, `duracion_ms`, `exito` y `nivel_accesibilidad`;
+  - los toques fallidos se cuentan por sesión (filas con `tipo_evento = 'toque_fallido'`) y van en el resumen;
+  - se comparte con la hoja de compartir del teléfono, y al confirmar se marca `exportada_en`;
+  - **dependencia nueva: `expo-sharing`** (oficial de Expo), con `expo-file-system` para escribir el archivo. La alternativa, mostrarlo en pantalla y copiarlo, sirve como respaldo;
+  - un resumen en pantalla por sesión, con totales y medianas, para chequear en el momento.
+- **Consentimiento:** solo se registra con una sesión activa, iniciada por quien supervisa, con el participante informado (consideraciones éticas, sección 9). Fuera de las sesiones solo existe la ventana de 7 días del motor.
+- **Listo cuando:**
+  - los tests cubren abrir y cerrar una sesión, el conteo de toques fallidos y de tiempos de tarea, que el registro sobreviva al cierre de sesión y el formato del CSV (columnas y anonimización);
+  - la capa de conteo no cambia el árbol de elementos (test de estructura).
+
+## Etapa 8.3: Panel (ver siempre; cambiar con `gestion_completa`)
+- **auth:**
+  - `GET` / `PUT /accessibility-profile/users/:userId`;
+  - el gateway suma `accessibility-profile` a su control por vínculo: `lectura` para ver y `gestion_completa` para cambiar;
+  - el endpoint propio de la persona no cambia.
+- **Panel:** en el detalle de la persona, "Tamaño y contraste en su teléfono" muestra el nivel actual, si lo eligió a mano y la vista de los valores. Con `gestion_completa` hay un selector de los 3 niveles.
+- **Un cambio desde el panel cuenta como ajuste manual** (`ajuste_manual = true`), así el motor no lo pisa. Llega al teléfono en la próxima sincronización y la persona puede volver atrás desde su pantalla.
+- **Límite (por la telemetría local):** el panel no muestra el "por qué" de una sugerencia, porque las señales no salen del teléfono.
+- **Listo cuando:**
+  - los tests de auth y del gateway cubren el permiso;
+  - los tests del panel cubren ver y cambiar según el permiso;
+  - el contrato verifica que un cambio desde el panel llega al teléfono.
+
+## Cierre
+- Checklist en el teléfono (Android): los 3 niveles en "Hoy", el botón de ayuda, la voz y el asistente, sin elementos movidos.
+- `docs/fase-8-accesibilidad.md`, CLAUDE.md y el commit `Fase 8: motor de accesibilidad completo`.
+
+## Riesgos y límites (para la defensa)
+- **Refactor del tema (15 archivos):** es el mayor costo de la fase; el test de estructura evita romper la regla 7.6.
+- **Umbrales sin datos reales:** se fijan con criterio y se documentan como hipótesis que el piloto tiene que ajustar.
+- **Texto muy grande puede necesitar más desplazamiento:** el motor no reordena; si algo no entra, se desplaza (scroll), nunca se mueve.
