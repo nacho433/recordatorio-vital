@@ -117,6 +117,7 @@ export default function Hoy() {
         <Link href="/medicamento-nuevo" asChild><Boton titulo="Agregar remedio" variante="secundario" /></Link>
         <Link href="/cita-nueva" asChild><Boton titulo="Agregar cita" variante="secundario" /></Link>
         <Link href="/vinculos" asChild><Boton titulo="Mis acompañantes" variante="secundario" /></Link>
+        <Link href="/asistente" asChild><Boton titulo="Hablar con el asistente" variante="secundario" /></Link>
         <Boton titulo="Salir" variante="peligro" onPress={salir} />
       </View>
     </ScrollView>

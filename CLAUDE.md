@@ -285,6 +285,16 @@ Decisiones:
   - ventana sombreada en gris en el panel;
   - `bash scripts/e2e-tendencia.sh`.
 
-**Próximo paso:** etapa 7.6 (freno), asistente conversacional con Claude Haiku 5.5 y proxy en `voice`.
+- Hecho: 7.6, asistente conversacional:
+  - `POST /voice/asistente` con `@anthropic-ai/sdk` y `claude-haiku-5-5` (esfuerzo bajo, 400 tokens);
+  - defensa en dos capas: filtro por reglas sin modelo para emergencias y consultas médicas, y prompt restrictivo;
+  - sin guardar texto, solo un contador diario (50 por persona);
+  - a Claude solo viajan el nombre de pila y las tomas de hoy;
+  - la clave solo en el entorno de `voice`;
+  - pantalla "Asistente" en la app (multiplataforma, validada en Android), con voz opcional y llamada al acompañante sin red.
+
+**Pendiente:** prueba manual del asistente con la clave real (checklist 7.6 en `apps/mobile/README.md`).
+
+**Próximo paso:** cierre de la Fase 7 (`scripts/e2e-ia.sh` y commit `Fase 7: IA completa`).
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

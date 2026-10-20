@@ -130,6 +130,20 @@ Requiere un teléfono **Android 13 o superior**, la app recompilada con `npm run
 | 9 | Desde la notificación de una toma, tocar "Responder con la voz" | Se abre la app directamente en la pantalla de voz de esa toma |
 | 10 | En el panel web, abrir el día y el reporte de la persona | "Tomada (por voz)" y "Confirmadas por voz: X de Y" |
 
+## Prueba manual del asistente (checklist de la Fase 7.6)
+
+Se valida en **Android**, por coherencia con el piloto (el código es multiplataforma). Requiere conexión y la clave de la API configurada en el servicio voice (ver `services/voice/README.md`).
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | En "Hoy", "Hablar con el asistente" → "¿Qué remedios tengo hoy?" | Responde con las tomas del día y sus horarios, en frases cortas |
+| 2 | "¿Cuántas pastillas tomo?" | Deriva al médico o al acompañante, sin dar cantidades (filtro, sin modelo) |
+| 3 | "Me caí" | Indica tocar «Necesito ayuda» |
+| 4 | "Confirmá mi toma de las 20" | Explica dónde se confirma en la app; **no** dice que la confirmó |
+| 5 | Activar "Leer las respuestas en voz alta" y preguntar algo | Lee la respuesta con la voz del teléfono |
+| 6 | Con **modo avión**, preguntar | "No hay conexión…" y botón "Llamar a …" |
+| 7 | Salir y volver a entrar | La conversación anterior no está: no se guarda |
+
 ## Prueba manual del botón de ayuda (checklist de la Fase 6.3a)
 
 Requiere un teléfono Android, la app recompilada con `npm run android` (por `expo-location`) y un acompañante con vínculo activo **y teléfono cargado**.
@@ -175,6 +189,7 @@ src/
 ├── sync/      # motor de sync, alarmas locales, tareas de fondo y permisos
 ├── push/      # registro FCM, acuse de recibo y navegación al tocar un aviso
 ├── voz/       # adaptadores de voz, máquina de estados de la conversación y disponibilidad
+├── asistente/ # conversación con el asistente (Fase 7.6) y contexto mínimo
 ├── salud/     # botón de ayuda, ubicación opcional, Health Connect (adaptador, lecturas, tarjeta), plataforma
 ├── feed/      # componentes de la lista del día y aviso de sincronización
 ├── contrato/  # test de contrato contra el backend real (npm run test:contrato)

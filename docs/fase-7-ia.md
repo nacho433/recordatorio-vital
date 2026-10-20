@@ -247,6 +247,30 @@ Son 1000 series simuladas por escenario: 35 días de lecturas alrededor de 125/8
 - **App:** pantalla "Asistente" en texto, con la opción de responder en voz (reusa TTS de la Fase 5). Solo con conexión: sin red lo dice y ofrece llamar al acompañante.
 - **Listo cuando:** los tests con el SDK simulado verifican la derivación médica, que no se guarda texto y los límites; hay una prueba manual con la clave real.
 
+### Enfoque aprobado (2026-10-20)
+- **Endpoint `POST /voice/asistente`**, solo para el adulto mayor.
+  - La app envía las últimas 6 vueltas (hasta 500 caracteres cada una).
+  - La respuesta dice su origen: `modelo`, `derivacion`, `limite` o `sin_servicio`.
+- **Defensa en dos capas:**
+  1. **Filtro por reglas antes del modelo**, que no llama a Claude:
+     - consultas médicas (dosis, "cuánto tomo", "puedo dejar", síntomas, dolores, mezclar remedios) → derivación al médico o al acompañante;
+     - emergencias ("me caí", "no puedo respirar", "dolor de pecho") → "Usá el botón Necesito ayuda". Sin números de emergencia: fuera de alcance.
+  2. **Prompt de sistema restrictivo:** no diagnostica ni sugiere dosis, deriva siempre, usa frases cortas en español rioplatense y nunca dice que hizo algo en la app (no toma acciones).
+- **Contexto mínimo:** el nombre de pila y las tomas de hoy (remedio, hora y estado), enviadas por la app desde su copia local. Nunca datos de salud cifrados.
+- **Modelo:**
+  - `claude-haiku-5-5` con esfuerzo bajo y un máximo de 400 tokens, con el SDK oficial `@anthropic-ai/sdk`;
+  - ante un rechazo (`refusal`) o una respuesta cortada (`max_tokens`), se devuelve un mensaje seguro que deriva al acompañante;
+  - **sin prompt caching:** el prompt de sistema es más corto que el mínimo cacheable, así que no ahorraría nada.
+- **Límites y retención:**
+  - **50 mensajes por persona por día**, con un contador en Redis que vence al día siguiente;
+  - **no se guarda texto**, ni en la base ni en los logs: solo ese contador.
+  - **Límite honesto:** Anthropic conserva lo que recibe según su política de retención. Por eso solo viaja el nombre de pila, nunca el ID ni datos de salud.
+- **Clave:** `ANTHROPIC_API_KEY`, solo en el entorno del servicio `voice`. Nunca en el repo ni en el teléfono.
+- **App:**
+  - pantalla "Asistente" en texto, con la opción de escuchar la respuesta (TTS de la Fase 5);
+  - sin red lo dice y ofrece llamar al acompañante.
+  - **El código queda multiplataforma, pero la validación es en Android**, por coherencia con el piloto (decisión de Ignacio): iOS no se puede probar.
+
 ## Cierre
 - `bash scripts/e2e-ia.sh`: escenario sintético → alerta proactiva; serie de presión → alerta de tendencia; asistente (con la clave, opcional).
 - Plan guardado en `docs/fase-7-ia.md` (UTF-8 sin BOM) y referenciado desde CLAUDE.md.

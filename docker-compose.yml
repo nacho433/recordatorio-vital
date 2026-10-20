@@ -84,6 +84,10 @@ services:
       dockerfile: services/voice/Dockerfile
     ports: ["3004:3004"]
     env_file: ./services/voice/.env.example
+    environment:
+      # Asistente (7.6): la clave se toma del entorno del host o de un .env en la
+      # raíz (ignorado por git); nunca se escribe en un archivo versionado
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
   reports:
     <<: *node-service

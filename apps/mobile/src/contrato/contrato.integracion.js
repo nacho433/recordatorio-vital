@@ -344,6 +344,19 @@ describe('contrato app ↔ backend', () => {
     expect(nuevas.every((l) => l.frecuencia_cardiaca === null && l.fuente === 'health_connect_samsung')).toBe(true);
   });
 
+  it('asistente por el gateway: el filtro deriva consultas médicas y emergencias sin llamar al modelo', async () => {
+    const pedir = (texto) => adulto.endpoints.asistente({ nombre: 'Rosa', tomas_hoy: [], mensajes: [{ rol: 'persona', texto }] });
+    const medica = await pedir('¿Cuántas pastillas de Enalapril tomo?');
+    expect(medica).toEqual({ respuesta: expect.stringMatching(/tu médico/), origen: 'derivacion' });
+    const urgencia = await pedir('Me caí en la cocina');
+    expect(urgencia).toEqual({ respuesta: expect.stringMatching(/Necesito ayuda/), origen: 'derivacion' });
+    // Sin ANTHROPIC_API_KEY en el entorno de desarrollo: "no disponible" (con clave, origen 'modelo')
+    const charla = await pedir('Hola, ¿cómo estás?');
+    expect(['sin_servicio', 'modelo']).toContain(charla.origen);
+    // Solo la persona: un cuidador no puede usarlo
+    await expect(cuidador.endpoints.asistente({ mensajes: [{ rol: 'persona', texto: 'Hola' }] })).rejects.toMatchObject({ status: 403 });
+  });
+
   it('una sesión vencida se renueva sola con el refresh token', async () => {
     // simula access token vencido: se descarta el que está en memoria
     await adulto.session.saveTokens({ accessToken: 'vencido' });

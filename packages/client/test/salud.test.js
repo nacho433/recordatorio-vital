@@ -32,3 +32,11 @@ describe('endpoints de salud', () => {
     ]);
   });
 });
+
+describe('endpoint del asistente', () => {
+  it('manda solo nombre, tomas de hoy y mensajes', async () => {
+    const api = fakeApi();
+    await createEndpoints(api).asistente({ nombre: 'Rosa', tomas_hoy: [], mensajes: [{ rol: 'persona', texto: 'Hola' }], extra: 'no' });
+    expect(api.calls).toEqual([{ method: 'POST', path: '/voice/asistente', body: { nombre: 'Rosa', tomas_hoy: [], mensajes: [{ rol: 'persona', texto: 'Hola' }] } }]);
+  });
+});

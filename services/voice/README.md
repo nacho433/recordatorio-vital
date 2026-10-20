@@ -38,5 +38,31 @@ Respuesta del resumen:
 - El motor de sync la sube **después** de las confirmaciones, con el mismo manejo de errores: red o 5xx se reintenta; 4xx permanente queda rechazada.
 - Si el servicio voice falla, no bloquea el resto de la sincronización.
 
+## Asistente conversacional (Fase 7.6, `src/asistente/`)
+`POST /voice/asistente` (solo el adulto mayor). Es un proxy a la API de Claude: **la clave vive solo en este servicio**.
+
+```json
+{ "nombre": "Rosa", "tomas_hoy": [{ "titulo": "Enalapril 10 mg", "hora": "20:00", "estado": "pendiente" }],
+  "mensajes": [{ "rol": "persona", "texto": "¿Qué tomo hoy?" }] }
+```
+Respuesta: `{ "respuesta": "…", "origen": "modelo" | "derivacion" | "limite" | "sin_servicio" }`.
+
+- **Defensa en dos capas:**
+  1. el **filtro por reglas** (`filtro.js`) responde emergencias ("tocá «Necesito ayuda»") y consultas médicas ("lo tiene que responder tu médico") **sin llamar al modelo**;
+  2. el **prompt de sistema** prohíbe diagnosticar, sugerir dosis o decir que hizo acciones, y deriva siempre.
+- **Modelo:** `claude-haiku-5-5` con esfuerzo bajo y como máximo 400 tokens. Ante un rechazo o una respuesta cortada, devuelve un mensaje seguro que deriva al acompañante.
+- **Privacidad:**
+  - **no se guarda el texto** de las conversaciones, ni en la base ni en los logs: solo un contador diario en Redis;
+  - a Claude viajan el nombre de pila y las tomas de hoy, nunca el ID ni datos de salud;
+  - Anthropic conserva lo que recibe según su política de retención: por eso se envía lo mínimo.
+- **Límite:** 50 mensajes por persona por día. Las derivaciones del filtro no cuentan.
+- **Sin `ANTHROPIC_API_KEY`**, responde "no disponible" (`sin_servicio`); el filtro sigue funcionando.
+
+### Probar con la clave real
+1. Crear la clave en console.anthropic.com (requiere crédito).
+2. Ponerla en un archivo `.env` **en la raíz del repo** (está en `.gitignore`): `ANTHROPIC_API_KEY=sk-ant-...`. **Nunca** en `.env.example` ni en un archivo versionado.
+3. `docker compose up -d voice`. El log deja de decir "ANTHROPIC_API_KEY no configurada".
+4. Desde la app, "Hablar con el asistente", o con `curl` por el gateway con un token de adulto mayor.
+
 ## Variables de entorno
-`DATABASE_URL`, `JWT_SECRET`.
+`DATABASE_URL`, `JWT_SECRET`, `REDIS_URL` (límite diario del asistente) y `ANTHROPIC_API_KEY` (solo en el entorno, nunca en el repo).

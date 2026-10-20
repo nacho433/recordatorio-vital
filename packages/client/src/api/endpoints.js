@@ -53,6 +53,8 @@ export function createEndpoints(api) {
     // métricas de voz (servicio voice; solo metadatos)
     registrarInteraccionVoz: (interaccion) => api.post('/voice/interactions', interaccion),
     resumenVoz: (userId, dias = 30) => api.get(`/voice/users/${userId}/resumen?dias=${dias}`),
+    // asistente conversacional (Fase 7.6): proxy a Claude en voice; no se guarda el texto
+    asistente: ({ nombre, tomas_hoy, mensajes }) => api.post('/voice/asistente', { nombre, tomas_hoy, mensajes }),
     ackNotification: (id) => api.post(`/notifications/log/${id}/ack`, {}),
 
     // reglas de escalamiento (tabla notifications.escalation_rules de la Fase 2.5)

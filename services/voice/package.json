@@ -10,8 +10,10 @@
     "migrate": "node-pg-migrate --migrations-schema voice --migrations-table pgmigrations -m migrations"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.135.0",
     "@rv/shared": "*",
-    "express": "^4.19.2"
+    "express": "^4.19.2",
+    "ioredis": "^6.0.0"
   },
   "devDependencies": {
     "jsonwebtoken": "^9.0.3",

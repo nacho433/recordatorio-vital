@@ -6,6 +6,10 @@
 // GET  /voice/users/:userId/resumen → métricas propias de voice; el gateway
 //                                      exige permiso de lectura sobre esa persona
 // La comparación voz/toque NO se calcula acá: esos datos son de reminders (regla 3).
+//
+// POST /voice/asistente            → asistente conversacional (Fase 7.6), solo el
+//                                      adulto mayor. Proxy a Claude: la clave vive acá.
+//                                      No se guarda el texto de las conversaciones.
 const express = require('express');
 const {
   asyncHandler, errorHandler, notFoundHandler, requireAuth, requireRole, validate, z, ROLES, AppError,
@@ -27,11 +31,26 @@ const esquemas = {
   }),
   userParam: z.object({ userId: z.uuid() }),
   resumen: z.object({ dias: z.coerce.number().int().min(1).max(365).default(30) }),
+  asistente: z.strictObject({
+    nombre: z.string().trim().max(40).optional(),
+    tomas_hoy: z.array(z.strictObject({
+      titulo: z.string().trim().min(1).max(120),
+      hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      estado: z.enum(['pendiente', 'notificado', 'confirmado', 'omitido']),
+    })).max(12).default([]),
+    mensajes: z.array(z.strictObject({
+      rol: z.enum(['persona', 'asistente']),
+      texto: z.string().trim().min(1).max(500),
+    })).min(1).max(6),
+    // zod 4 ejecuta el refine aunque la lista no cumpla el mínimo: se protege el acceso
+  }).refine((b) => !Array.isArray(b.mensajes) || b.mensajes.at(-1)?.rol === 'persona', {
+    message: 'El último mensaje tiene que ser de la persona', path: ['mensajes'],
+  }),
 };
 
 const porcentaje = (parte, total) => (total ? Math.round((parte * 100) / total) : null);
 
-function createApp({ ahora = () => new Date() } = {}) {
+function createApp({ ahora = () => new Date(), asistente = null } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
@@ -62,6 +81,13 @@ function createApp({ ahora = () => new Date() } = {}) {
         intentos_promedio: a.interacciones ? Math.round(a.intentos_promedio * 10) / 10 : null,
         duracion_promedio_ms: a.interacciones ? Math.round(a.duracion_promedio_ms) : null,
       });
+    }));
+
+  app.post('/voice/asistente', requireAuth, requireRole(ROLES.ADULTO_MAYOR), validate({ body: esquemas.asistente }),
+    asyncHandler(async (req, res) => {
+      if (!asistente) throw new AppError('SERVICE_UNAVAILABLE', 'El asistente no está disponible', 503);
+      const { nombre, tomas_hoy: tomasHoy, mensajes } = req.valid.body;
+      res.json(await asistente.responder({ userId: req.user.id, nombre, tomasHoy, mensajes }));
     }));
 
   app.use(notFoundHandler);
