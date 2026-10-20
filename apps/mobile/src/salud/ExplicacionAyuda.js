@@ -2,9 +2,10 @@
 // se pide el permiso de ubicación: nunca en el momento de la emergencia.
 import { StyleSheet, View } from 'react-native';
 import { Boton, Parrafo } from '../ui/components';
-import { colors } from '../ui/theme';
+import { useEstilos } from '../ui/tema';
 
 export function ExplicacionAyuda({ pedirPermiso, onListo }) {
+  const styles = useEstilos(crearEstilos);
   async function conUbicacion() {
     await pedirPermiso().catch(() => false); // sin permiso, igual funciona sin ubicación
     onListo();
@@ -22,6 +23,6 @@ export function ExplicacionAyuda({ pedirPermiso, onListo }) {
   );
 }
 
-const styles = StyleSheet.create({
+const crearEstilos = ({ colors }) => StyleSheet.create({
   tarjeta: { gap: 12, padding: 16, borderRadius: 12, backgroundColor: colors.tarjeta },
 });

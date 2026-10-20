@@ -2,11 +2,12 @@
 import { ActivityIndicator, View } from 'react-native';
 import { Redirect, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
-import { colors } from '../ui/theme';
+import { useTema } from '../ui/tema';
 import { destinoPara } from '../auth/navegacion';
 
 export default function Inicio() {
   const state = useAuth();
+  const { colors } = useTema();
   const destino = destinoPara(state);
   if (destino) return <Redirect href={destino} />;
   return (

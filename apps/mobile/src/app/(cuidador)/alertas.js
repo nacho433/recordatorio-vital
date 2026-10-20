@@ -6,9 +6,11 @@ import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
 import { mensajeDeError, describirAviso } from '@rv/client';
 import { Mensaje, Parrafo, Titulo } from '../../ui/components';
-import { colors, font } from '../../ui/theme';
+import { useEstilos, useTema } from '../../ui/tema';
 
 export default function Alertas() {
+  const styles = useEstilos(crearEstilos);
+  const { colors } = useTema();
   const { user } = useAuth();
   const [avisos, setAvisos] = useState([]);
   const [error, setError] = useState(null);
@@ -57,7 +59,7 @@ export default function Alertas() {
   );
 }
 
-const styles = StyleSheet.create({
+const crearEstilos = ({ colors, font }) => StyleSheet.create({
   contenido: { padding: 20, gap: 12 },
   aviso: { borderRadius: 14, padding: 16, gap: 4, backgroundColor: colors.avisoFondo },
   urgente: { backgroundColor: colors.alertaFondo },

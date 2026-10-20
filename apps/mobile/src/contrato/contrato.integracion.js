@@ -373,6 +373,28 @@ describe('contrato app ↔ backend', () => {
     await adulto.endpoints.guardarPerfilAccesibilidad(perfilDeNivel('estandar')); // se deja como estaba
   });
 
+  it('nivel de accesibilidad con el motor real: elegido en el teléfono, llega a auth y vuelve', async () => {
+    let db;
+    const nuevoMotor = () => createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints: adulto.endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+    });
+    const motor = nuevoMotor();
+    await motor.elegirNivel('asistido');
+    await motor.sincronizar();
+    expect(nivelDePerfil(await adulto.endpoints.perfilAccesibilidad())).toBe('asistido');
+    expect((await motor.perfilAccesibilidad()).pendiente).toBe(false);
+
+    // Otro teléfono de la misma persona (base vacía) lo recibe del servidor
+    db = undefined;
+    const otro = nuevoMotor();
+    await otro.sincronizar();
+    expect(await otro.perfilAccesibilidad()).toMatchObject({ nivel: 'asistido', ajuste_manual: true });
+    await adulto.endpoints.guardarPerfilAccesibilidad(perfilDeNivel('estandar')); // se deja como estaba
+  });
+
   it('una sesión vencida se renueva sola con el refresh token', async () => {
     // simula access token vencido: se descarta el que está en memoria
     await adulto.session.saveTokens({ accessToken: 'vencido' });

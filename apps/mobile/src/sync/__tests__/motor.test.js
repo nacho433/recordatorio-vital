@@ -147,11 +147,13 @@ describe('motor de sincronización', () => {
     expect(alarmas.cancelarTodas).toHaveBeenCalled();
   });
 
-  it('para un cuidador no hace nada (no tiene tomas propias)', async () => {
+  it('para un cuidador solo concilia su nivel de accesibilidad (no tiene tomas propias)', async () => {
     const { endpoints, getDb, alarmas } = setup();
-    const motor = createMotor({ getDb, endpoints, alarmas, getUsuario: async () => ({ id: 'c1', rol: 'cuidador' }) });
+    endpoints.perfilAccesibilidad = jest.fn(async () => ({ nivel_soporte: 'asistido', ajuste_manual: true, updated_at: 'v1' }));
+    const motor = createMotor({ getDb, endpoints, alarmas, getUsuario: async () => ({ id: 'c1', rol: 'cuidador' }), logger: { warn() {} } });
     expect(await motor.sincronizar()).toEqual({ omitido: true });
     expect(endpoints.feed).not.toHaveBeenCalled();
+    expect((await motor.perfilAccesibilidad()).nivel).toBe('asistido'); // el acompañante también usa la app con su nivel
   });
 });
 

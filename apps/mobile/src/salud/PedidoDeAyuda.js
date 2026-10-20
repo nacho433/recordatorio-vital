@@ -8,11 +8,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Boton, Mensaje, Pantalla, Parrafo, Titulo } from '../ui/components';
-import { colors } from '../ui/theme';
+import { useEstilos, useTema } from '../ui/tema';
 
 export const CANCELA_SOLA_MS = 10000;
 
 export function PedidoDeAyuda({ pedirAyuda, obtenerUbicacion, acompanantes, llamar, onCerrar, cancelaSolaMs = CANCELA_SOLA_MS }) {
+  const styles = useEstilos(crearEstilos);
+  const { colors } = useTema();
   const [paso, setPaso] = useState('confirmar'); // confirmar | enviando | avisado | sin_aviso
   const [lista, setLista] = useState([]);
   const [segundos, setSegundos] = useState(Math.round(cancelaSolaMs / 1000));
@@ -90,6 +92,6 @@ export function PedidoDeAyuda({ pedirAyuda, obtenerUbicacion, acompanantes, llam
   );
 }
 
-const styles = StyleSheet.create({
-  llamadas: { gap: 12 },
+const crearEstilos = ({ espacio }) => StyleSheet.create({
+  llamadas: { gap: espacio - 4 },
 });

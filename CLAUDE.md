@@ -312,6 +312,14 @@ Decisiones:
   - los 3 niveles con sus valores en `@rv/client` (`accesibilidad/niveles.js`), con los endpoints del perfil propio;
   - el contrato verifica que auth acepta los 3 niveles del cliente.
 
-**Próximo paso:** etapa 8.1 (freno), tema dinámico en la app. Primero el test de estructura; después el refactor por grupos, corriendo el test tras cada grupo.
+- Hecho: 8.1, tema dinámico:
+  - `src/ui/tema.js` con `TemaProvider`, `useTema` y `useEstilos`; los 15 archivos migrados en 5 grupos y `theme.js` eliminado;
+  - test de estructura con 9 casos, igual en los 3 niveles y contra la referencia previa;
+  - contraste por función (AA y AAA). Se corrigió un borde que estaba por debajo del 3:1;
+  - nivel offline-first en `sync_meta`, conciliado con auth para cualquier rol;
+  - pantalla "Tamaño y contraste" con vista previa real;
+  - checklist 8.1, con la verificación visual en `maximo`.
+
+**Próximo paso:** etapa 8.2 (freno), telemetría local, motor de reglas con sugerencias y la instrumentación del piloto (`estudio_sesiones` / `estudio_eventos`).
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

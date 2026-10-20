@@ -91,6 +91,13 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
   - solo se toman lecturas de **Samsung Health** (`dataOrigin`), validadas con las mismas reglas técnicas que el servidor; las inválidas se descartan para no trabar la subida;
   - **lectura incremental:** la primera vez, los últimos 30 días; después se relee una ventana de 7 días desde la última marca (`sync_meta`) y se envían solo los registros agregados después de esa marca (`lastModifiedTime`). Así entran también las mediciones que el reloj pasa a Health Connect horas más tarde, sin reenviar las ya subidas; el servidor es idempotente por `hc_record_id`;
   - **no hay tabla local para las lecturas:** Health Connect es el almacén del teléfono. Sin red, la marca no avanza y se reintenta.
+- **Tamaño y contraste (Fase 8.1, motor de accesibilidad):**
+  - tres niveles (`estandar`, `asistido`, `maximo`) que cambian solo la presentación: letra (1,00 / 1,25 / 1,50), contraste (AA o AAA), toque mínimo (56 / 64 / 72) y espaciado. **Nunca la estructura** (regla 7.6);
+  - el tema sale de `src/ui/tema.js` (`TemaProvider`, `useTema`, `useEstilos`); no queda ningún color ni tamaño fijo en los componentes;
+  - **pantalla "Tamaño y contraste"** (desde "Hoy" o, para el acompañante, desde su lista): cada nivel con una vista previa real, renderizada en ese mismo nivel. Elegir a mano marca `ajuste_manual`;
+  - **offline-first:** el nivel se aplica y se guarda en el teléfono al instante; el sync lo concilia con auth. Los conflictos se resuelven sin comparar relojes, salvo cuando cambiaron los dos lados. Al cerrar sesión vuelve al estándar;
+  - **test de estructura** (`src/__tests__/estructura.test.js`): 9 pantallas y componentes con el mismo árbol en los 3 niveles y contra una referencia fijada antes del refactor;
+  - **contraste validado por función** (`src/ui/__tests__/contraste.test.js`).
 - **Orden del motor de sync:** pedidos de ayuda → confirmaciones → métricas de voz → lecturas de presión → feed y acompañantes → alarmas.
 
 ## Prueba manual en dispositivos (checklist de la Fase 3)
@@ -129,6 +136,19 @@ Requiere un teléfono **Android 13 o superior**, la app recompilada con `npm run
 | 8 | Denegar el permiso de micrófono | Explica por qué lo necesita y deja usar los botones |
 | 9 | Desde la notificación de una toma, tocar "Responder con la voz" | Se abre la app directamente en la pantalla de voz de esa toma |
 | 10 | En el panel web, abrir el día y el reporte de la persona | "Tomada (por voz)" y "Confirmadas por voz: X de Y" |
+
+## Prueba manual de tamaño y contraste (checklist de la Fase 8.1)
+
+En **Android**, con la app recompilada.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | "Hoy" → "Tamaño y contraste" | Los 3 niveles con su vista previa en su propio tamaño; el actual marcado como "Elegido" |
+| 2 | Elegir "Asistido" y volver a "Hoy" | Letra más grande, más contraste y más espacio; **todo en el mismo lugar y en el mismo orden** |
+| 3 | Con **modo avión**, elegir "Máximo" y cerrar y abrir la app | Se mantiene en Máximo (guardado en el teléfono) |
+| 4 | Quitar el modo avión y esperar la sincronización | En auth queda `maximo` (lo puede ver el acompañante en la 8.3) |
+| 5 | **En Máximo (1,5x), recorrer a ojo "Hoy", el botón de ayuda, la voz, el asistente, los formularios y "Mis acompañantes"** | **Ningún texto se corta y el desplazamiento (scroll) funciona donde hace falta.** El test de estructura no ve el desbordamiento visual: este paso es obligatorio |
+| 6 | Cerrar sesión y entrar con otra persona | La app vuelve al nivel de esa persona (estándar si nunca eligió) |
 
 ## Prueba manual del asistente (checklist de la Fase 7.6)
 
@@ -189,6 +209,7 @@ src/
 ├── sync/      # motor de sync, alarmas locales, tareas de fondo y permisos
 ├── push/      # registro FCM, acuse de recibo y navegación al tocar un aviso
 ├── voz/       # adaptadores de voz, máquina de estados de la conversación y disponibilidad
+├── accesibilidad/ # nivel local y conciliación con auth, selector con vista previa (Fase 8)
 ├── asistente/ # conversación con el asistente (Fase 7.6) y contexto mínimo
 ├── salud/     # botón de ayuda, ubicación opcional, Health Connect (adaptador, lecturas, tarjeta), plataforma
 ├── feed/      # componentes de la lista del día y aviso de sincronización

@@ -71,6 +71,15 @@ Nada en la PC. En la app se suman `expo-sharing` y `expo-file-system` (oficiales
   - los contrastes validan;
   - el nivel persiste sin red.
 
+### Resultado de la 8.1 (2026-10-20)
+- **Test de estructura primero:** se fijó la referencia de 9 pantallas y componentes **antes** del refactor. El refactor se hizo en 5 grupos (componentes base; "Hoy", tarjetas y layouts; formularios; salud y voz; asistente y cuidador), con el test de estructura y la suite completa después de cada uno. Ningún grupo avanzó en rojo.
+- **`theme.js` estático eliminado:** no queda ningún color fijo en los componentes. Se sumaron dos tokens: `bordeTarjeta` y `primarioFondo`.
+- **Hallazgo previo a la Fase 8, corregido:** el borde de los campos del nivel estándar (`#9e9e9e`) daba **2,68:1**, por debajo del mínimo WCAG de 3:1 para controles (1.4.11). Pasó a `#767676` (4,54:1).
+- **Contraste por función:** el texto normal es ≥ 4,5:1 (la peor combinación, 5,75:1) y el alto contraste ≥ 7:1 (la peor, 8,52:1). Se miden 20 pares de texto y 3 de controles.
+- **Un cambio deliberado de la referencia:** "Hoy" sumó el botón "Tamaño y contraste". Se verificó que la diferencia fueran solo líneas agregadas, ninguna quitada ni movida.
+- **Conciliación sin relojes cruzados:** el teléfono recuerda la última versión del servidor que vio. Los relojes solo se comparan si cambiaron los dos lados (es la lección de la Fase 7).
+- **El acompañante también tiene su nivel:** el motor concilia el perfil para cualquier rol.
+
 ## Etapa 8.2: Telemetría local y motor de reglas 🚩
 - **Telemetría solo en el teléfono:** contadores diarios agregados de los últimos 7 días en `sync_meta` (JSON). Nunca sale del dispositivo; se borra al cerrar sesión.
 - **Reglas explícitas** (`@rv/client/accesibilidad/reglas.js`, funciones puras). Son hipótesis que el piloto tiene que ajustar:
@@ -164,6 +173,7 @@ CREATE INDEX IF NOT EXISTS idx_estudio_eventos_sesion ON estudio_eventos (sesion
 
 ## Cierre
 - Checklist en el teléfono (Android): los 3 niveles en "Hoy", el botón de ayuda, la voz y el asistente, sin elementos movidos.
+- **Verificación visual en el nivel `maximo` (1,5x), pedido de Ignacio:** a ojo, en el teléfono, que **ningún texto se corte** y que **el desplazamiento (scroll) funcione** donde haga falta. El test de estructura comprueba el orden y la presencia de los elementos, pero no ve el desbordamiento visual.
 - `docs/fase-8-accesibilidad.md`, CLAUDE.md y el commit `Fase 8: motor de accesibilidad completo`.
 
 ## Riesgos y límites (para la defensa)

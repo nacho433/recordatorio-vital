@@ -8,7 +8,7 @@ import { motor } from '../../../sync';
 import { crearConversacionReal } from '../../../voz';
 import { stt } from '../../../voz/adaptadores';
 import { Boton, Mensaje, Pantalla, Titulo } from '../../../ui/components';
-import { colors, font } from '../../../ui/theme';
+import { useEstilos } from '../../../ui/tema';
 
 const TEXTO_FASE = {
   preparando: 'Preparando…',
@@ -21,6 +21,7 @@ const TEXTO_FASE = {
 };
 
 export default function ConfirmarPorVoz() {
+  const styles = useEstilos(crearEstilos);
   const { instanciaId } = useLocalSearchParams();
   const [fila, setFila] = useState(null);
   const [estado, setEstado] = useState({ fase: 'inicial' });
@@ -106,9 +107,9 @@ export default function ConfirmarPorVoz() {
   );
 }
 
-const styles = StyleSheet.create({
+const crearEstilos = ({ colors, font, bordeAncho }) => StyleSheet.create({
   estado: { minHeight: 120, borderRadius: 14, padding: 20, backgroundColor: colors.tarjeta, justifyContent: 'center', gap: 8 },
-  escuchando: { backgroundColor: '#e3f2fd', borderWidth: 3, borderColor: colors.primario },
+  escuchando: { backgroundColor: colors.primarioFondo, borderWidth: bordeAncho + 1, borderColor: colors.primario },
   ok: { backgroundColor: colors.exitoFondo },
   textoEstado: { fontSize: font.grande, color: colors.texto, fontWeight: '600' },
   frase: { fontSize: font.normal, color: colors.textoSuave },

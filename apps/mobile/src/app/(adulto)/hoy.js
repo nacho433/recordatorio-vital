@@ -11,13 +11,14 @@ import { rangoDelDia } from '@rv/client';
 import { TarjetaRecordatorio } from '../../feed/TarjetaRecordatorio';
 import { EstadoSync } from '../../feed/EstadoSync';
 import { Boton, Mensaje, Parrafo, Titulo } from '../../ui/components';
-import { colors } from '../../ui/theme';
+import { useEstilos } from '../../ui/tema';
 import { BOTON_AYUDA_DISPONIBLE, SALUD_DISPONIBLE } from '../../salud/plataforma';
 import { ConexionPresion } from '../../salud/ConexionPresion';
 import { ExplicacionAyuda } from '../../salud/ExplicacionAyuda';
 import { pedirPermiso } from '../../salud/ubicacion';
 
 export default function Hoy() {
+  const styles = useEstilos(crearEstilos);
   const { user, signOut } = useAuth();
   const [filas, setFilas] = useState([]);
   const [estado, setEstado] = useState(null);
@@ -65,7 +66,7 @@ export default function Hoy() {
 
   return (
     <ScrollView
-      style={{ backgroundColor: colors.fondo }}
+      style={styles.fondo}
       contentContainerStyle={styles.contenido}
       refreshControl={<RefreshControl refreshing={sincronizando} onRefresh={sincronizar} />}
     >
@@ -118,14 +119,16 @@ export default function Hoy() {
         <Link href="/cita-nueva" asChild><Boton titulo="Agregar cita" variante="secundario" /></Link>
         <Link href="/vinculos" asChild><Boton titulo="Mis acompañantes" variante="secundario" /></Link>
         <Link href="/asistente" asChild><Boton titulo="Hablar con el asistente" variante="secundario" /></Link>
+        <Link href="/accesibilidad" asChild><Boton titulo="Tamaño y contraste" variante="secundario" /></Link>
         <Boton titulo="Salir" variante="peligro" onPress={salir} />
       </View>
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  contenido: { padding: 20, gap: 16 },
-  acciones: { gap: 12, marginTop: 12 },
+const crearEstilos = ({ colors, espacio }) => StyleSheet.create({
+  fondo: { backgroundColor: colors.fondo },
+  contenido: { padding: 20, gap: espacio },
+  acciones: { gap: espacio - 4, marginTop: 12 },
   permiso: { gap: 10 },
 });

@@ -6,12 +6,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { Boton, Parrafo } from '../ui/components';
-import { colors } from '../ui/theme';
+import { useEstilos } from '../ui/tema';
 import { DISPONIBILIDAD } from './healthConnect';
 
 export const LEYENDA = 'Es una estimación del reloj: no reemplaza un tensiómetro ni la consulta médica.';
 
 export function ConexionPresion({ fuente, pospuesta, onPosponer, onConectada }) {
+  const styles = useEstilos(crearEstilos);
   const [estado, setEstado] = useState(null);
   const [mostrar, setMostrar] = useState(false); // "Conectar" después de haber pospuesto
 
@@ -58,6 +59,6 @@ export function ConexionPresion({ fuente, pospuesta, onPosponer, onConectada }) 
   );
 }
 
-const styles = StyleSheet.create({
+const crearEstilos = ({ colors }) => StyleSheet.create({
   tarjeta: { gap: 12, padding: 16, borderRadius: 12, backgroundColor: colors.tarjeta },
 });

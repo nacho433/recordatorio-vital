@@ -5,19 +5,25 @@ import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '@rv/client/react';
 import { usePush } from '../push/usePush';
 import { auth } from '../services';
-import { font } from '../ui/theme';
+import { TemaProvider, useTema } from '../ui/tema';
+import { useNivelAccesibilidad } from '../accesibilidad/useNivelAccesibilidad';
 
 function Navegacion() {
   const { status } = useAuth();
   usePush(status === 'signedIn');
+  const { font } = useTema();
   return <Stack screenOptions={{ headerTitleStyle: { fontSize: font.grande } }} />;
 }
 
 export default function RootLayout() {
+  const nivel = useNivelAccesibilidad();
   return (
     <AuthProvider controller={auth}>
-      <StatusBar style="dark" />
-      <Navegacion />
+      {/* Nivel de accesibilidad de la persona (Fase 8): presentación, nunca estructura */}
+      <TemaProvider nivel={nivel}>
+        <StatusBar style="dark" />
+        <Navegacion />
+      </TemaProvider>
     </AuthProvider>
   );
 }

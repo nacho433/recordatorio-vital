@@ -9,13 +9,15 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Boton, Campo, Mensaje, Opciones, Parrafo } from '../ui/components';
-import { colors, font } from '../ui/theme';
+import { useEstilos, useTema } from '../ui/tema';
 
 export const MAX_VUELTAS = 6;
 export const MAX_CARACTERES = 500;
 const BIENVENIDA = '¡Hola! Puedo contarte qué remedios tenés hoy y ayudarte con la app. Para dudas de salud, lo mejor es tu médico.';
 
 export function Conversacion({ enviar, contexto, hablar, detener, acompanantes, llamar }) {
+  const styles = useEstilos(crearEstilos);
+  const { colors } = useTema();
   const [mensajes, setMensajes] = useState([]);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -98,12 +100,12 @@ export function Conversacion({ enviar, contexto, hablar, detener, acompanantes, 
   );
 }
 
-const styles = StyleSheet.create({
-  contenedor: { gap: 14 },
+const crearEstilos = ({ colors, font, interlineado, espacio }) => StyleSheet.create({
+  contenedor: { gap: espacio - 2 },
   burbuja: { padding: 14, borderRadius: 12, gap: 4 },
   persona: { backgroundColor: colors.tarjeta, alignSelf: 'flex-end', maxWidth: '90%' },
   asistente: { backgroundColor: colors.exitoFondo, alignSelf: 'flex-start', maxWidth: '90%' },
   autor: { fontSize: font.chico, fontWeight: '700', color: colors.textoSuave },
-  texto: { fontSize: font.normal, color: colors.texto, lineHeight: 28 },
+  texto: { fontSize: font.normal, color: colors.texto, lineHeight: interlineado },
   sinRed: { gap: 10 },
 });

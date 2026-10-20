@@ -1,26 +1,32 @@
-// Componentes base accesibles (tamaño, contraste y etiquetas para lector de pantalla)
+// Componentes base accesibles (tamaño, contraste y etiquetas para lector de pantalla).
+// Fase 8.1: los estilos salen del tema del nivel de accesibilidad (useEstilos):
+// cambian tamaños, contraste y espacios, nunca la estructura (regla 7.6).
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, font, TOUCH_MIN } from './theme';
+import { useEstilos, useTema } from './tema';
 
 export function Pantalla({ children, scroll = true }) {
-  if (!scroll) return <View style={styles.pantalla}>{children}</View>;
+  const s = useEstilos(crearEstilos);
+  if (!scroll) return <View style={s.pantalla}>{children}</View>;
   return (
-    <ScrollView style={{ backgroundColor: colors.fondo }} contentContainerStyle={styles.pantalla} keyboardShouldPersistTaps="handled">
+    <ScrollView style={s.fondo} contentContainerStyle={s.pantalla} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   );
 }
 
 export function Titulo({ children }) {
-  return <Text accessibilityRole="header" style={styles.titulo}>{children}</Text>;
+  const s = useEstilos(crearEstilos);
+  return <Text accessibilityRole="header" style={s.titulo}>{children}</Text>;
 }
 
 export function Parrafo({ children, suave = false }) {
-  return <Text style={[styles.parrafo, suave && { color: colors.textoSuave }]}>{children}</Text>;
+  const s = useEstilos(crearEstilos);
+  return <Text style={[s.parrafo, suave && s.suave]}>{children}</Text>;
 }
 
 export function Boton({ titulo, onPress, variante = 'primario', deshabilitado = false, cargando = false, etiqueta, testID }) {
-  const v = VARIANTES[variante];
+  const s = useEstilos(crearEstilos);
+  const v = s.variantes[variante];
   return (
     <Pressable
       testID={testID}
@@ -29,53 +35,57 @@ export function Boton({ titulo, onPress, variante = 'primario', deshabilitado = 
       accessibilityState={{ disabled: deshabilitado || cargando, busy: cargando }}
       disabled={deshabilitado || cargando}
       onPress={onPress}
-      style={({ pressed }) => [styles.boton, v.boton, (deshabilitado || cargando) && styles.deshabilitado, pressed && styles.presionado]}
+      style={({ pressed }) => [s.boton, v.boton, (deshabilitado || cargando) && s.deshabilitado, pressed && s.presionado]}
     >
-      {cargando ? <ActivityIndicator color={v.texto.color} /> : <Text style={[styles.botonTexto, v.texto]}>{titulo}</Text>}
+      {cargando ? <ActivityIndicator color={v.texto.color} /> : <Text style={[s.botonTexto, v.texto]}>{titulo}</Text>}
     </Pressable>
   );
 }
 
 export function Campo({ etiqueta, error, ...props }) {
+  const s = useEstilos(crearEstilos);
+  const { colors } = useTema();
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={styles.etiqueta}>{etiqueta}</Text>
+    <View style={s.campo}>
+      <Text style={s.etiqueta}>{etiqueta}</Text>
       <TextInput
         accessibilityLabel={etiqueta}
         placeholderTextColor={colors.textoSuave}
-        style={[styles.input, error && { borderColor: colors.alerta }]}
+        style={[s.input, error && s.inputError]}
         {...props}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={s.error}>{error}</Text> : null}
     </View>
   );
 }
 
 export function Mensaje({ tipo = 'error', children }) {
+  const s = useEstilos(crearEstilos);
   if (!children) return null;
-  const t = { error: [colors.alertaFondo, colors.alerta], ok: [colors.exitoFondo, colors.exito], aviso: [colors.avisoFondo, colors.aviso] }[tipo];
+  const t = s.mensajes[tipo];
   return (
-    <View accessibilityLiveRegion="polite" style={[styles.mensaje, { backgroundColor: t[0] }]}>
-      <Text style={[styles.parrafo, { color: t[1] }]}>{children}</Text>
+    <View accessibilityLiveRegion="polite" style={[s.mensaje, t.caja]}>
+      <Text style={[s.parrafo, t.texto]}>{children}</Text>
     </View>
   );
 }
 
 // Selector simple de una opción entre pocas (botones grandes)
 export function Opciones({ etiqueta, opciones, valor, onChange }) {
+  const s = useEstilos(crearEstilos);
   return (
-    <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={etiqueta}>
-      <Text style={styles.etiqueta}>{etiqueta}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    <View style={s.opciones} accessibilityRole="radiogroup" accessibilityLabel={etiqueta}>
+      <Text style={s.etiqueta}>{etiqueta}</Text>
+      <View style={s.filaOpciones}>
         {opciones.map((o) => (
           <Pressable
             key={o.valor}
             accessibilityRole="radio"
             accessibilityState={{ selected: valor === o.valor }}
             onPress={() => onChange(o.valor)}
-            style={[styles.opcion, valor === o.valor && styles.opcionActiva]}
+            style={[s.opcion, valor === o.valor && s.opcionActiva]}
           >
-            <Text style={[styles.opcionTexto, valor === o.valor && { color: colors.primarioTexto }]}>{o.etiqueta}</Text>
+            <Text style={[s.opcionTexto, valor === o.valor && s.opcionTextoActivo]}>{o.etiqueta}</Text>
           </Pressable>
         ))}
       </View>
@@ -83,34 +93,51 @@ export function Opciones({ etiqueta, opciones, valor, onChange }) {
   );
 }
 
-const VARIANTES = {
-  primario: { boton: { backgroundColor: colors.primario }, texto: { color: colors.primarioTexto } },
-  exito: { boton: { backgroundColor: colors.exito }, texto: { color: colors.primarioTexto } },
-  secundario: { boton: { backgroundColor: colors.fondo, borderWidth: 2, borderColor: colors.primario }, texto: { color: colors.primario } },
-  peligro: { boton: { backgroundColor: colors.fondo, borderWidth: 2, borderColor: colors.alerta }, texto: { color: colors.alerta } },
-  // Botón de ayuda: relleno rojo, texto blanco (contraste 6,6:1)
-  emergencia: { boton: { backgroundColor: colors.alerta, minHeight: 80 }, texto: { color: colors.primarioTexto } },
-};
-
-const styles = StyleSheet.create({
-  pantalla: { flexGrow: 1, padding: 20, gap: 16, backgroundColor: colors.fondo },
-  titulo: { fontSize: font.titulo, fontWeight: '700', color: colors.texto },
-  parrafo: { fontSize: font.normal, color: colors.texto, lineHeight: 28 },
-  boton: { minHeight: TOUCH_MIN, borderRadius: 12, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
-  botonTexto: { fontSize: font.grande, fontWeight: '700' },
-  deshabilitado: { opacity: 0.5 },
-  presionado: { opacity: 0.8 },
-  etiqueta: { fontSize: font.normal, fontWeight: '600', color: colors.texto },
-  input: {
-    minHeight: TOUCH_MIN, borderWidth: 2, borderColor: colors.borde, borderRadius: 10,
-    paddingHorizontal: 14, fontSize: font.normal, color: colors.texto, backgroundColor: colors.fondo,
-  },
-  error: { fontSize: font.chico, color: colors.alerta },
-  mensaje: { padding: 14, borderRadius: 10 },
-  opcion: {
-    minHeight: TOUCH_MIN, paddingHorizontal: 18, borderRadius: 10, borderWidth: 2, borderColor: colors.primario,
-    justifyContent: 'center',
-  },
-  opcionActiva: { backgroundColor: colors.primario },
-  opcionTexto: { fontSize: font.normal, color: colors.primario, fontWeight: '600' },
-});
+// Estilos por tema: misma forma en todos los niveles, distintos valores
+function crearEstilos({ colors, font, interlineado, TOUCH_MIN, espacio, bordeAncho }) {
+  const caja = (fondo, texto) => ({ caja: { backgroundColor: fondo }, texto: { color: texto } });
+  return {
+    ...StyleSheet.create({
+      fondo: { backgroundColor: colors.fondo },
+      pantalla: { flexGrow: 1, padding: 20, gap: espacio, backgroundColor: colors.fondo },
+      titulo: { fontSize: font.titulo, fontWeight: '700', color: colors.texto },
+      parrafo: { fontSize: font.normal, color: colors.texto, lineHeight: interlineado },
+      suave: { color: colors.textoSuave },
+      boton: { minHeight: TOUCH_MIN, borderRadius: 12, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+      botonTexto: { fontSize: font.grande, fontWeight: '700' },
+      deshabilitado: { opacity: 0.5 },
+      presionado: { opacity: 0.8 },
+      campo: { gap: 6 },
+      etiqueta: { fontSize: font.normal, fontWeight: '600', color: colors.texto },
+      input: {
+        minHeight: TOUCH_MIN, borderWidth: bordeAncho, borderColor: colors.borde, borderRadius: 10,
+        paddingHorizontal: 14, fontSize: font.normal, color: colors.texto, backgroundColor: colors.fondo,
+      },
+      inputError: { borderColor: colors.alerta },
+      error: { fontSize: font.chico, color: colors.alerta },
+      mensaje: { padding: 14, borderRadius: 10 },
+      opciones: { gap: 8 },
+      filaOpciones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+      opcion: {
+        minHeight: TOUCH_MIN, paddingHorizontal: 18, borderRadius: 10, borderWidth: bordeAncho, borderColor: colors.primario,
+        justifyContent: 'center',
+      },
+      opcionActiva: { backgroundColor: colors.primario },
+      opcionTexto: { fontSize: font.normal, color: colors.primario, fontWeight: '600' },
+      opcionTextoActivo: { color: colors.primarioTexto },
+    }),
+    variantes: {
+      primario: { boton: { backgroundColor: colors.primario }, texto: { color: colors.primarioTexto } },
+      exito: { boton: { backgroundColor: colors.exito }, texto: { color: colors.primarioTexto } },
+      secundario: { boton: { backgroundColor: colors.fondo, borderWidth: bordeAncho, borderColor: colors.primario }, texto: { color: colors.primario } },
+      peligro: { boton: { backgroundColor: colors.fondo, borderWidth: bordeAncho, borderColor: colors.alerta }, texto: { color: colors.alerta } },
+      // Botón de ayuda: relleno rojo, texto blanco (≥ 6,5:1; ≥ 9,7:1 en alto contraste)
+      emergencia: { boton: { backgroundColor: colors.alerta, minHeight: TOUCH_MIN + 24 }, texto: { color: colors.primarioTexto } },
+    },
+    mensajes: {
+      error: caja(colors.alertaFondo, colors.alerta),
+      ok: caja(colors.exitoFondo, colors.exito),
+      aviso: caja(colors.avisoFondo, colors.aviso),
+    },
+  };
+}

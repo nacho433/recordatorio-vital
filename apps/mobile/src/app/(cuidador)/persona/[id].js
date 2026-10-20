@@ -7,9 +7,11 @@ import { endpoints } from '../../../services';
 import { mensajeDeError, aFilaLocal, rangoDelDia } from '@rv/client';
 import { TarjetaRecordatorio } from '../../../feed/TarjetaRecordatorio';
 import { Mensaje, Parrafo, Titulo } from '../../../ui/components';
-import { colors } from '../../../ui/theme';
+import { useEstilos, useTema } from '../../../ui/tema';
 
 export default function Persona() {
+  const styles = useEstilos(crearEstilos);
+  const { colors } = useTema();
   const { id, nombre } = useLocalSearchParams();
   const [filas, setFilas] = useState([]);
   const [error, setError] = useState(null);
@@ -46,6 +48,6 @@ export default function Persona() {
   );
 }
 
-const styles = StyleSheet.create({
-  contenido: { padding: 20, gap: 16 },
+const crearEstilos = ({ espacio }) => StyleSheet.create({
+  contenido: { padding: 20, gap: espacio },
 });

@@ -11,6 +11,8 @@ export const CLAVES = {
   // la persona eligió "Ahora no" al ofrecerle conectar la presión del reloj
   HC_ULTIMA_LECTURA: 'hc_ultima_lectura',
   PRESION_POSPUESTA: 'presion_pospuesta',
+  // Fase 8.1: nivel de accesibilidad local (JSON; ver src/accesibilidad/perfilLocal.js)
+  PERFIL_ACCESIBILIDAD: 'perfil_accesibilidad',
 };
 
 export async function leer(db, clave) {

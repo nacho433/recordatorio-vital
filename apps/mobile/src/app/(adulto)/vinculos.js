@@ -6,7 +6,7 @@ import { Stack } from 'expo-router';
 import { endpoints } from '../../services';
 import { mensajeDeError } from '@rv/client';
 import { Boton, Mensaje, Opciones, Pantalla, Parrafo, Titulo } from '../../ui/components';
-import { colors, font } from '../../ui/theme';
+import { useEstilos } from '../../ui/tema';
 
 const PERMISOS = [
   { valor: 'lectura', etiqueta: 'Solo puede ver' },
@@ -15,6 +15,7 @@ const PERMISOS = [
 
 function Invitacion({ rel, onListo, onError }) {
   const [permiso, setPermiso] = useState(rel.nivel_permiso);
+  const styles = useEstilos(crearEstilos);
   return (
     <View style={styles.tarjeta}>
       <Text style={styles.nombre}>{rel.cuidador_nombre}</Text>
@@ -27,6 +28,7 @@ function Invitacion({ rel, onListo, onError }) {
 }
 
 export default function Vinculos() {
+  const styles = useEstilos(crearEstilos);
   const [rels, setRels] = useState([]);
   const [error, setError] = useState(null);
 
@@ -65,7 +67,7 @@ export default function Vinculos() {
   );
 }
 
-const styles = StyleSheet.create({
-  tarjeta: { borderRadius: 14, padding: 16, gap: 10, backgroundColor: colors.tarjeta, borderWidth: 1, borderColor: '#d0d7e2' },
+const crearEstilos = ({ colors, font, bordeAncho }) => StyleSheet.create({
+  tarjeta: { borderRadius: 14, padding: 16, gap: 10, backgroundColor: colors.tarjeta, borderWidth: bordeAncho - 1, borderColor: colors.bordeTarjeta },
   nombre: { fontSize: font.grande, fontWeight: '700', color: colors.texto },
 });

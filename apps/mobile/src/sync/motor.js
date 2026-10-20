@@ -12,6 +12,7 @@
 // la alarma al instante; la subida ocurre cuando haya red. Pedir ayuda también
 // se encola primero, pero se intenta enviar en el momento, sin esperar al sync.
 import * as caidasRepo from '../db/caidasRepo';
+import * as perfilLocal from '../accesibilidad/perfilLocal';
 import * as feedRepo from '../db/feedRepo';
 import * as colaRepo from '../db/colaRepo';
 import * as metaRepo from '../db/metaRepo';
@@ -235,10 +236,27 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLectu
     return alarmas.reprogramar(filas);
   }
 
+  // Nivel de accesibilidad (Fase 8.1): para cualquier rol. No es crítico: si
+  // falla, el teléfono sigue con el nivel que tiene y se reintenta luego.
+  async function conciliarPerfil(db) {
+    try {
+      const antes = (await perfilLocal.leer(db)).nivel;
+      const despues = await perfilLocal.conciliar(db, endpoints);
+      if (despues.nivel !== antes) avisar();
+    } catch (err) {
+      if (err.code === 'SESSION_EXPIRED') throw err;
+      logger.warn?.('[sync] no se pudo conciliar el perfil de accesibilidad:', err.code || err.message);
+    }
+  }
+
   async function correr() {
     const usuario = await getUsuario();
-    if (!usuario || usuario.rol !== 'adulto_mayor') return { omitido: true };
+    if (!usuario) return { omitido: true };
     const db = await getDb();
+    if (usuario.rol !== 'adulto_mayor') {
+      await conciliarPerfil(db); // el acompañante también usa la app con su propio nivel
+      return { omitido: true };
+    }
     const res = { caidas: 0, subidas: 0, rechazadas: 0, feedActualizado: false, alarmas: 0, error: null };
 
     try {
@@ -257,6 +275,7 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLectu
       await bajarFeed(db, usuario);
       res.feedActualizado = true;
       await guardarAcompanantes(db);
+      await conciliarPerfil(db);
       await metaRepo.escribir(db, metaRepo.CLAVES.ULTIMA_SYNC_OK, ahora().toISOString());
     } catch (err) {
       res.error = err.isNetwork ? 'sin_conexion' : err.code || 'error';
@@ -338,6 +357,19 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLectu
       // Si no salió, el resto del sync lo reintenta cuando vuelva la red
       if (!enviada) motor.avisarTrabajoNuevo();
       return { enviada };
+    },
+
+    // Nivel de accesibilidad del teléfono (Fase 8.1): se aplica al instante,
+    // también sin red, y el sync lo concilia con auth
+    async perfilAccesibilidad() {
+      return perfilLocal.leer(await getDb());
+    },
+
+    async elegirNivel(nivel, { ajusteManual = true } = {}) {
+      const perfil = await perfilLocal.elegir(await getDb(), nivel, { ajusteManual, ahora: ahora() });
+      avisar();
+      motor.avisarTrabajoNuevo();
+      return perfil;
     },
 
     // La explicación del botón de ayuda (y el permiso de ubicación) se muestra una sola vez

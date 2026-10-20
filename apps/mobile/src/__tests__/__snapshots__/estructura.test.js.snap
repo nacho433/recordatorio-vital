@@ -1,0 +1,891 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`estructura de la interfaz (regla 7.6) componentes_base: igual a la referencia y en los 3 niveles 1`] = `
+[
+  {
+    "hijos": [
+      {
+        "hijos": [
+          "Nombre",
+        ],
+        "tipo": "Text",
+      },
+      {
+        "etiqueta": "Nombre",
+        "tipo": "TextInput",
+      },
+      {
+        "hijos": [
+          "Falta el nombre",
+        ],
+        "tipo": "Text",
+      },
+    ],
+    "tipo": "View",
+  },
+  {
+    "hijos": [
+      {
+        "hijos": [
+          "Aviso de prueba",
+        ],
+        "tipo": "Text",
+      },
+    ],
+    "tipo": "View",
+  },
+  {
+    "etiqueta": "Período",
+    "hijos": [
+      {
+        "hijos": [
+          "Período",
+        ],
+        "tipo": "Text",
+      },
+      {
+        "hijos": [
+          {
+            "hijos": [
+              {
+                "hijos": [
+                  "A",
+                ],
+                "tipo": "Text",
+              },
+            ],
+            "rol": "radio",
+            "tipo": "View",
+          },
+          {
+            "hijos": [
+              {
+                "hijos": [
+                  "B",
+                ],
+                "tipo": "Text",
+              },
+            ],
+            "rol": "radio",
+            "tipo": "View",
+          },
+        ],
+        "tipo": "View",
+      },
+    ],
+    "rol": "radiogroup",
+    "tipo": "View",
+  },
+]
+`;
+
+exports[`estructura de la interfaz (regla 7.6) conexion_presion: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "hijos": [
+        "Si te medís la presión con tu reloj Samsung, la app puede enviarla a tus acompañantes.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "Es una estimación del reloj: no reemplaza un tensiómetro ni la consulta médica.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "Te vamos a pedir permiso solo para leer la presión. Nada más.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Permitir leer la presión",
+      "hijos": [
+        {
+          "hijos": [
+            "Permitir leer la presión",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "Ahora no",
+      "hijos": [
+        {
+          "hijos": [
+            "Ahora no",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
+exports[`estructura de la interfaz (regla 7.6) conversacion: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "hijos": [
+        "¡Hola! Puedo contarte qué remedios tenés hoy y ayudarte con la app. Para dudas de salud, lo mejor es tu médico.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "Tu mensaje",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "etiqueta": "Tu mensaje",
+          "tipo": "TextInput",
+        },
+      ],
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "Enviar",
+      "hijos": [
+        {
+          "hijos": [
+            "Enviar",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "Leer las respuestas en voz alta",
+      "hijos": [
+        {
+          "hijos": [
+            "Leer las respuestas en voz alta",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                {
+                  "hijos": [
+                    "Sí",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "radio",
+              "tipo": "View",
+            },
+            {
+              "hijos": [
+                {
+                  "hijos": [
+                    "No",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "radio",
+              "tipo": "View",
+            },
+          ],
+          "tipo": "View",
+        },
+      ],
+      "rol": "radiogroup",
+      "tipo": "View",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
+exports[`estructura de la interfaz (regla 7.6) explicacion_ayuda: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "hijos": [
+        "Si te caés o necesitás ayuda, tocá «Necesito ayuda». Te vamos a pedir que confirmes y avisamos a tus acompañantes.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "¿Querés que el aviso incluya dónde estás?",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Sí, incluir dónde estoy",
+      "hijos": [
+        {
+          "hijos": [
+            "Sí, incluir dónde estoy",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "No, sin ubicación",
+      "hijos": [
+        {
+          "hijos": [
+            "No, sin ubicación",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
+exports[`estructura de la interfaz (regla 7.6) hoy: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "tipo": "RCTRefreshControl",
+    },
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "Hola, ",
+            "Rosa",
+          ],
+          "rol": "header",
+          "tipo": "Text",
+        },
+        {
+          "etiqueta": "Necesito ayuda",
+          "hijos": [
+            {
+              "hijos": [
+                "Necesito ayuda",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                "Si te caés o necesitás ayuda, tocá «Necesito ayuda». Te vamos a pedir que confirmes y avisamos a tus acompañantes.",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "hijos": [
+                "¿Querés que el aviso incluya dónde estás?",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "etiqueta": "Sí, incluir dónde estoy",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Sí, incluir dónde estoy",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "No, sin ubicación",
+              "hijos": [
+                {
+                  "hijos": [
+                    "No, sin ubicación",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                "Todavía no se pudo sincronizar. Conectate a internet para mantener tus recordatorios al día.",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                "Si te medís la presión con tu reloj Samsung, la app puede enviarla a tus acompañantes.",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "hijos": [
+                "Es una estimación del reloj: no reemplaza un tensiómetro ni la consulta médica.",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "hijos": [
+                "Te vamos a pedir permiso solo para leer la presión. Nada más.",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "etiqueta": "Permitir leer la presión",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Permitir leer la presión",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "Ahora no",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Ahora no",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                {
+                  "hijos": [
+                    "Para que tus recordatorios suenen justo a horario, el teléfono necesita un permiso de alarmas.",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "Dar permiso de alarmas",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Dar permiso de alarmas",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "Remedio Metformina 500 mg, 20:00, Pendiente",
+          "hijos": [
+            {
+              "hijos": [
+                {
+                  "hijos": [
+                    "20:00",
+                  ],
+                  "tipo": "Text",
+                },
+                {
+                  "hijos": [
+                    "Pendiente",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "tipo": "View",
+            },
+            {
+              "hijos": [
+                "Remedio",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "hijos": [
+                "Metformina 500 mg",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "etiqueta": "Confirmar que tomé Metformina 500 mg",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Ya la tomé",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "testID": "confirmar-b",
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "Responder con la voz si tomé Metformina 500 mg",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Responder con la voz",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "Aviso de cita Cardiólogo — 15:00, 15:00, Pendiente",
+          "hijos": [
+            {
+              "hijos": [
+                {
+                  "hijos": [
+                    "15:00",
+                  ],
+                  "tipo": "Text",
+                },
+                {
+                  "hijos": [
+                    "Pendiente",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "tipo": "View",
+            },
+            {
+              "hijos": [
+                "Cita",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "hijos": [
+                "Cardiólogo — 15:00",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "hijos": [
+            "Hechos hoy",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "etiqueta": "Remedio Enalapril 10 mg, 08:00, Hecho ✓",
+          "hijos": [
+            {
+              "hijos": [
+                {
+                  "hijos": [
+                    "08:00",
+                  ],
+                  "tipo": "Text",
+                },
+                {
+                  "hijos": [
+                    "Hecho ✓",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "tipo": "View",
+            },
+            {
+              "hijos": [
+                "Remedio",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "hijos": [
+                "Enalapril 10 mg",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "hijos": [
+            {
+              "etiqueta": "Agregar remedio",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Agregar remedio",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "Agregar cita",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Agregar cita",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "Mis acompañantes",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Mis acompañantes",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "Hablar con el asistente",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Hablar con el asistente",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "Tamaño y contraste",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Tamaño y contraste",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "Salir",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Salir",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+          ],
+          "tipo": "View",
+        },
+      ],
+      "tipo": "View",
+    },
+  ],
+  "tipo": "RCTScrollView",
+}
+`;
+
+exports[`estructura de la interfaz (regla 7.6) login: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "Recordatorio Vital",
+          ],
+          "rol": "header",
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                "Email",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "etiqueta": "Email",
+              "tipo": "TextInput",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                "Contraseña",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "etiqueta": "Contraseña",
+              "tipo": "TextInput",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "Ingresar",
+          "hijos": [
+            {
+              "hijos": [
+                "Ingresar",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "Crear una cuenta",
+          "hijos": [
+            {
+              "hijos": [
+                "Crear una cuenta",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+      ],
+      "tipo": "View",
+    },
+  ],
+  "tipo": "RCTScrollView",
+}
+`;
+
+exports[`estructura de la interfaz (regla 7.6) pedido_de_ayuda: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "¿Pedir ayuda?",
+          ],
+          "rol": "header",
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Vamos a avisar a tus acompañantes que necesitás ayuda.",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "etiqueta": "Sí, pedir ayuda",
+          "hijos": [
+            {
+              "hijos": [
+                "Sí, pedir ayuda",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "No, fue sin querer",
+          "hijos": [
+            {
+              "hijos": [
+                "No, fue sin querer",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+        {
+          "hijos": [
+            "Si no elegís nada, se cancela solo en ",
+            "10",
+            " segundos.",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "tipo": "View",
+    },
+  ],
+  "tipo": "RCTScrollView",
+}
+`;
+
+exports[`estructura de la interfaz (regla 7.6) tarjeta_hecha: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "etiqueta": "Remedio Enalapril 10 mg, 20:00, Hecho ✓",
+  "hijos": [
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "20:00",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Hecho ✓",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        "Remedio",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "Enalapril 10 mg",
+      ],
+      "tipo": "Text",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
+exports[`estructura de la interfaz (regla 7.6) tarjeta_pendiente: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "etiqueta": "Remedio Enalapril 10 mg, 20:00, Pendiente",
+  "hijos": [
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "20:00",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Pendiente",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        "Remedio",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "Enalapril 10 mg",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Confirmar que tomé Enalapril 10 mg",
+      "hijos": [
+        {
+          "hijos": [
+            "Ya la tomé",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "testID": "confirmar-x",
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "Responder con la voz si tomé Enalapril 10 mg",
+      "hijos": [
+        {
+          "hijos": [
+            "Responder con la voz",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+  ],
+  "tipo": "View",
+}
+`;

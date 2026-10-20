@@ -6,7 +6,7 @@ import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
 import { mensajeDeError, separarVinculos } from '@rv/client';
 import { Boton, Campo, Mensaje, Opciones, Pantalla, Parrafo, Titulo } from '../../ui/components';
-import { colors, font, TOUCH_MIN } from '../../ui/theme';
+import { useEstilos } from '../../ui/tema';
 
 const PERMISOS = [
   { valor: 'lectura', etiqueta: 'Solo ver' },
@@ -14,6 +14,7 @@ const PERMISOS = [
 ];
 
 export default function Personas() {
+  const styles = useEstilos(crearEstilos);
   const { user, signOut } = useAuth();
   const [vinculos, setVinculos] = useState({ activos: [], pendientes: [] });
   const [email, setEmail] = useState('');
@@ -76,6 +77,7 @@ export default function Personas() {
       ))}
 
       <Link href="/alertas" asChild><Boton titulo="Ver alertas recibidas" /></Link>
+      <Link href="/accesibilidad" asChild><Boton titulo="Tamaño y contraste" variante="secundario" /></Link>
 
       <Titulo>Invitar a una persona</Titulo>
       <Campo etiqueta="Email de la persona" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
@@ -89,10 +91,10 @@ export default function Personas() {
   );
 }
 
-const styles = StyleSheet.create({
+const crearEstilos = ({ colors, font, TOUCH_MIN, bordeAncho }) => StyleSheet.create({
   persona: {
     minHeight: TOUCH_MIN, borderRadius: 14, padding: 16, gap: 4,
-    backgroundColor: colors.tarjeta, borderWidth: 1, borderColor: '#d0d7e2',
+    backgroundColor: colors.tarjeta, borderWidth: bordeAncho - 1, borderColor: colors.bordeTarjeta,
   },
   pendiente: { backgroundColor: colors.avisoFondo },
   nombre: { fontSize: font.grande, fontWeight: '700', color: colors.texto },
