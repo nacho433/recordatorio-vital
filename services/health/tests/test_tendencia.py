@@ -1,0 +1,178 @@
+"""Tendencia de presión (7.5): solo alertan los cambios sostenidos, en las dos
+direcciones; el evento no lleva valores; no se repite en 7 días."""
+import random
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import pytest
+import redis
+from fastapi.testclient import TestClient
+from psycopg_pool import ConnectionPool
+
+from app import trabajos
+from app.bus import TENDENCIA_PA_RIESGO
+from app.datos import repos
+from app.main import create_app
+from app.seguridad.cifrado import Cifrador
+from app.tendencia import Lectura, analizar, nivel_de, theil_sen
+from tests.db import TEST_DATABASE_URL
+
+AHORA = datetime(2026, 10, 20, 12, 0, tzinfo=timezone.utc)
+
+
+def serie(cambio_sis=0.0, cambio_dia=0.0, dias=35, por_dia=1, semilla=1, ruido=4.0, pico=None):
+    """Lecturas diarias alrededor de 125/80 con ruido; los últimos 7 días se
+    desplazan `cambio_*` mmHg. `pico`: (días_atrás, +mmHg) en una sola lectura."""
+    rng = random.Random(semilla)
+    lecturas = []
+    for d in range(dias, 0, -1):
+        for k in range(por_dia):
+            t = AHORA - timedelta(days=d) + timedelta(hours=2 + 6 * k)
+            reciente = t >= AHORA - timedelta(days=7)
+            sis = 125 + rng.gauss(0, ruido) + (cambio_sis if reciente else 0)
+            dia = 80 + rng.gauss(0, ruido * 0.6) + (cambio_dia if reciente else 0)
+            if pico and d == pico[0] and k == 0:
+                sis += pico[1]
+            lecturas.append(Lectura(t, round(sis), round(dia)))
+    return lecturas
+
+
+# --- Análisis (series simuladas) -----------------------------------------------
+
+def test_serie_estable_no_alerta():
+    for semilla in range(1, 21):
+        assert analizar(serie(semilla=semilla), AHORA) is None, semilla
+
+
+def test_subida_sostenida_alerta():
+    t = analizar(serie(cambio_sis=20), AHORA)
+    assert t is not None and t.direccion == "subida" and t.serie == "sistolica" and t.nivel == "alto"
+    assert (t.ventana_inicio, t.ventana_fin) == (AHORA - timedelta(days=7), AHORA)
+
+
+def test_bajada_sostenida_tambien_alerta():
+    # en adultos mayores la hipotensión sostenida también es relevante
+    t = analizar(serie(cambio_sis=-18, cambio_dia=-10), AHORA)
+    assert t is not None and t.direccion == "bajada" and t.nivel in ("medio", "alto")
+
+
+def test_un_pico_aislado_no_alerta():
+    assert analizar(serie(pico=(3, 45)), AHORA) is None
+
+
+def test_dos_dias_altos_de_siete_no_son_sostenidos():
+    lecturas = serie()
+    recientes = [i for i, l in enumerate(lecturas) if l.medido_en >= AHORA - timedelta(days=7)]
+    for i in recientes[:2]:
+        lecturas[i] = Lectura(lecturas[i].medido_en, lecturas[i].sistolica + 30, lecturas[i].diastolica)
+    assert analizar(lecturas, AHORA) is None
+
+
+def test_con_pocos_datos_no_hay_analisis():
+    assert analizar(serie(cambio_sis=30, dias=10), AHORA) is None  # base con menos de 8 lecturas
+    pocas_recientes = [l for l in serie(cambio_sis=30) if l.medido_en < AHORA - timedelta(days=4)]
+    assert analizar(pocas_recientes, AHORA) is None  # 3 lecturas recientes
+
+
+def test_cambios_mas_grandes_dan_niveles_mas_altos():
+    orden = {"bajo": 1, "medio": 2, "alto": 3}
+    niveles = []
+    for cambio in (8, 12, 25):
+        t = analizar(serie(cambio_sis=cambio, por_dia=2, semilla=4), AHORA)
+        niveles.append(orden[t.nivel] if t else 0)
+    assert niveles == sorted(niveles) and niveles[-1] == 3
+
+
+def test_cortes_de_nivel_en_unidades_de_la_propia_variabilidad():
+    assert [nivel_de(z) for z in (1.49, 1.5, 1.99, 2.0, 2.99, 3.0, -1.6, -3.2)] == [
+        None, "bajo", "bajo", "medio", "medio", "alto", "bajo", "alto"]
+
+
+def test_theil_sen_es_robusta_a_un_valor_atipico():
+    puntos = [(x, 2 * x) for x in range(10)] + [(10, 500)]
+    assert theil_sen(puntos) == pytest.approx(2.0)
+
+
+# --- Job (PostgreSQL real, lecturas cifradas) -----------------------------------
+
+class BusFalso:
+    def __init__(self):
+        self.publicados, self.falla = [], False
+
+    def publicar(self, tipo, payload):
+        if self.falla:
+            raise redis.ConnectionError("bus caído")
+        self.publicados.append((tipo, payload))
+
+
+@pytest.fixture
+def cif():
+    return Cifrador({1: b"k" * 32}, 1)
+
+
+def cargar(db, cif, uid, lecturas):
+    filas = [{
+        "hc_record_id": f"hc-{i}",
+        "sistolica_enc": cif.cifrar_numero(l.sistolica, columna="sistolica_enc", user_id=uid),
+        "diastolica_enc": cif.cifrar_numero(l.diastolica, columna="diastolica_enc", user_id=uid),
+        "frecuencia_cardiaca_enc": None,
+        "medido_en": l.medido_en,
+    } for i, l in enumerate(lecturas)]
+    repos.insertar_lecturas(db, uid, filas)
+
+
+def test_job_registra_la_alerta_y_publica_sin_valores(db, cif):
+    sube, estable = str(uuid.uuid4()), str(uuid.uuid4())
+    cargar(db, cif, sube, serie(cambio_sis=20))
+    cargar(db, cif, estable, serie(semilla=2))
+    bus = BusFalso()
+
+    res = trabajos.ciclo_tendencia(db, cif, bus, AHORA)
+    assert res == {"personas": 2, "alertas": 1, "reintentos": 0}
+
+    tipo, payload = bus.publicados[0]
+    assert tipo == TENDENCIA_PA_RIESGO
+    assert set(payload) == {"user_id", "nivel_riesgo", "ventana_inicio", "ventana_fin"}  # nunca valores
+    assert payload["user_id"] == sube and payload["nivel_riesgo"] == "alto"
+    assert payload["ventana_inicio"] == "2026-10-13T12:00:00.000Z" and payload["ventana_fin"] == "2026-10-20T12:00:00.000Z"
+
+    filas = db.execute("SELECT user_id::text, tipo, nivel_riesgo, notificado FROM health.health_alerts").fetchall()
+    assert filas == [(sube, "tendencia_pa", "alto", True)]
+
+
+def test_no_se_repite_dentro_de_7_dias(db, cif):
+    uid = str(uuid.uuid4())
+    cargar(db, cif, uid, serie(cambio_sis=20))
+    bus = BusFalso()
+    trabajos.ciclo_tendencia(db, cif, bus, AHORA)
+    assert trabajos.ciclo_tendencia(db, cif, bus, AHORA + timedelta(days=1))["alertas"] == 0
+    assert len(bus.publicados) == 1
+    assert db.execute("SELECT count(*) FROM health.health_alerts").fetchone()[0] == 1
+
+
+def test_si_el_bus_falla_el_job_siguiente_reintenta(db, cif):
+    uid = str(uuid.uuid4())
+    cargar(db, cif, uid, serie(cambio_sis=-20, cambio_dia=-12))
+    bus = BusFalso()
+    bus.falla = True
+    assert trabajos.ciclo_tendencia(db, cif, bus, AHORA)["alertas"] == 0
+    assert db.execute("SELECT notificado FROM health.health_alerts").fetchone() == (False,)
+    bus.falla = False
+    assert trabajos.ciclo_tendencia(db, cif, bus, AHORA + timedelta(hours=1))["reintentos"] == 1
+    assert db.execute("SELECT notificado FROM health.health_alerts").fetchone() == (True,)
+    assert len(bus.publicados) == 1
+
+
+def test_job_a_demanda_solo_con_token_interno(db, cif, config):
+    uid = str(uuid.uuid4())
+    cargar(db, cif, uid, serie(cambio_sis=20))
+    pool = ConnectionPool(TEST_DATABASE_URL, min_size=1, max_size=2, kwargs={"autocommit": True}, open=True)
+    try:
+        config.internal_token = "token-interno"
+        app = create_app(config, pool=pool, bus=BusFalso(), cifrador=cif, iniciar_tareas=False, ahora=lambda: AHORA)
+        c = TestClient(app)
+        assert c.post("/internal/tendencia").status_code == 403
+        r = c.post("/internal/tendencia", headers={"X-Internal-Token": "token-interno"})
+        assert r.status_code == 200 and r.json()["alertas"] == 1
+    finally:
+        pool.close()

@@ -148,3 +148,24 @@ describe('salud: pedidos de ayuda y alertas', { timeout: 20000 }, () => {
     expect(await screen.findByRole('heading', { name: 'Salud de Rosa Pérez' }, { timeout: 5000 })).toBeInTheDocument();
   });
 });
+
+describe('salud: tendencia de presión (Fase 7.5)', { timeout: 20000 }, () => {
+  const TENDENCIA = {
+    id: 'h2', tipo: 'tendencia_pa', nivel_riesgo: 'medio', notificado: true,
+    ventana_inicio: '2026-10-08T12:00:00.000Z', ventana_fin: '2026-10-15T12:00:00.000Z', generado_en: '2026-10-15T12:00:01.000Z',
+  };
+
+  it('explica la zona sombreada en lenguaje neutro y lista la alerta', async () => {
+    await abrir({ alertas: [TENDENCIA, ...ALERTAS] });
+    expect(screen.getByText(/La zona sombreada marca los días en que se notó un cambio sostenido/)).toBeInTheDocument();
+    expect(screen.getByText('Tendencia de presión', { selector: 'strong' })).toBeInTheDocument();
+    // sin palabras clínicas ni de riesgo en lo que ve el cuidador sobre la presión
+    const seccion = screen.getByRole('heading', { name: /Presión arterial/ }).closest('section');
+    expect(seccion.textContent).not.toMatch(/hipert|hipot|riesgo|peligro|normal/i);
+  });
+
+  it('sin alertas de tendencia no muestra la explicación', async () => {
+    await abrir();
+    expect(screen.queryByText(/La zona sombreada/)).toBeNull();
+  });
+});

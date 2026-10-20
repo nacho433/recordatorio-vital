@@ -277,6 +277,14 @@ Decisiones:
   - `notifications` envía "En un rato te toca tu …" solo a la persona, con nivel 0 para no silenciar el aviso de toma omitida, mediante una regla global sembrada por migración de datos;
   - `bash scripts/e2e-prediccion.sh` lo verifica de punta a punta.
 
-**Próximo paso:** etapa 7.5, tendencia de presión en `health` (estadística, sin umbrales clínicos).
+- Hecho: 7.5, tendencia de presión en `health`:
+  - estadística, contra la base personal: z con desvío robusto, 70 % sostenido y pendiente de Theil-Sen;
+  - alerta en las dos direcciones, sin umbrales clínicos;
+  - el piso de 1,5 queda, con evidencia de 1000 simulaciones: 2,8 % de falsas alertas y detecta el 81 % de los cambios de 8 mmHg;
+  - evento sin valores, aviso neutro a la persona y a sus acompañantes;
+  - ventana sombreada en gris en el panel;
+  - `bash scripts/e2e-tendencia.sh`.
+
+**Próximo paso:** etapa 7.6 (freno), asistente conversacional con Claude Haiku 5.5 y proxy en `voice`.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

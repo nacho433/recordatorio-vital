@@ -44,6 +44,22 @@ Todos requieren JWT. En las rutas `/salud/users/:userId/...` el gateway exige v�
 3. Si sigue en `detectado`, se publica `health.caida_detectada` con `{user_id, fall_event_id, origen, detectado_en}`. **La ubicación no viaja por el bus.**
 4. Si se publicó, la caída pasa a `notificado` y la alerta a `notificado = true`. La alerta se vincula a su caída porque `generado_en` es igual a `ingresado_en` (mismo `now()` de la transacción), sin columna extra.
 
+## Tendencia de presión (Fase 7.5, `app/tendencia.py` y `app/trabajos.py`)
+- **Job cada `TENDENCIA_INTERVALO_H` horas (24 por defecto).** Por persona con lecturas, descifra en memoria y compara la última semana con su propia base de 28 días.
+- **Método:**
+  - z = cambio de la mediana sobre el desvío robusto de la base (1,4826 × MAD);
+  - sostenido: al menos el 70 % de las lecturas recientes del mismo lado;
+  - la pendiente de Theil-Sen confirma la dirección;
+  - sin umbrales clínicos;
+  - detecta subidas y bajadas.
+- **Nivel por |z|:** 1,5 a 2 bajo, 2 a 3 medio, 3 o más alto. La evidencia del piso está en `docs/fase-7-ia.md`.
+- **Si hay cambio:**
+  - registra `health_alerts` (`tendencia_pa`, con la ventana);
+  - publica `health.tendencia_pa_riesgo` **sin valores** (`user_id`, ventana y nivel);
+  - no repite en 7 días;
+  - si el bus falla, reintenta en el job siguiente.
+- **`POST /internal/tendencia`** (`X-Internal-Token`) lo corre a demanda. e2e: `bash scripts/e2e-tendencia.sh`.
+
 ## Bus
 `app/bus.py` publica en Redis Streams con el mismo stream, campo y sobre que el bus Node, así notifications consume `health.caida_detectada` igual que cualquier evento.
 

@@ -201,6 +201,39 @@ El modelo de adherencia usa **exactamente 4 variables**, las columnas de `adhere
 - **Panel:** la alerta aparece en "Salud" (6.4); el gráfico marca la ventana sin colores de riesgo.
 - **Listo cuando:** los tests con series simuladas (estable, cambio sostenido, un pico aislado) solo alertan en el cambio sostenido.
 
+### Enfoque aprobado (2026-10-20)
+- **Datos mínimos:** al menos 8 lecturas en la base (los 28 días anteriores a la última semana) y al menos 4 en los últimos 7 días. Con menos, no hay análisis.
+- **La persona se compara consigo misma**, por separado en sistólica y diastólica:
+  - z = (mediana de los últimos 7 días − mediana de la base) / desvío robusto de la base (1,4826 × MAD);
+  - **sostenido** significa que al menos el 70 % de las lecturas recientes están del mismo lado de la mediana de la base. Un pico aislado no alcanza;
+  - la **pendiente de Theil-Sen** (base + última semana) tiene que ir en la misma dirección.
+- **Nivel según |z|:** 1,5 a 2 es bajo, 2 a 3 es medio y 3 o más es alto.
+  - En términos estadísticos, z≈2 está cerca del percentil 95 y z≈3 del 99,7.
+  - El piso de 1,5 busca detectar temprano en un sistema de alerta, no de diagnóstico. **Es un parámetro ajustable:** si en las pruebas hay demasiadas alertas de nivel bajo, se sube a 2,0.
+  - Los frenos contra el exceso de alertas son el 70 % sostenido y no repetir en 7 días.
+- **Las dos direcciones, subida y bajada (decisión de Ignacio):** en adultos mayores, una baja sostenida de la presión (hipotensión) es tan relevante como una subida. Puede causar mareos, caídas y desmayos, y ser señal de deshidratación o de un efecto de la medicación. El texto del aviso es neutro y sirve para las dos.
+- **Sin umbrales clínicos** (nunca 140/90): el cambio se mide respecto de la propia variabilidad de la persona.
+- **No se repite** si ya hubo una alerta de tendencia en los últimos 7 días. Si el bus falla, la alerta queda con `notificado = false` y el job siguiente reintenta.
+- **El evento no lleva valores:** solo `user_id`, la ventana y el nivel. Las lecturas se descifran en memoria dentro de `health` (regla 7.4).
+- **Destinatarios (persona y acompañantes)**, distinto de la alerta proactiva de 7.4, que va solo a la persona. Es coherente:
+  - el aviso de adherencia es un **empujón amable** que preserva la autonomía;
+  - una tendencia sostenida de presión es una **señal de salud real** que amerita que la red de cuidado se entere, como las caídas y las omisiones.
+- **Panel:** la ventana se sombrea en gris neutro sobre el gráfico, sin colores de riesgo.
+
+### Evidencia para el piso de 1,5 (simulación de la 7.5)
+Son 1000 series simuladas por escenario: 35 días de lecturas alrededor de 125/80 con ruido normal (desvío de 4 mmHg), y la última semana desplazada.
+
+| Escenario | Alertas con piso 1,5 | Alertas con piso 2,0 |
+|---|---|---|
+| sin cambio real (falsas alertas) | 2,8 % (1,3 % de nivel bajo) | 1,5 % |
+| +5 mmHg | 34 % | 18 % |
+| +8 mmHg | 81 % | 58 % |
+| +12 mmHg | 99 % | 95 % |
+| −8 mmHg (bajada) | 80 % | 58 % |
+
+- **Conclusión: no hay exceso de alertas de nivel bajo y el piso queda en 1,5.** Suma 1,3 puntos de falsas alertas y a cambio detecta un cambio moderado (8 mmHg) en el 81 % de los casos, contra el 58 % del piso de 2,0.
+- **Límite:** las cifras son por análisis. El job corre a diario con ventanas que se superponen y "no repetir en 7 días" frena las repeticiones, así que la tasa por persona y por mes de uso real hay que medirla en el piloto.
+
 ## Etapa 7.6: Asistente conversacional 🚩
 - **Endpoint en el backend (proxy):** la clave vive solo ahí.
   - el cliente envía las últimas N vueltas;

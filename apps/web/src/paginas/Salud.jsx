@@ -13,7 +13,7 @@
 // ≥ 3:1 sobre blanco), los mismos del reporte de tomas.
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Legend, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { mensajeDeError } from '@rv/client';
 import { useAuth } from '@rv/client/react';
 import { useEndpoints } from '../servicios-contexto';
@@ -78,7 +78,10 @@ function dominioY(datos) {
   return [Math.floor((Math.min(...valores) - 5) / 10) * 10, Math.ceil((Math.max(...valores) + 5) / 10) * 10];
 }
 
-export function GraficoPresion({ lecturas, desde, hasta }) {
+// Fase 7.5: las ventanas de tendencia (health_alerts tipo tendencia_pa) se
+// sombrean en gris neutro, sin colores de riesgo: marcan dónde se notó el
+// cambio, no si es bueno o malo (regla 7.1).
+export function GraficoPresion({ lecturas, desde, hasta, ventanas = [] }) {
   const datos = lecturas.map((l) => ({ ...l, t: Date.parse(l.medido_en) }));
   const ultimo = datos.length - 1;
   return (
@@ -87,6 +90,17 @@ export function GraficoPresion({ lecturas, desde, hasta }) {
       <ResponsiveContainer width="100%" height={280}>
         <LineChart data={datos} margin={{ top: 12, right: 84, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--grilla)" />
+          {ventanas.map((v) => (
+            <ReferenceArea
+              key={v.id}
+              x1={Math.max(Date.parse(v.ventana_inicio), Date.parse(desde))}
+              x2={Math.min(Date.parse(v.ventana_fin), Date.parse(hasta))}
+              fill="var(--sombra-ventana)"
+              fillOpacity={1}
+              ifOverflow="hidden"
+              label={{ value: 'Cambio detectado', position: 'insideBottom', fill: 'var(--texto-suave)', fontSize: 12 }}
+            />
+          ))}
           <XAxis
             dataKey="t" type="number" scale="time" domain={[Date.parse(desde), Date.parse(hasta)]}
             tickFormatter={diaCorto} tick={{ fill: 'var(--texto-suave)', fontSize: 13 }}
@@ -199,7 +213,15 @@ export function Salud() {
           <p>Todavía no llegaron lecturas del reloj.</p>
         ) : (
           <>
-            <GraficoPresion lecturas={presion.lecturas} desde={presion.desde} hasta={presion.hasta} />
+            <GraficoPresion
+              lecturas={presion.lecturas}
+              desde={presion.desde}
+              hasta={presion.hasta}
+              ventanas={alertas.filter((a) => a.tipo === 'tendencia_pa' && a.ventana_inicio && a.ventana_fin)}
+            />
+            {alertas.some((a) => a.tipo === 'tendencia_pa') ? (
+              <p className="suave">La zona sombreada marca los días en que se notó un cambio sostenido respecto de sus propias mediciones. Conviene comentarlo con su médico.</p>
+            ) : null}
             <TablaPresion lecturas={presion.lecturas} />
           </>
         )}

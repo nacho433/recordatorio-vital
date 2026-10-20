@@ -20,6 +20,8 @@ const CONDICIONES_TODAS = {
   caida_detectada: 'Se detecta una posible caída',
   // Fase 7.4: regla del sistema (no editable); aviso amable solo a la persona
   riesgo_adherencia: 'Es probable que olvide una toma (recordatorio previo)',
+  // Fase 7.5: regla del sistema (no editable); persona y acompañantes
+  tendencia_pa_riesgo: 'Cambio sostenido en las mediciones de presión del reloj',
 };
 
 const describirDemora = (min) => (min === 0 ? 'enseguida' : `después de ${min} minutos`);

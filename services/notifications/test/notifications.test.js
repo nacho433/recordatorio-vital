@@ -236,3 +236,22 @@ test('alerta proactiva: no silencia un aviso posterior de toma omitida para la m
   const niveles = (await logOf(adulto.id)).map((e) => e.nivel_escalamiento).sort();
   assert.deepEqual(niveles, [0, 1]); // el previo (0) y el de omisión (1): no se deduplican entre sí
 });
+
+// --- Fase 7.5: tendencia de presión (health.tendencia_pa_riesgo) ---
+
+test('tendencia de presión: avisa a la persona y a sus acompañantes, sin valores y sugiriendo el médico', async () => {
+  const c1 = newUser('cuidador');
+  const adulto = addAdult(ctx, { cuidadores: [c1] });
+  await ctx.escalation.handleEvent(envelope(EVENTS.TENDENCIA_PA_RIESGO, {
+    user_id: adulto.id, nivel_riesgo: 'medio', ventana_inicio: '2026-10-13T12:00:00.000Z', ventana_fin: '2026-10-20T12:00:00.000Z',
+  }));
+  const [propio] = await logOf(adulto.id);
+  const [delCuidador] = await logOf(c1.id);
+  assert.equal(propio.nivel_escalamiento, 1);
+  assert.equal(delCuidador.nivel_escalamiento, 2);
+  assert.equal(propio.reminder_instance_id, null);
+  assert.equal(ctx.sends[0].titulo, 'Cambio en las mediciones del reloj');
+  assert.equal(ctx.sends[0].cuerpo, 'Notamos un cambio en las mediciones del reloj de Rosa Pérez de los últimos días. Conviene comentarlo con su médico.');
+  // neutro: ni valores, ni dirección, ni diagnóstico (regla 7.1)
+  for (const s of ctx.sends) assert.doesNotMatch(`${s.titulo} ${s.cuerpo}`, /\d|mmHg|alta|baja|hipert|hipot|riesgo/i);
+});

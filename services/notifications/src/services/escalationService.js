@@ -16,6 +16,8 @@ const CONDICION_POR_EVENTO = {
   [EVENTS.CAIDA_DETECTADA]: 'caida_detectada',
   // Fase 7.4: alerta proactiva (prediction), un recordatorio amable antes de la hora
   [EVENTS.RIESGO_ADHERENCIA]: 'riesgo_adherencia',
+  // Fase 7.5: tendencia sostenida de presión (health), persona y acompañantes
+  [EVENTS.TENDENCIA_PA_RIESGO]: 'tendencia_pa_riesgo',
 };
 // Condiciones que no avisan si la toma ya se confirmó (confirmación tardía o anticipada)
 const SE_CANCELA_SI_CONFIRMADA = ['toma_omitida', 'riesgo_adherencia'];
@@ -114,6 +116,7 @@ function createEscalationService({ authClient, pushProvider, bus, delayQueue, co
 
 const SUBSCRIBED_EVENTS = [
   EVENTS.TOMA_OMITIDA, EVENTS.TOMA_CONFIRMADA, EVENTS.CITA_PROXIMA, EVENTS.CAIDA_DETECTADA, EVENTS.RIESGO_ADHERENCIA,
+  EVENTS.TENDENCIA_PA_RIESGO,
 ];
 
 module.exports = { createEscalationService, SUBSCRIBED_EVENTS };

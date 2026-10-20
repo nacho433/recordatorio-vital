@@ -23,13 +23,14 @@ Consume eventos del bus, aplica las reglas de escalamiento, envía avisos push y
 | `reminders.cita_proxima` | `cita_proxima` | `notificar_usuario`, sin demora, prioridad normal |
 | `health.caida_detectada` | `caida_detectada` | `notificar_cuidadores`, sin demora, prioridad **máxima** |
 | `prediction.riesgo_adherencia` | `riesgo_adherencia` | `notificar_usuario`, sin demora, prioridad normal. Alerta proactiva (Fase 7.4): "En un rato te toca tu …", **solo a la persona**, con nivel 0; no se envía si la toma ya se confirmó. La siembra la migración de datos `1700000000008` |
+| `health.tendencia_pa_riesgo` | `tendencia_pa_riesgo` | `notificar_usuario` (nivel 1) **y** `notificar_cuidadores` (nivel 2), sin demora, prioridad alta. Texto neutro: "Notamos un cambio en las mediciones del reloj de … Conviene comentarlo con su médico." Sin valores ni dirección. Lo siembra la migración de datos `1700000000009` |
 | `reminders.toma_confirmada` | — | marca la toma como confirmada y cancela escalamientos pendientes |
 
 Por cada envío publica `notifications.enviada`.
 
 ## Reglas de escalamiento (`escalation_rules`)
 - Vocabulario:
-  - `condicion` ∈ `toma_omitida`, `cita_proxima`, `caida_detectada`, `riesgo_adherencia` (esta última solo como regla global; no se edita desde el panel);
+  - `condicion` ∈ `toma_omitida`, `cita_proxima`, `caida_detectada`, `riesgo_adherencia` y `tendencia_pa_riesgo` (estas dos solo como reglas globales; no se editan desde el panel);
   - `accion` ∈ `notificar_usuario`, `notificar_cuidadores`.
 - Las reglas propias de un usuario para una condición **reemplazan** a las globales (`user_id NULL`).
 - Cada regla es un nivel de la escalada, en orden de `demora_minutos`; ese número se guarda en `nivel_escalamiento`. La alerta proactiva empieza en **0** ("aviso previo"), así no se deduplica contra el aviso de toma omitida de la misma toma, que es nivel 1.

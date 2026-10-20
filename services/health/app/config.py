@@ -30,6 +30,9 @@ class Config:
     jwt_secret: str | None = None
     claves_cifrado: dict[int, bytes] = field(default_factory=dict)
     version_clave_actual: int = 1
+    # Job de tendencia de presión (Fase 7.5) y endpoint interno para correrlo a demanda
+    internal_token: str | None = None
+    tendencia_intervalo_h: float = 24
 
     @classmethod
     def desde_entorno(cls, env=os.environ) -> "Config":
@@ -40,4 +43,6 @@ class Config:
             jwt_secret=env.get("JWT_SECRET"),
             claves_cifrado=claves,
             version_clave_actual=int(env.get("HEALTH_ENCRYPTION_KEY_VERSION", max(claves) if claves else 1)),
+            internal_token=env.get("INTERNAL_TOKEN"),
+            tendencia_intervalo_h=float(env.get("TENDENCIA_INTERVALO_H", 24)),
         )

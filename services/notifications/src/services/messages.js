@@ -1,7 +1,7 @@
 // Textos de los avisos. Informan hechos y sugieren contactar a la persona o a
 // un profesional; nunca interpretan clínicamente (regla 7.1).
 
-const PRIORIDAD = { toma_omitida: 'alta', cita_proxima: 'normal', caida_detectada: 'maxima', riesgo_adherencia: 'normal' };
+const PRIORIDAD = { toma_omitida: 'alta', cita_proxima: 'normal', caida_detectada: 'maxima', riesgo_adherencia: 'normal', tendencia_pa_riesgo: 'alta' };
 
 function horaLocal(instante, zona) {
   return new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zona })
@@ -28,6 +28,13 @@ function build(condicion, payload, usuario) {
       return {
         titulo: 'En un rato te toca',
         cuerpo: `En un rato te toca tu ${payload.medicamento} (a las ${horaLocal(payload.objetivo_en, usuario.zona_horaria)}).`,
+      };
+    // Tendencia de presión: dato neutro (sirve para subida o bajada), sin
+    // valores ni interpretación; sugiere consultar al médico (regla 7.1)
+    case 'tendencia_pa_riesgo':
+      return {
+        titulo: 'Cambio en las mediciones del reloj',
+        cuerpo: `Notamos un cambio en las mediciones del reloj de ${nombre} de los últimos días. Conviene comentarlo con su médico.`,
       };
     case 'caida_detectada':
       return {

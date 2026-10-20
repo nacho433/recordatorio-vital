@@ -127,6 +127,8 @@ h1, h2, h3 { line-height: 1.25; margin: 0 0 0.5em; }
   --serie-1: #2a78d6;
   --serie-2: #eb6834;
   --grilla: #e8ebf0;
+  /* Ventana de tendencia (7.5): gris neutro, sin color de riesgo */
+  --sombra-ventana: #eef0f3;
   --cursor-grafico: rgba(13, 71, 161, 0.06);
 }
 .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 16px 0; }
