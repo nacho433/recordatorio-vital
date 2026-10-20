@@ -255,6 +255,11 @@ Decisiones:
   - tests con `npm run test:prediction`, dentro de Docker;
   - dependencias viejas sin usar reemplazadas (SQLAlchemy y psycopg2 por psycopg 3; scikit-learn actualizado).
 
-**Próximo paso:** etapa 7.1, la migración del esquema `prediction` con las columnas del plan.
+- Hecho: 7.1, esquema `prediction` idéntico al plan (3 de 3 tablas verificadas sentencia por sentencia):
+  - `risk_predictions` particionada 2026/2027, con índice único `(user_id, objetivo_en)` (ajuste anotado en el plan);
+  - lo aplica el job `migrate`;
+  - el rol `health` recibe *permission denied* en `prediction`.
+
+**Próximo paso:** etapa 7.2 (freno), generador de datos sintéticos con perfiles documentados.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

@@ -10,7 +10,11 @@ El plan completo (tablas, variables del modelo, datos sintéticos y etapas) est�
   - errores uniformes `{ error: { code, message } }`;
   - pool de PostgreSQL (`psycopg` 3);
   - bus de eventos para publicar y consumir.
-- Las etapas 7.1 a 7.4 suman el esquema `prediction`, los datos sintéticos, el modelo y la alerta proactiva.
+- **7.1 (hecha), esquema `prediction`** (`migrations/1700000000007_prediction_init.sql`, lo aplica el job `migrate`). Columnas definidas por Ignacio, idénticas al plan (verificado sentencia por sentencia):
+  - `adherence_features`: las 4 variables del modelo por ventana (`adherencia_7d`, `demora_promedio_min`, `dia_semana`, `franja_horaria`);
+  - `risk_predictions`: serie temporal particionada por `objetivo_en` (2026 y 2027, como `reminder_instances`), con índice único `(user_id, objetivo_en)` para tener una predicción por toma; `version_modelo` enlaza con `model_registry.version` por valor, sin FK;
+  - `model_registry`: versión y métricas (precision, recall, f1); el archivo es `modelos/<nombre_modelo>-<version>.joblib`.
+- Las etapas 7.2 a 7.4 suman los datos sintéticos, el modelo y la alerta proactiva.
 
 ## Bus de eventos (`app/bus.py`)
 Compatible con el bus Node (`packages/shared/src/bus.js`): mismo stream por tipo (`rv:events:<tipo>`), mismo campo `data` y mismo sobre `{ id, type, occurredAt, source, payload }`.

@@ -88,6 +88,7 @@ CREATE TABLE IF NOT EXISTS prediction.model_registry (
 );
 ```
 - **Índices** (no agregan columnas): `adherence_features (user_id, ventana_inicio)` y `risk_predictions (user_id, objetivo_en)`, como el resto de las series temporales.
+  - **Ajuste en la 7.1:** el índice de `risk_predictions (user_id, objetivo_en)` es **único**. Así la regla "una predicción por toma" la garantiza la base de datos y no solo el código. Incluye la columna de partición, como exige PostgreSQL. Dos remedios de la misma persona a la misma hora comparten una sola predicción, coherente con la granularidad persona + franja.
 
 ### Decisión de diseño: el modelo usa 4 variables
 El modelo de adherencia usa **exactamente 4 variables**, las columnas de `adherence_features`:
