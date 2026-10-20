@@ -43,9 +43,13 @@ afirmar "$COD" "403" "el cuidador no puede registrar lecturas"
 
 echo "== 3. Base ilegible sin la clave"
 psql "SELECT encode(sistolica_enc, 'hex') FROM health.vital_readings WHERE user_id = '$AID' LIMIT 1" | cut -c1-48 | sed 's/^/  sistolica_enc (hex, recortado): /'
-# '137' en ASCII es 313337: no debe aparecer en ningún valor cifrado
-CLARO=$(psql "SELECT count(*) FROM health.vital_readings WHERE user_id = '$AID' AND (position('\\x313337'::bytea IN sistolica_enc) > 0 OR position('\\x3838'::bytea IN diastolica_enc) > 0)")
-afirmar "$CLARO" "0" "ningún valor en claro en las columnas cifradas"
+# Verificación determinística (buscar "88" como subcadena de bytes aleatorios da
+# falsos positivos ~1 de cada 2000 veces): estructura AES-GCM y ningún valor legible.
+# Largo = nonce 12 + versión 1 + valor (3 dígitos la sistólica, 2 la diastólica) + tag 16
+MAL=$(psql "SELECT count(*) FROM health.vital_readings WHERE user_id = '$AID' AND (
+  octet_length(sistolica_enc) <> 32 OR octet_length(diastolica_enc) <> 31
+  OR encode(sistolica_enc, 'escape') ~ '^[0-9]+$' OR encode(diastolica_enc, 'escape') ~ '^[0-9]+$')")
+afirmar "$MAL" "0" "ningún valor en claro: todos con la estructura de AES-GCM (nonce + versión + cifrado + tag)"
 
 echo "== 4. Aislamiento: el usuario de base 'health' no lee otros esquemas"
 # Se exige el mensaje exacto: un error de conexión o de contraseña no cuenta como aislamiento
@@ -63,7 +67,9 @@ COD=$(curl -s -o /dev/null -w "%{http_code}" "$G/salud/users/$AID/lecturas" -H "
 afirmar "$COD" "403" "un cuidador sin vínculo no ve las lecturas"
 
 echo "== 6. Pedido de ayuda (botón de la app) con ubicación"
-ANTES=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
+# Avisos de caída previos del cuidador: se cuenta antes y después, sin comparar
+# el reloj de la PC con el del contenedor (pueden estar desfasados)
+PREVIOS=$(curl -s "$G/notifications/users/$CID/log" -H "Authorization: Bearer $CT" | js "o.filter(e => e.reminder_instance_id === null).length")
 DET=$(hace 0)
 CAIDA=$(curl -s -X POST $G/salud/caidas -H "$J" -H "Authorization: Bearer $AT" -d '{"detectado_en":"'$DET'","ubicacion":{"lat":-34.6037,"lon":-58.3816}}')
 FID=$(echo $CAIDA | js o.id)
@@ -79,7 +85,7 @@ case "$EVENTO" in *"-34.6"*|*"lat"*) falla "la ubicación viajó por el bus" ;; 
 echo "== 7. Aviso al cuidador (notifications consume el evento)"
 AVISO=""
 for i in $(seq 1 20); do
-  AVISO=$(curl -s "$G/notifications/users/$CID/log" -H "Authorization: Bearer $CT" | js "o.filter(e => e.reminder_instance_id === null && e.enviado_en >= '$ANTES').length")
+  AVISO=$(( $(curl -s "$G/notifications/users/$CID/log" -H "Authorization: Bearer $CT" | js "o.filter(e => e.reminder_instance_id === null).length") - PREVIOS ))
   [ "$AVISO" -ge 1 ] && break; sleep 1
 done
 afirmar "$AVISO" "1" "el cuidador recibió un único aviso de la caída"

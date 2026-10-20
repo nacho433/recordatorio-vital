@@ -143,7 +143,7 @@ Una funcionalidad está terminada cuando: cumple su objetivo, tiene validación 
 
 - Migraciones: las aplica el job `migrate` del compose (`db/migrate.sh`).
 - Tests: `npm test` en la raíz (requiere Postgres y Redis del compose; usa la base `recordatorio_vital_test`).
-- Pruebas e2e (con el entorno levantado): `bash scripts/e2e-fase2.sh` (Fase 2) y `bash scripts/e2e-salud.sh` (Fase 6).
+- Pruebas e2e (con el entorno levantado): `bash scripts/e2e-fase2.sh` (Fase 2), `bash scripts/e2e-salud.sh` (Fase 6) y `bash scripts/e2e-ia.sh` (Fase 7).
 
 **Fase 3 completa en código, pendiente de prueba en dispositivos.** App móvil en `apps/mobile` (Expo SDK 57, JavaScript, Expo Router), fuera de los workspaces de npm:
 - sesión offline-first;
@@ -241,7 +241,7 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 - una política de privacidad propia para el aviso de Health Connect;
 - `JWT_SECRET` de al menos 32 bytes.
 
-**Fase 7 (IA) en curso.** El plan aprobado está en [`docs/fase-7-ia.md`](docs/fase-7-ia.md). Es la **fuente de verdad** de las tablas `adherence_features`, `risk_predictions` y `model_registry` (columnas definidas por Ignacio; no se inventan otras).
+**Fase 7 (IA) completa en código, pendiente la prueba del asistente con la clave real.** El plan aprobado está en [`docs/fase-7-ia.md`](docs/fase-7-ia.md). Es la **fuente de verdad** de las tablas `adherence_features`, `risk_predictions` y `model_registry` (columnas definidas por Ignacio; no se inventan otras).
 
 Decisiones:
 - el modelo de adherencia usa 4 variables (`adherencia_7d`, `demora_promedio_min`, `dia_semana`, `franja_horaria`), justificadas en el plan;
@@ -295,6 +295,9 @@ Decisiones:
 
 **Pendiente:** prueba manual del asistente con la clave real (checklist 7.6 en `apps/mobile/README.md`).
 
-**Próximo paso:** cierre de la Fase 7 (`scripts/e2e-ia.sh` y commit `Fase 7: IA completa`).
+- Cierre (2026-10-20): `bash scripts/e2e-ia.sh` encadena la alerta proactiva, la tendencia y el asistente (filtro sin clave; respuesta del modelo si hay clave).
+  - Se corrigieron dos fragilidades de los tests: la comparación entre relojes de la PC y del contenedor, y la búsqueda de subcadenas de 2 bytes en texto cifrado. Ahora se verifica la estructura de AES-GCM.
+
+**Próximo paso:** Fase 8 (motor de accesibilidad), empezando por proponer su plan.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

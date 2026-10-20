@@ -6,6 +6,7 @@ import psycopg
 import pytest
 
 from app.seguridad.cifrado import Cifrador
+from tests.utiles import es_ilegible
 
 USER = str(uuid.uuid4())
 CUANDO = datetime(2026, 10, 15, 11, 30, tzinfo=timezone.utc)
@@ -104,6 +105,6 @@ def test_los_valores_cifrados_son_ilegibles_en_la_base(db):
     )
     crudo_sis, crudo_dia = db.execute("SELECT sistolica_enc, diastolica_enc FROM health.vital_readings").fetchone()
     # lo que hay en la base no contiene los valores
-    assert b"132" not in bytes(crudo_sis) and b"84" not in bytes(crudo_dia)
+    assert es_ilegible(bytes(crudo_sis), "132") and es_ilegible(bytes(crudo_dia), "84")
     # y con la clave del servicio se recuperan
     assert cifrador.descifrar_numero(bytes(crudo_sis), columna="sistolica_enc", user_id=USER) == 132

@@ -276,6 +276,20 @@ Son 1000 series simuladas por escenario: 35 días de lecturas alrededor de 125/8
 - Plan guardado en `docs/fase-7-ia.md` (UTF-8 sin BOM) y referenciado desde CLAUDE.md.
 - Commit `Fase 7: IA completa`.
 
+## Estado del cierre (2026-10-20)
+- **Completa en código.** Todas las etapas están commiteadas con sus tests en verde: 7.0, 7.1, 7.2, 7.3, 7.4, 7.5 y 7.6.
+- **Script e2e: `bash scripts/e2e-ia.sh`.** Encadena la alerta proactiva (`e2e-prediccion.sh`), la tendencia de presión (`e2e-tendencia.sh`) y el asistente. Del asistente verifica:
+  - el filtro por el gateway, sin clave;
+  - una respuesta real del modelo, si el servicio `voice` tiene la clave;
+  - que el log no contenga texto de la conversación.
+- **Correcciones de robustez al cerrar:**
+  - el test de contrato y el e2e de salud ya no comparan el reloj de la PC con el del contenedor: cuentan los avisos antes y después;
+  - la verificación de "cifrado en reposo" dejó de buscar subcadenas de 2 bytes en datos aleatorios (falso positivo ~1 de cada 2000). Ahora verifica la estructura de AES-GCM y que ningún valor sea legible (`services/health/tests/utiles.py`).
+- **Pendiente:**
+  - la prueba manual del asistente con la clave real (checklist 7.6 en `apps/mobile/README.md`);
+  - los checklists de dispositivo de las fases anteriores;
+  - la cita exacta de Chen et al., que espera que se resuelva la bibliografía.
+
 ## Riesgos y límites (para la defensa)
 - **Datos sintéticos:** las métricas validan el método, no la eficacia en personas reales.
 - **La tendencia de presión no es un modelo entrenado:** es detección estadística de cambio respecto de la propia persona, y depende de que el reloj mida con regularidad.

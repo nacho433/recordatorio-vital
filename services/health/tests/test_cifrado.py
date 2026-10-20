@@ -4,6 +4,7 @@ import pytest
 
 from app.config import Config
 from app.seguridad.cifrado import LARGO_NONCE, Cifrador, ErrorDeCifrado
+from tests.utiles import es_ilegible
 
 K1 = b"k" * 32
 K2 = b"z" * 32
@@ -29,7 +30,7 @@ def test_el_mismo_valor_cifra_distinto_cada_vez():
     a = c.cifrar_numero(80, columna="diastolica_enc", user_id=USER)
     b = c.cifrar_numero(80, columna="diastolica_enc", user_id=USER)
     assert a != b
-    assert b"80" not in a  # el valor no aparece en claro
+    assert es_ilegible(a, "80")  # estructura AES-GCM; el valor no se guarda en claro
 
 
 def test_detecta_manipulacion():

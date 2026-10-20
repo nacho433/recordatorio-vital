@@ -271,20 +271,22 @@ describe('contrato app ↔ backend', () => {
     await expect(cuidador.endpoints.registrarLecturas(lote)).rejects.toMatchObject({ status: 403 });
 
     // Botón de ayuda: health publica health.caida_detectada y notifications avisa al cuidador
-    const antes = new Date();
+    // Se cuentan los avisos sin instancia (caídas) antes y después: no se compara
+    // el reloj de la PC con el del contenedor (pueden estar desfasados)
+    const avisosDeCaida = async () => (await cuidador.endpoints.notificationLog(juan.id)).filter((e) => e.reminder_instance_id === null);
+    const previos = (await avisosDeCaida()).length;
     const detectado_en = new Date(Date.now() - 1000).toISOString();
     const caida = await adulto.endpoints.registrarCaida(detectado_en, { lat: -34.6, lon: -58.38 });
     expect(caida.estado).toBe('notificado');
     expect((await adulto.endpoints.registrarCaida(detectado_en)).id).toBe(caida.id); // reintento idempotente
 
-    let aviso;
-    for (let i = 0; i < 40 && !aviso; i += 1) {
-      const log = await cuidador.endpoints.notificationLog(juan.id);
-      aviso = log.find((e) => e.reminder_instance_id === null && new Date(e.enviado_en) >= antes);
-      if (!aviso) await new Promise((r) => setTimeout(r, 250));
+    let nuevos = [];
+    for (let i = 0; i < 40 && nuevos.length <= previos; i += 1) {
+      nuevos = await avisosDeCaida();
+      if (nuevos.length <= previos) await new Promise((r) => setTimeout(r, 250));
     }
-    expect(aviso).toBeDefined();
-    expect(aviso.nivel_escalamiento).toBe(1);
+    expect(nuevos.length).toBe(previos + 1); // uno solo: el reintento no avisa dos veces
+    expect(nuevos.every((e) => e.nivel_escalamiento === 1)).toBe(true);
 
     // El cuidador (con gestion_completa desde el test de gestión remota) la marca como atendida
     const [vista] = await cuidador.endpoints.caidas(rosa.id);

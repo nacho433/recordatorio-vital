@@ -12,6 +12,7 @@ from app.bus import CAIDA_DETECTADA, PREFIJO_STREAM, Bus
 from app.main import create_app
 from tests.conftest import firmar
 from tests.db import TEST_DATABASE_URL
+from tests.utiles import es_ilegible
 
 
 class BusFalso:
@@ -64,8 +65,8 @@ def test_lecturas_se_guardan_cifradas_y_se_leen_descifradas(cliente, db):
 
     # En reposo: ningún valor en claro en las columnas cifradas
     for sis, dia in db.execute("SELECT sistolica_enc, diastolica_enc FROM health.vital_readings").fetchall():
-        assert b"128" not in bytes(sis) and b"82" not in bytes(dia)
-        assert b"135" not in bytes(sis) and b"88" not in bytes(dia)
+        assert es_ilegible(bytes(sis), "128") or es_ilegible(bytes(sis), "135")
+        assert es_ilegible(bytes(dia), "82") or es_ilegible(bytes(dia), "88")
     fuente = db.execute("SELECT DISTINCT fuente FROM health.vital_readings").fetchall()
     assert fuente == [("health_connect_samsung",)]
 
@@ -152,7 +153,7 @@ def test_caida_registra_alerta_publica_y_queda_notificada(cliente, db, bus_falso
 
     origen, estado, ubic = db.execute("SELECT origen, estado, ubicacion_enc FROM health.fall_events").fetchone()
     assert (origen, estado) == ("boton_ayuda", "notificado")
-    assert b"-34.6" not in bytes(ubic) and b"58.38" not in bytes(ubic)  # ubicación cifrada en reposo
+    assert es_ilegible(bytes(ubic), json.dumps([-34.6037, -58.3816]))  # ubicación cifrada en reposo
     alerta = db.execute("SELECT tipo, nivel_riesgo, notificado FROM health.health_alerts").fetchall()
     assert alerta == [("caida", "alto", True)]
 
