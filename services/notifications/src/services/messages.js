@@ -1,7 +1,7 @@
 // Textos de los avisos. Informan hechos y sugieren contactar a la persona o a
 // un profesional; nunca interpretan clínicamente (regla 7.1).
 
-const PRIORIDAD = { toma_omitida: 'alta', cita_proxima: 'normal', caida_detectada: 'maxima' };
+const PRIORIDAD = { toma_omitida: 'alta', cita_proxima: 'normal', caida_detectada: 'maxima', riesgo_adherencia: 'normal' };
 
 function horaLocal(instante, zona) {
   return new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zona })
@@ -21,6 +21,13 @@ function build(condicion, payload, usuario) {
         titulo: 'Recordatorio de cita',
         cuerpo: `${payload.titulo} en ${payload.anticipacion_horas} h`
           + ` (${horaLocal(payload.fecha_hora, usuario.zona_horaria)})${payload.lugar ? ` — ${payload.lugar}` : ''}.`,
+      };
+    // Alerta proactiva: un recordatorio amable. No menciona riesgo ni probabilidad,
+    // no juzga a la persona y no interpreta nada (regla 7.1).
+    case 'riesgo_adherencia':
+      return {
+        titulo: 'En un rato te toca',
+        cuerpo: `En un rato te toca tu ${payload.medicamento} (a las ${horaLocal(payload.objetivo_en, usuario.zona_horaria)}).`,
       };
     case 'caida_detectada':
       return {

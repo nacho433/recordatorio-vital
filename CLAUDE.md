@@ -271,6 +271,12 @@ Decisiones:
   - informe con coeficientes en `docs/fase-7-informe-modelo.md`;
   - registrado en `model_registry`, con el archivo en el volumen `modelos`.
 
-**Próximo paso:** etapa 7.4, inferencia y alerta proactiva (consumo de tomas, job de 15 min y aviso solo a la persona).
+- Hecho: 7.4, alerta proactiva:
+  - `reminders` suma dos endpoints internos (`tomas-resueltas` y `tomas-proximas`), para que `prediction` no lea su esquema (regla 3);
+  - `prediction` consume las tomas, recalcula las variables y corre un job cada 15 min (30 a 90 min antes); sin historia en la franja no predice; publica `prediction.riesgo_adherencia` una sola vez por toma;
+  - `notifications` envía "En un rato te toca tu …" solo a la persona, con nivel 0 para no silenciar el aviso de toma omitida, mediante una regla global sembrada por migración de datos;
+  - `bash scripts/e2e-prediccion.sh` lo verifica de punta a punta.
+
+**Próximo paso:** etapa 7.5, tendencia de presión en `health` (estadística, sin umbrales clínicos).
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

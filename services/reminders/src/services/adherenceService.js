@@ -33,7 +33,22 @@ function createAdherenceService({ authClient, now }) {
     return { zona_horaria: zona, desde: primero.toISODate(), hasta: hoy.toISODate(), dias: resultado };
   }
 
-  return { porDia };
+  // Fase 7.4: historial para las variables del modelo de adherencia (prediction).
+  // Solo tomas resueltas cuya hora ya pasó; la zona permite calcular la franja.
+  async function tomasResueltas(userId, dias) {
+    const { zona_horaria: zona } = await authClient.getUser(userId);
+    const ahora = now();
+    const filas = await instances.tomasResueltas(userId, new Date(ahora.getTime() - dias * 24 * 3600 * 1000), ahora);
+    return { zona_horaria: zona, tomas: filas };
+  }
+
+  // Tomas que vencen entre desde_min y hasta_min minutos desde ahora
+  async function tomasProximas(desdeMin, hastaMin) {
+    const ahora = now().getTime();
+    return instances.tomasProximas(new Date(ahora + desdeMin * 60000), new Date(ahora + hastaMin * 60000));
+  }
+
+  return { porDia, tomasResueltas, tomasProximas };
 }
 
 module.exports = { createAdherenceService };

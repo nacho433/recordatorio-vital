@@ -22,16 +22,17 @@ Consume eventos del bus, aplica las reglas de escalamiento, envía avisos push y
 | `reminders.toma_omitida` | `toma_omitida` | `notificar_cuidadores`, sin demora, prioridad alta |
 | `reminders.cita_proxima` | `cita_proxima` | `notificar_usuario`, sin demora, prioridad normal |
 | `health.caida_detectada` | `caida_detectada` | `notificar_cuidadores`, sin demora, prioridad **máxima** |
+| `prediction.riesgo_adherencia` | `riesgo_adherencia` | `notificar_usuario`, sin demora, prioridad normal. Alerta proactiva (Fase 7.4): "En un rato te toca tu …", **solo a la persona**, con nivel 0; no se envía si la toma ya se confirmó. La siembra la migración de datos `1700000000008` |
 | `reminders.toma_confirmada` | — | marca la toma como confirmada y cancela escalamientos pendientes |
 
 Por cada envío publica `notifications.enviada`.
 
 ## Reglas de escalamiento (`escalation_rules`)
 - Vocabulario:
-  - `condicion` ∈ `toma_omitida`, `cita_proxima`, `caida_detectada`;
+  - `condicion` ∈ `toma_omitida`, `cita_proxima`, `caida_detectada`, `riesgo_adherencia` (esta última solo como regla global; no se edita desde el panel);
   - `accion` ∈ `notificar_usuario`, `notificar_cuidadores`.
 - Las reglas propias de un usuario para una condición **reemplazan** a las globales (`user_id NULL`).
-- Cada regla es un nivel de la escalada, en orden de `demora_minutos`; ese número se guarda en `nivel_escalamiento`.
+- Cada regla es un nivel de la escalada, en orden de `demora_minutos`; ese número se guarda en `nivel_escalamiento`. La alerta proactiva empieza en **0** ("aviso previo"), así no se deduplica contra el aviso de toma omitida de la misma toma, que es nivel 1.
 - Las reglas sin demora se ejecutan al recibir el evento. Las que tienen demora se agendan en Redis (sorted set `rv:notifications:escalations`) y un job las revisa cada 30 s.
 - Antes de avisar por una toma omitida se verifica que no se haya confirmado mientras tanto, por ejemplo con una confirmación offline tardía.
 - Si el mismo evento se reprocesa, no se repite el aviso: se verifica `(reminder_instance_id, destinatario_id, nivel_escalamiento)` en el log.

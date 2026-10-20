@@ -353,15 +353,20 @@ def main():
     parser.add_argument("--informe", default=None, help="ruta del informe en Markdown ('-' = salida estándar)")
     args = parser.parse_args()
 
-    res = entrenar()
-    ruta = guardar_modelo(res, Path(os.environ.get("MODELOS_DIR", "modelos")))
+    # Con `python -m`, este archivo corre como __main__: si se usaran sus propias
+    # funciones, el pickle guardaría "__main__._a_float" y el servicio (uvicorn)
+    # no podría cargar el modelo. Se usa el módulo importado por su nombre real.
+    from app.ml import entrenar as modulo
+
+    res = modulo.entrenar()
+    ruta = modulo.guardar_modelo(res, Path(os.environ.get("MODELOS_DIR", "modelos")))
     print(f"[entrenar] modelo guardado en {ruta}")
     if not args.sin_registro and os.environ.get("DATABASE_URL"):
         import psycopg
         with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as c:
-            registrar(c, res)
+            modulo.registrar(c, res)
         print("[entrenar] registrado en prediction.model_registry")
-    texto = informe(res)
+    texto = modulo.informe(res)
     if args.informe == "-":
         print(texto)
     elif args.informe:

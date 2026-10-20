@@ -115,7 +115,36 @@ async function conteoPorDia(userId, zona, desde, hasta, ahora) {
   return rows;
 }
 
+// Fase 7.4 (servicio prediction, REST interno): tomas de medicación ya
+// resueltas de una persona, para calcular sus variables de adherencia
+async function tomasResueltas(userId, desde, hasta) {
+  const { rows } = await getPool().query(
+    `SELECT programado_para, estado, confirmado_en
+       FROM reminders.reminder_instances
+      WHERE user_id = $1 AND tipo_origen = 'medicacion' AND estado IN ('confirmado', 'omitido')
+        AND programado_para >= $2 AND programado_para < $3
+      ORDER BY programado_para`,
+    [userId, desde, hasta],
+  );
+  return rows;
+}
+
+// Tomas de medicación todavía sin resolver que vencen en la ventana, de todas
+// las personas, con el nombre del remedio (para el aviso amable)
+async function tomasProximas(desde, hasta) {
+  const { rows } = await getPool().query(
+    `SELECT i.id AS instance_id, i.user_id, i.programado_para, m.nombre AS medicamento
+       FROM reminders.reminder_instances i
+       JOIN reminders.medications m ON m.id = i.origen_id
+      WHERE i.tipo_origen = 'medicacion' AND i.estado IN ('pendiente', 'notificado')
+        AND i.programado_para >= $1 AND i.programado_para < $2
+      ORDER BY i.programado_para`,
+    [desde, hasta],
+  );
+  return rows;
+}
+
 module.exports = {
-  conteoPorDia,
+  conteoPorDia, tomasResueltas, tomasProximas,
   insertMany, deleteFuturePending, feed, findForUpdate, markConfirmed, markOmitted, takeDueAppointmentNotices,
 };

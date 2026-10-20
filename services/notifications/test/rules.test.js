@@ -19,7 +19,7 @@ test('listar: reglas propias (vacías al inicio) y las globales del sistema', as
   const res = await request(ctx.app).get(ruta(adulto)).set(adulto.headers);
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.propias, []);
-  assert.deepEqual(res.body.globales.map((r) => r.condicion).sort(), ['caida_detectada', 'cita_proxima', 'toma_omitida']);
+  assert.deepEqual(res.body.globales.map((r) => r.condicion).sort(), ['caida_detectada', 'cita_proxima', 'riesgo_adherencia', 'toma_omitida']);
   assert.deepEqual(Object.keys(res.body.globales[0]).sort(), ['accion', 'condicion', 'demora_minutos', 'id', 'user_id']);
 });
 

@@ -47,4 +47,11 @@ module.exports = {
   adherencia: asyncHandler(async (req, res) => {
     res.json(await svc(req).adherence.porDia(p(req).userId, req.valid.query.dias));
   }),
+  tomasResueltas: asyncHandler(async (req, res) => {
+    res.json(await svc(req).adherence.tomasResueltas(p(req).userId, req.valid.query.dias));
+  }),
+  tomasProximas: asyncHandler(async (req, res) => {
+    const { desde_min: desde, hasta_min: hasta } = req.valid.query;
+    res.json(await svc(req).adherence.tomasProximas(desde, hasta));
+  }),
 };

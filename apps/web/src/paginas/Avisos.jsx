@@ -15,7 +15,12 @@ import { buscarVinculo, puedeGestionar } from '../usarVinculo';
 import { Boton, Campo, Mensaje } from '../ui/componentes';
 
 // Textos para mostrar también las reglas del sistema (incluye caídas)
-const CONDICIONES_TODAS = { ...CONDICIONES_REGLA, caida_detectada: 'Se detecta una posible caída' };
+const CONDICIONES_TODAS = {
+  ...CONDICIONES_REGLA,
+  caida_detectada: 'Se detecta una posible caída',
+  // Fase 7.4: regla del sistema (no editable); aviso amable solo a la persona
+  riesgo_adherencia: 'Es probable que olvide una toma (recordatorio previo)',
+};
 
 const describirDemora = (min) => (min === 0 ? 'enseguida' : `después de ${min} minutos`);
 

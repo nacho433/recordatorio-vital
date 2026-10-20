@@ -13,6 +13,12 @@ const base = '/reminders/users/:userId';
 router.get('/internal/users/:userId/adherencia', requireInternal,
   validate({ params: s.userParam, query: s.adherencia }), c.adherencia);
 
+// Interno, Fase 7.4 (servicio prediction): historial y próximas tomas para la
+// alerta proactiva. prediction no lee el esquema reminders (regla 3).
+router.get('/internal/users/:userId/tomas-resueltas', requireInternal,
+  validate({ params: s.userParam, query: s.tomasResueltas }), c.tomasResueltas);
+router.get('/internal/tomas-proximas', requireInternal, validate({ query: s.tomasProximas }), c.tomasProximas);
+
 router.use('/reminders', requireAuth);
 
 router.get(`${base}/medications`, validate({ params: s.userParam, query: s.listMedications }), c.listMedications);

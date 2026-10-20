@@ -14,7 +14,14 @@ const CONDICION_POR_EVENTO = {
   [EVENTS.TOMA_OMITIDA]: 'toma_omitida',
   [EVENTS.CITA_PROXIMA]: 'cita_proxima',
   [EVENTS.CAIDA_DETECTADA]: 'caida_detectada',
+  // Fase 7.4: alerta proactiva (prediction), un recordatorio amable antes de la hora
+  [EVENTS.RIESGO_ADHERENCIA]: 'riesgo_adherencia',
 };
+// Condiciones que no avisan si la toma ya se confirmó (confirmación tardía o anticipada)
+const SE_CANCELA_SI_CONFIRMADA = ['toma_omitida', 'riesgo_adherencia'];
+// La alerta proactiva es un aviso PREVIO a cualquier escalamiento: nivel 0. Así no
+// choca, en la deduplicación del log, con el aviso de toma omitida de nivel 1.
+const NIVEL_INICIAL = { riesgo_adherencia: 0 };
 const ACCIONES = ['notificar_usuario', 'notificar_cuidadores'];
 const RETRY_DELAY_MS = 60 * 1000;
 
@@ -27,7 +34,7 @@ function createEscalationService({ authClient, pushProvider, bus, delayQueue, co
   // Ejecuta un nivel de escalada: arma el aviso y lo envía a cada destinatario
   async function execute({ condicion, nivel, accion, payload }) {
     const instanceId = payload.instance_id ?? null;
-    if (condicion === 'toma_omitida' && instanceId && (await confirmed.has(instanceId))) return [];
+    if (SE_CANCELA_SI_CONFIRMADA.includes(condicion) && instanceId && (await confirmed.has(instanceId))) return [];
     if (!ACCIONES.includes(accion)) {
       logger.error(`[notifications] acción desconocida "${accion}", se ignora`);
       return [];
@@ -78,7 +85,7 @@ function createEscalationService({ authClient, pushProvider, bus, delayQueue, co
 
     const aplicables = await rules.forUser(payload.user_id, condicion);
     for (const [i, rule] of aplicables.entries()) {
-      const step = { condicion, nivel: i + 1, accion: rule.accion, payload };
+      const step = { condicion, nivel: (NIVEL_INICIAL[condicion] ?? 1) + i, accion: rule.accion, payload };
       if (rule.demora_minutos === 0) {
         await execute(step);
       } else {
@@ -106,7 +113,7 @@ function createEscalationService({ authClient, pushProvider, bus, delayQueue, co
 }
 
 const SUBSCRIBED_EVENTS = [
-  EVENTS.TOMA_OMITIDA, EVENTS.TOMA_CONFIRMADA, EVENTS.CITA_PROXIMA, EVENTS.CAIDA_DETECTADA,
+  EVENTS.TOMA_OMITIDA, EVENTS.TOMA_CONFIRMADA, EVENTS.CITA_PROXIMA, EVENTS.CAIDA_DETECTADA, EVENTS.RIESGO_ADHERENCIA,
 ];
 
 module.exports = { createEscalationService, SUBSCRIBED_EVENTS };

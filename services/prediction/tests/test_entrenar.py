@@ -111,3 +111,19 @@ def test_informe_con_calibracion_coeficientes_y_cita_generica(res):
     assert "Chen et al." in texto
     assert not re.search(r"Chen et al\.,? \(?\d{4}", texto)
     assert "sintéticos" in texto  # regla 7.8: declara el origen de los datos
+
+
+def test_un_modelo_entrenado_con_python_m_se_carga_desde_otro_proceso(tmp_path):
+    """Regresión: entrenado como `python -m app.ml.entrenar` (como en producción),
+    el pickle no debe referirse a __main__, o el servicio no lo puede cargar."""
+    import os
+    import subprocess
+    import sys
+    entorno = {**os.environ, "MODELOS_DIR": str(tmp_path), "DATABASE_URL": ""}
+    subprocess.run([sys.executable, "-m", "app.ml.entrenar", "--sin-registro"], check=True, env=entorno, capture_output=True)
+    ruta = tmp_path / f"{NOMBRE_MODELO}-{VERSION}.joblib"
+    carga = subprocess.run([sys.executable, "-c", f"from app.ml.entrenar import cargar_modelo; m = cargar_modelo(r'{ruta}'); print(m['version'])"],
+                           env=entorno, capture_output=True, text=True)
+    assert carga.returncode == 0, carga.stderr
+    assert carga.stdout.strip() == VERSION
+    assert b"__main__" not in ruta.read_bytes()

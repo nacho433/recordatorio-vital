@@ -22,6 +22,10 @@ Todas las rutas cuelgan de `/reminders/users/:userId`. El gateway decide si quie
 
 **Interno** (`X-Internal-Token`; lo usa reports): `GET /internal/users/:userId/adherencia?dias=N` (de 1 a 90 días) devuelve, por día local de la persona, cuántas tomas quedaron confirmadas, sin confirmar y pendientes. Solo cuenta tomas cuya hora ya pasó; las citas no cuentan.
 
+**Interno para prediction** (Fase 7.4, `X-Internal-Token`). prediction no lee este esquema (regla 3):
+- `GET /internal/users/:userId/tomas-resueltas?dias=N` (de 1 a 30, por defecto 7): tomas de medicación confirmadas u omitidas de los últimos N días, en orden, con la zona horaria de la persona. Es el historial para calcular las variables del modelo.
+- `GET /internal/tomas-proximas?desde_min=30&hasta_min=90`: tomas de medicación sin resolver que vencen en esa ventana, de todas las personas, con el nombre del remedio para el aviso amable.
+
 ## Generación de recordatorios
 - Se materializan `reminder_instances` en una **ventana móvil de 48 h**:
   - tomas: la hora local se pasa a UTC con la `zona_horaria` del usuario (la provee auth), respetando los cambios de horario;

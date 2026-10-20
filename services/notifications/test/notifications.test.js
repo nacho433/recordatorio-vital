@@ -192,3 +192,47 @@ test('integración: un evento publicado en el bus termina como fila en notificat
     await bus.close();
   }
 });
+
+// --- Fase 7.4: alerta proactiva (prediction.riesgo_adherencia) ---
+
+const riesgo = (adulto, instance_id = crypto.randomUUID()) => envelope(EVENTS.RIESGO_ADHERENCIA, {
+  instance_id, user_id: adulto.id, objetivo_en: '2026-10-10T13:00:00Z', medicamento: 'Enalapril',
+});
+
+test('alerta proactiva: recordatorio amable solo a la persona, con nivel 0 (aviso previo)', async () => {
+  const c1 = newUser('cuidador');
+  const adulto = addAdult(ctx, { cuidadores: [c1] });
+  await addToken(adulto.id);
+  await ctx.escalation.handleEvent(riesgo(adulto));
+
+  const [entry] = await logOf(adulto.id);
+  assert.equal(entry.nivel_escalamiento, 0);
+  assert.deepEqual(await logOf(c1.id), []); // los acompañantes no reciben la alerta proactiva
+  assert.equal(ctx.sends[0].titulo, 'En un rato te toca');
+  assert.equal(ctx.sends[0].cuerpo, 'En un rato te toca tu Enalapril (a las 10:00).');
+  assert.equal(ctx.sends[0].prioridad, 'normal');
+  // nunca habla de riesgo ni de probabilidad (regla 7.1)
+  assert.doesNotMatch(`${ctx.sends[0].titulo} ${ctx.sends[0].cuerpo}`, /riesgo|probab|olvid/i);
+});
+
+test('alerta proactiva: si la toma ya se confirmó, no se avisa', async () => {
+  const adulto = addAdult(ctx);
+  const instance_id = crypto.randomUUID();
+  await ctx.escalation.handleEvent(envelope(EVENTS.TOMA_CONFIRMADA, { instance_id, user_id: adulto.id }));
+  await ctx.escalation.handleEvent(riesgo(adulto, instance_id));
+  assert.deepEqual(await logOf(adulto.id), []);
+});
+
+test('alerta proactiva: no silencia un aviso posterior de toma omitida para la misma persona', async () => {
+  const adulto = addAdult(ctx);
+  // regla propia: la toma omitida también le avisa a la persona (nivel 1)
+  await getPool().query(
+    `INSERT INTO notifications.escalation_rules (user_id, condicion, demora_minutos, accion)
+     VALUES ($1, 'toma_omitida', 0, 'notificar_usuario')`, [adulto.id],
+  );
+  const instance_id = crypto.randomUUID();
+  await ctx.escalation.handleEvent(riesgo(adulto, instance_id));
+  await ctx.escalation.handleEvent(omitida(adulto, instance_id));
+  const niveles = (await logOf(adulto.id)).map((e) => e.nivel_escalamiento).sort();
+  assert.deepEqual(niveles, [0, 1]); // el previo (0) y el de omisión (1): no se deduplican entre sí
+});

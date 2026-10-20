@@ -57,6 +57,11 @@ module.exports = {
 
   // días hacia atrás, incluido hoy (máximo 90)
   adherencia: z.object({ dias: z.coerce.number().int().min(1).max(90).default(7) }),
+  tomasResueltas: z.object({ dias: z.coerce.number().int().min(1).max(30).default(7) }),
+  tomasProximas: z.object({
+    desde_min: z.coerce.number().int().min(0).max(1440).default(30),
+    hasta_min: z.coerce.number().int().min(1).max(1440).default(90),
+  }).refine((q) => q.hasta_min > q.desde_min, { message: 'hasta_min debe ser mayor que desde_min' }),
 
   confirm: z.strictObject({
     canal: z.enum(Object.values(CONFIRM_CHANNEL)),

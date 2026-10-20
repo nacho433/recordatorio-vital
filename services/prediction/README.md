@@ -22,7 +22,16 @@ El plan completo (tablas, variables del modelo, datos sintéticos y etapas) est�
   - regresión logística balanceada y recalibrada con Platt, elegida por F1 en validación entre 3 candidatos;
   - informe en [`docs/fase-7-informe-modelo.md`](../../docs/fase-7-informe-modelo.md), con la comparación, la calibración (Brier) y los coeficientes;
   - entrenar y registrar: `docker compose run --rm prediction python -m app.ml.entrenar [--informe -]`. El archivo queda en el volumen `modelos` y las métricas en `model_registry`.
-- La etapa 7.4 suma la alerta proactiva.
+- **7.4 (hecha), inferencia y alerta proactiva** (`app/inferencia.py`):
+  - **job cada `PREDICCION_INTERVALO_MIN` minutos (15 por defecto):** pide a reminders las tomas de los próximos 30 a 90 min y calcula las variables con el historial de 7 días; **sin historia en la franja no hay predicción**;
+  - guarda `risk_predictions` (una por persona y toma) y las variables usadas en `adherence_features`;
+  - si el riesgo supera el corte, publica `prediction.riesgo_adherencia` una sola vez. Si el bus falla, reintenta en el ciclo siguiente;
+  - consume `reminders.toma_confirmada` / `toma_omitida` y recalcula las variables de esa franja;
+  - REST interno con reminders (`app/clientes.py`): `/internal/users/:id/tomas-resueltas` y `/internal/tomas-proximas`. prediction no lee el esquema reminders (regla 3);
+  - `POST /internal/ciclo` (`X-Internal-Token`) corre un ciclo a demanda;
+  - e2e: `bash scripts/e2e-prediccion.sh`.
+
+**Ojo al entrenar:** se entrena con `python -m app.ml.entrenar`. El punto de entrada usa el módulo importado por su nombre (`app.ml.entrenar`) para que el pickle no quede atado a `__main__`; hay un test de regresión.
 
 ## Bus de eventos (`app/bus.py`)
 Compatible con el bus Node (`packages/shared/src/bus.js`): mismo stream por tipo (`rv:events:<tipo>`), mismo campo `data` y mismo sobre `{ id, type, occurredAt, source, payload }`.
