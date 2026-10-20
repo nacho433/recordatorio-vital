@@ -265,6 +265,12 @@ Decisiones:
   - cada perfil cumple su supuesto, verificado por tests;
   - las variables se calculan con `app/variables.py`, compartido con producción: por persona y franja, sin información del futuro.
 
-**Próximo paso:** etapa 7.3 (freno), modelo de adherencia. Hay que evaluar `class_weight='balanced'` por el desbalance (nota del plan).
+- Hecho: 7.3, modelo de adherencia:
+  - regresión logística con `class_weight='balanced'` (empate práctico en F1 con la versión sin balanceo), **recalibrada con Platt** porque el balanceo empeoraba el Brier (0,230 → 0,122) y `score_riesgo` es una probabilidad;
+  - en prueba: F1 0,339 contra 0,315 del baseline, y AUC 0,672 contra 0,628;
+  - informe con coeficientes en `docs/fase-7-informe-modelo.md`;
+  - registrado en `model_registry`, con el archivo en el volumen `modelos`.
+
+**Próximo paso:** etapa 7.4, inferencia y alerta proactiva (consumo de tomas, job de 15 min y aviso solo a la persona).
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

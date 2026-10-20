@@ -173,6 +173,17 @@ El modelo de adherencia usa **exactamente 4 variables**, las columnas de `adhere
 - **Registro:** fila en `model_registry` (`nombre_modelo`, `version`) y archivo `modelos/<nombre_modelo>-<version>.joblib`.
 - **Listo cuando:** el modelo supera al baseline en validación y el informe de métricas queda versionado en `docs/`.
 
+### Resultado de la 7.3 (informe completo en [`docs/fase-7-informe-modelo.md`](fase-7-informe-modelo.md))
+- **Elegido por la regla del plan:** regresión logística con `class_weight='balanced'`. El F1 en validación queda **prácticamente empatado** con la versión sin balanceo (0,3382 contra 0,3378): con 4 variables, el balanceo no mejora la decisión, solo mueve el corte.
+- **Calibración:** el balanceo empeoró el Brier de 0,122 a 0,230, y `score_riesgo` se define como probabilidad estimada.
+  - Se aplicó la rama prevista en el plan ("si el balanceo gana… recalibro"): **recalibración de Platt** ajustada en validación. El Brier vuelve a 0,122, con el mismo AUC y las mismas decisiones.
+  - El modelo guardado incluye la recalibración (`probabilidad()` en `app/ml/entrenar.py`).
+- **Prueba (personas que el modelo nunca vio):**
+  - modelo: precision 0,238, recall 0,593, F1 0,339, AUC 0,672;
+  - baseline de reglas: F1 0,315 y AUC 0,628.
+- **Coeficientes coherentes con los perfiles:** la adherencia reduce el riesgo, la demora lo aumenta, el fin de semana y la noche lo aumentan. La tabla completa está en el informe.
+- **Registro:** `prediction.model_registry` guarda `adherencia_logistica v1` con las métricas de prueba. El archivo está en el volumen `modelos` (`docker compose run --rm prediction python -m app.ml.entrenar`).
+
 ## Etapa 7.4: Inferencia y alerta proactiva
 - `prediction` consume `toma_confirmada` / `toma_omitida` y recalcula `adherence_features` de la persona en esa franja: una fila por ventana, con `ventana_inicio` y `calculado_en`.
 - **Job cada 15 min:**

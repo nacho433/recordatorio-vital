@@ -99,6 +99,12 @@ services:
       target: runtime
     ports: ["8001:8000"]
     env_file: ./services/prediction/.env.example
+    environment:
+      MODELOS_DIR: /app/modelos
+    # El modelo entrenado (modelos/<nombre>-<version>.joblib) vive en un volumen:
+    # docker compose run --rm prediction python -m app.ml.entrenar
+    volumes:
+      - modelos:/app/modelos
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -142,4 +148,5 @@ services:
     depends_on: [postgres, redis]
 
 volumes:
+  modelos:
   pgdata:

@@ -18,7 +18,11 @@ El plan completo (tablas, variables del modelo, datos sintéticos y etapas) est�
   - 1000 personas (200 por perfil: adherente, nocturno, fin de semana, deterioro y ruido), 90 días cada una, reproducibles con semilla;
   - las 4 variables se calculan con `app/variables.py`, el **mismo código que usa producción**;
   - `docker compose run --rm --no-deps prediction-test python -m app.ml.sinteticos` imprime la tasa de omisión por perfil y franja.
-- Las etapas 7.3 y 7.4 suman el modelo y la alerta proactiva.
+- **7.3 (hecha), modelo de adherencia** (`app/ml/entrenar.py`):
+  - regresión logística balanceada y recalibrada con Platt, elegida por F1 en validación entre 3 candidatos;
+  - informe en [`docs/fase-7-informe-modelo.md`](../../docs/fase-7-informe-modelo.md), con la comparación, la calibración (Brier) y los coeficientes;
+  - entrenar y registrar: `docker compose run --rm prediction python -m app.ml.entrenar [--informe -]`. El archivo queda en el volumen `modelos` y las métricas en `model_registry`.
+- La etapa 7.4 suma la alerta proactiva.
 
 ## Bus de eventos (`app/bus.py`)
 Compatible con el bus Node (`packages/shared/src/bus.js`): mismo stream por tipo (`rv:events:<tipo>`), mismo campo `data` y mismo sobre `{ id, type, occurredAt, source, payload }`.
