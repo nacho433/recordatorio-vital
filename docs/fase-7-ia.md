@@ -123,8 +123,48 @@ El modelo de adherencia usa **exactamente 4 variables**, las columnas de `adhere
 - Cada perfil queda documentado con su supuesto, para la defensa.
 - **Listo cuando:** los tests verifican que cada perfil produce el patrón que declara.
 
+### Enfoque aprobado (2026-10-20)
+- **Población: 1000 personas sintéticas, 200 por perfil**, para cumplir con los "más de 1000 escenarios" que promete el anteproyecto. Cada una tiene 90 días con 1 a 3 tomas diarias en horarios fijos, y todo es reproducible con una semilla.
+- **Supuestos por perfil:**
+
+  | Perfil | Supuesto |
+  |---|---|
+  | adherente | ~5 % de omisión |
+  | olvidos nocturnos | ~35 % de omisión de noche, ~5 % en el resto |
+  | fin de semana | ~30 % de omisión sábados y domingos |
+  | deterioro progresivo | la omisión pasa de 5 % a 40 % a lo largo de los 90 días |
+  | ruido aleatorio | ~15 % de omisión sin patrón |
+
+- **Demora al confirmar:** distribución log-normal. Supuesto: quien tiende a olvidar también confirma más tarde.
+- **El generador produce los mismos hechos que publica `reminders`** (toma confirmada con su demora, o toma omitida). **Las 4 variables se calculan con el mismo código que usa producción** (7.4): el modelo se entrena con exactamente lo que después va a ver.
+- **Franjas:** mañana de 05:00 a 11:59, tarde de 12:00 a 18:59, noche de 19:00 a 04:59, en la zona horaria de la persona.
+
+### Resultado de la 7.2 (semilla 20261020)
+- **Población generada:** 1000 personas y 186.390 tomas.
+- **Dataset para la 7.3:** 171.893 filas. Son las tomas con al menos 7 días de historia previa; las 4 variables se calculan con `app/variables.py`, el código de producción.
+- **El 15,0 % de las tomas del dataset son omisiones:** las clases están desbalanceadas, y eso confirma que hay que evaluar `class_weight='balanced'` en la 7.3.
+- **Tasa de omisión observada por perfil y franja** (coincide con cada supuesto):
+
+  | Perfil | Mañana | Tarde | Noche |
+  |---|---|---|---|
+  | adherente | 5,0 % | 5,2 % | 5,2 % |
+  | nocturno | 4,7 % | 5,2 % | **35,3 %** |
+  | fin de semana | 11,8 % | 11,8 % | 11,8 % |
+  | deterioro | 22,2 % | 22,8 % | 22,1 % |
+  | ruido | 15,1 % | 15,4 % | 15,2 % |
+
+  - **Fin de semana:** el 11,8 % es el promedio de toda la semana (~30 % sábados y domingos y ~5 % el resto).
+  - **Deterioro:** el promedio de los 90 días (crece de ~5 % a ~40 %).
+- **Definiciones del cálculo de variables** (`app/variables.py`):
+  - `adherencia_7d` y `demora_promedio_min` se calculan **por persona y franja**, sobre los 7 días previos a la toma;
+  - solo se usan tomas anteriores: nunca información del futuro;
+  - sin historia en la franja, valen `None` (la 7.3 decide cómo completarlas);
+  - `dia_semana` usa 0 = domingo, como `reminders.dias_semana`.
+- **Dependencia nueva: `tzdata`.** Trae la base de zonas horarias IANA (América/Argentina/Buenos_Aires), que la imagen `python:3.11-slim` no incluye. La alternativa era instalar el paquete del sistema en el Dockerfile; el de pip queda versionado con el resto de las dependencias.
+
 ## Etapa 7.3: Modelo de adherencia 🚩
 - **Variables:** exactamente las columnas de `adherence_features`: `adherencia_7d`, `demora_promedio_min`, `dia_semana` y `franja_horaria` (codificada por categoría).
+- **Para evaluar (nota del 2026-10-20):** `class_weight='balanced'` en la regresión logística, porque las clases están desbalanceadas (la mayoría de las tomas se confirman). Se compara con y sin balanceo sobre las mismas métricas antes de elegir.
 - **Entrenamiento:** `python -m app.ml.entrenar`, con validación separada por persona sintética (sin fuga de datos).
 - **Métricas:**
   - precision, recall y f1 se guardan en `model_registry`;

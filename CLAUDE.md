@@ -260,6 +260,11 @@ Decisiones:
   - lo aplica el job `migrate`;
   - el rol `health` recibe *permission denied* en `prediction`.
 
-**Próximo paso:** etapa 7.2 (freno), generador de datos sintéticos con perfiles documentados.
+- Hecho: 7.2, datos sintéticos:
+  - 1000 personas (200 por perfil, por los "más de 1000 escenarios" del anteproyecto), 186.390 tomas y un dataset de 171.893 filas con 15 % de omisiones;
+  - cada perfil cumple su supuesto, verificado por tests;
+  - las variables se calculan con `app/variables.py`, compartido con producción: por persona y franja, sin información del futuro.
+
+**Próximo paso:** etapa 7.3 (freno), modelo de adherencia. Hay que evaluar `class_weight='balanced'` por el desbalance (nota del plan).
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

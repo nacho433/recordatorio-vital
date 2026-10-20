@@ -14,7 +14,11 @@ El plan completo (tablas, variables del modelo, datos sintéticos y etapas) est�
   - `adherence_features`: las 4 variables del modelo por ventana (`adherencia_7d`, `demora_promedio_min`, `dia_semana`, `franja_horaria`);
   - `risk_predictions`: serie temporal particionada por `objetivo_en` (2026 y 2027, como `reminder_instances`), con índice único `(user_id, objetivo_en)` para tener una predicción por toma; `version_modelo` enlaza con `model_registry.version` por valor, sin FK;
   - `model_registry`: versión y métricas (precision, recall, f1); el archivo es `modelos/<nombre_modelo>-<version>.joblib`.
-- Las etapas 7.2 a 7.4 suman los datos sintéticos, el modelo y la alerta proactiva.
+- **7.2 (hecha), datos sintéticos** (`app/ml/sinteticos.py`):
+  - 1000 personas (200 por perfil: adherente, nocturno, fin de semana, deterioro y ruido), 90 días cada una, reproducibles con semilla;
+  - las 4 variables se calculan con `app/variables.py`, el **mismo código que usa producción**;
+  - `docker compose run --rm --no-deps prediction-test python -m app.ml.sinteticos` imprime la tasa de omisión por perfil y franja.
+- Las etapas 7.3 y 7.4 suman el modelo y la alerta proactiva.
 
 ## Bus de eventos (`app/bus.py`)
 Compatible con el bus Node (`packages/shared/src/bus.js`): mismo stream por tipo (`rv:events:<tipo>`), mismo campo `data` y mismo sobre `{ id, type, occurredAt, source, payload }`.
