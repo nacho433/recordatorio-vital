@@ -265,9 +265,10 @@ def informe(res: dict) -> str:
         f"  - validación: {t['validacion'][0]} tomas de {t['validacion'][1]} personas;",
         f"  - prueba: {t['prueba'][0]} tomas de {t['prueba'][1]} personas.",
         "- **Variables (4):** adherencia_7d, demora_promedio_min, dia_semana y franja_horaria, calculadas con app/variables.py "
-        "(el mismo código que producción). Gu et al. (2021) muestran que la adherencia puede predecirse con aprendizaje "
-        "automático sobre datos de salud a gran escala (ensambles y aprendizaje profundo); con datos sintéticos se usa un "
-        "modelo lineal con pocas variables, explicable. Detalle en docs/fase-7-ia.md.",
+        "(el mismo código que producción). Gu et al. (2021) encontraron que el historial de comportamiento fue el predictor "
+        "dominante de la adherencia (94 % de la importancia de las variables), con el día de la semana entre las más "
+        "relevantes. Este proyecto prioriza variables de comportamiento y contexto sobre las demográficas, pero con datos "
+        "sintéticos usa un modelo lineal de cuatro variables, explicable. Detalle en docs/fase-7-ia.md.",
         "",
         "## Comparación de candidatos",
         "El corte de cada candidato se elige en **validación** (el que maximiza F1). Las métricas de abajo son de **prueba**.",

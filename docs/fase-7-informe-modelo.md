@@ -9,7 +9,7 @@ Generado por `python -m app.ml.entrenar` (etapa 7.3, docs/fase-7-ia.md). Datos *
   - entrenamiento: 122591 tomas de 700 personas;
   - validación: 24734 tomas de 150 personas;
   - prueba: 24568 tomas de 150 personas.
-- **Variables (4):** adherencia_7d, demora_promedio_min, dia_semana y franja_horaria, calculadas con app/variables.py (el mismo código que producción). Gu et al. (2021) muestran que la adherencia puede predecirse con aprendizaje automático sobre datos de salud a gran escala (ensambles y aprendizaje profundo); con datos sintéticos se usa un modelo lineal con pocas variables, explicable. Detalle en docs/fase-7-ia.md.
+- **Variables (4):** adherencia_7d, demora_promedio_min, dia_semana y franja_horaria, calculadas con app/variables.py (el mismo código que producción). Gu et al. (2021) encontraron que el historial de comportamiento fue el predictor dominante de la adherencia (94 % de la importancia de las variables), con el día de la semana entre las más relevantes. Este proyecto prioriza variables de comportamiento y contexto sobre las demográficas, pero con datos sintéticos usa un modelo lineal de cuatro variables, explicable. Detalle en docs/fase-7-ia.md.
 
 ## Comparación de candidatos
 El corte de cada candidato se elige en **validación** (el que maximiza F1). Las métricas de abajo son de **prueba**.

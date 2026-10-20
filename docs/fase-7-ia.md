@@ -101,9 +101,9 @@ El modelo de adherencia usa **exactamente 4 variables**, las columnas de `adhere
 | `franja_horaria` | mañana / tarde / noche | contexto |
 
 **Se descartó la lista más larga del borrador original:** racha de omisiones, tasas de omisión a 14 y 28 días, proporción de confirmaciones por voz y hora exacta. Las razones:
-1. **Variables contextuales:** el olvido depende sobre todo del momento (día y franja) y del comportamiento reciente (adherencia y demora).
-   - Gu et al. (2021) muestran que la adherencia a la medicación puede predecirse con aprendizaje automático a partir de datos de salud a gran escala, con modelos de ensamble y de aprendizaje profundo.
-   - Este proyecto toma esa base (la adherencia es predecible a partir de datos de comportamiento), pero la adapta a su escala. Sin datos reales en volumen, usa pocas variables de comportamiento y contexto y un modelo lineal (punto 2).
+1. **Variables de comportamiento y contexto:** el olvido depende sobre todo del comportamiento reciente (adherencia y demora) y del momento (día y franja).
+   - **Evidencia.** Gu et al. (2021) encontraron que, en modelos de aprendizaje automático sobre datos de adherencia a gran escala, **el historial de comportamiento fue el predictor dominante** (concentró el 94 % de la importancia de las variables). Variables contextuales como el **día de la semana** también estuvieron entre las más relevantes. Esto va en línea con evidencia previa de que el comportamiento pasado es más predictivo que variables demográficas como la edad o el género.
+   - **Lo que toma este proyecto.** Adopta esa orientación: prioriza variables de comportamiento y contexto sobre las demográficas. Pero, al trabajar con datos sintéticos y sin volumen real, opta por un modelo lineal con cuatro variables (adherencia reciente, demora promedio, día de la semana y franja horaria) para garantizar la explicabilidad (punto 2).
 2. **Explicabilidad con datos sintéticos:** con escenarios sintéticos, más variables no aportan información real; agregarían complejidad y riesgo de que el modelo aprenda los supuestos del generador. Con 4 variables, cada coeficiente de la regresión logística se puede explicar ante el tribunal.
    - Los modelos de ensamble y de aprendizaje profundo de Gu et al. (2021) se justifican con datos reales a gran escala, que esta prueba de concepto no tiene (regla 7.8).
 3. **Coherencia con el modelo de datos:** las variables son las columnas definidas en la tesina. No se agregan columnas para variables que el modelo no necesita.
