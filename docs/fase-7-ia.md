@@ -1,0 +1,179 @@
+# Plan de la Fase 7: IA (aprobado el 2026-10-20)
+
+## Contexto
+El anteproyecto promete tres capacidades de IA:
+1. **anticipar olvidos** de medicación (alerta proactiva 30–90 min antes);
+2. **detectar tendencias** de presión arterial y sugerir consultar a un profesional;
+3. **un asistente conversacional** que guía a la persona.
+
+Hoy el servicio `prediction` (Python/FastAPI, puerto 8001) es un esqueleto con dependencias viejas sin usar. `health` ya guarda `vital_readings` cifradas. Los eventos `prediction.riesgo_adherencia` y `health.tendencia_pa_riesgo` existen en el catálogo, pero nadie los publica todavía.
+
+**Hechos verificados en el código:**
+- `reminders` ya publica `toma_confirmada` (con `programado_para`, `confirmado_en`, `canal`) y `toma_omitida`: alcanza para construir el historial de adherencia **sin leer el esquema `reminders`** (regla 3).
+- Ya existe el patrón de REST interno con `X-Internal-Token` (`reports` → `reminders /internal/users/:id/adherencia`): `prediction` puede pedir así las próximas tomas.
+- `notifications.escalation_rules.condicion` es VARCHAR **sin CHECK**: sumar `riesgo_adherencia` y `tendencia_pa_riesgo` son **filas nuevas** (reglas globales), no un cambio de esquema. El vocabulario se valida en la aplicación.
+- Las tablas de `prediction` (`adherence_features`, `risk_predictions`, `model_registry`) no estaban en el repo. **Ignacio pasó sus columnas** desde el modelo de datos de la tesina (ver 7.1): se usan tal cual, sin inventar otras.
+- Este plan está guardado en `docs/fase-7-ia.md` y referenciado desde CLAUDE.md.
+
+## ¿Hay que instalar algo?
+- **Python local: no.** Igual que en la Fase 6, todo corre y se prueba dentro de Docker (etapa `test` + `npm run test:prediction`). scikit-learn, pandas y numpy van en la imagen.
+- **Una clave de la API de Claude:** solo para el asistente (7.6). Se crea una cuenta en console.anthropic.com con crédito. La clave va en una variable de entorno del backend, nunca en el repo ni en el teléfono. Los tests usan dobles; la clave hace falta solo para probarlo de verdad.
+- **Nada nuevo en el teléfono ni en el panel**, salvo la pantalla del asistente.
+
+## Principios
+- **Una etapa = un commit** con tests en verde. 🚩 marca un punto de freno; antes de cada etapa se propone el enfoque.
+- **Regla 7.1:** ninguna salida diagnostica. El riesgo de adherencia es "probabilidad de olvido"; la tendencia de presión es "cambio respecto de sus propias mediciones" y siempre sugiere consultar al médico. **Sin umbrales clínicos.**
+- **Regla 7.2:** las alarmas locales no cambian. La alerta proactiva es un **extra con conexión**; si no llega, el recordatorio suena igual.
+- **Regla 7.4:** la tendencia de presión se calcula **dentro de `health`** (descifra en memoria); el valor nunca sale del servicio. El evento solo lleva `user_id`, ventana y nivel.
+- **Regla 7.8:** el modelo de adherencia se entrena con **escenarios sintéticos**, reproducibles con semilla.
+- **Explicabilidad para la defensa:** modelos simples e interpretables antes que precisión marginal.
+
+## Decisiones técnicas
+| Necesidad | Elección | Alternativa | Por qué |
+|---|---|---|---|
+| Modelo de adherencia | Regresión logística (scikit-learn), con un baseline de reglas para comparar | Gradient boosting | Coeficientes explicables ante el tribunal; con datos sintéticos, más complejidad no aporta |
+| Persistencia del modelo | `joblib` + fila en `model_registry` (versión, métricas, fecha) | MLflow | Una dependencia menos; alcanza para un modelo |
+| Tendencia de presión | Estadística: línea base personal (mediana de 28 días) vs últimos 7 días + pendiente Theil-Sen, nivel según la variabilidad propia | Modelo entrenado | No hay datos reales para entrenar; es honesto, explicable y no usa umbrales clínicos |
+| Base de datos (Python) | `psycopg` 3, igual que `health` (se quitan SQLAlchemy y psycopg2 sin usar) | — | Un solo estilo en los servicios Python |
+| Bus en Python | Publicador de `health/app/bus.py` + consumidor con grupos (XREADGROUP/XACK), compatible con el bus Node | Celery | Mismo Redis Streams |
+| Asistente | `@anthropic-ai/sdk` (SDK oficial) en un endpoint Node del backend | fetch directo | SDK oficial: tipos y manejo de errores |
+| Modelo del asistente | **Claude Haiku 5.5** (`claude-haiku-5-5`), elegido por Ignacio | Claude Opus 5.5 | US$0,10 / US$0,50 por millón de tokens y baja latencia; alcanza para frases simples. Se usa esfuerzo bajo. No tiene modelo de respaldo ante un rechazo: la app responde con la derivación al acompañante |
+| Proxy del asistente | **Ruta en el servicio `voice`** (`/voice/asistente`), elegido por Ignacio | Servicio nuevo | Ya es el servicio conversacional; no suma contenedor |
+| Destinatario de la alerta proactiva | **Solo la persona**, elegido por Ignacio | Persona y acompañantes | Preserva la autonomía; los acompañantes siguen enterándose si la toma se omite |
+| Columnas de `prediction` | **Las pasa Ignacio** (documento de modelo de datos) | — | Igual que en las fases 5 y 6: no se inventan columnas |
+
+---
+
+## Etapa 7.0: Base del servicio `prediction`
+- Misma base que `health` 6.0: config, JWT reverificado, errores uniformes, pool `psycopg`, publicador del bus.
+- **Consumidor del bus en Python** (grupo `prediction`, ack, reintentos y dead-letter como el bus Node).
+- Dockerfile multi-etapa con `test`, servicio `prediction-test` y `npm run test:prediction`.
+- **Listo cuando:** pasan pytest y el contenedor responde `/health`.
+
+## Etapa 7.1: Esquema `prediction` (columnas definidas por Ignacio)
+**Se usan estas columnas; no se inventan otras.** Son referencias por ID (`user_id` → `auth.users`), sin claves foráneas entre esquemas (regla 3).
+
+```sql
+CREATE TABLE IF NOT EXISTS prediction.adherence_features (   -- variables calculadas por ventana
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id             UUID NOT NULL,
+  ventana_inicio      TIMESTAMPTZ NOT NULL,
+  adherencia_7d       NUMERIC,          -- 0..1
+  demora_promedio_min NUMERIC,          -- minutos
+  dia_semana          SMALLINT,         -- 0..6
+  franja_horaria      VARCHAR(20),      -- manana / tarde / noche
+  calculado_en        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS prediction.risk_predictions (     -- serie temporal
+  id               UUID NOT NULL DEFAULT gen_random_uuid(),
+  user_id          UUID NOT NULL,
+  objetivo_en      TIMESTAMPTZ NOT NULL,   -- la toma futura evaluada; columna de partición
+  score_riesgo     NUMERIC,                -- 0..1
+  version_modelo   VARCHAR(50),            -- enlaza con model_registry.version POR VALOR (sin FK)
+  alerta_disparada BOOLEAN NOT NULL DEFAULT false,
+  generado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (id, objetivo_en)
+) PARTITION BY RANGE (objetivo_en);
+-- particiones anuales 2026 y 2027, mismo patrón que reminders.reminder_instances
+
+CREATE TABLE IF NOT EXISTS prediction.model_registry (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  nombre_modelo VARCHAR(100),
+  version       VARCHAR(50),
+  precision     NUMERIC,
+  recall        NUMERIC,
+  f1            NUMERIC,
+  entrenado_en  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+- **Índices** (no agregan columnas): `adherence_features (user_id, ventana_inicio)` y `risk_predictions (user_id, objetivo_en)`, como el resto de las series temporales.
+
+### Decisión de diseño: el modelo usa 4 variables
+El modelo de adherencia usa **exactamente 4 variables**, las columnas de `adherence_features`:
+
+| Variable | Qué mide | Tipo |
+|---|---|---|
+| `adherencia_7d` | proporción de tomas confirmadas en los últimos 7 días (0..1) | comportamiento reciente |
+| `demora_promedio_min` | demora media en confirmar, en minutos | comportamiento reciente |
+| `dia_semana` | día de la toma (0..6) | contexto |
+| `franja_horaria` | mañana / tarde / noche | contexto |
+
+**Se descartó la lista más larga del borrador original:** racha de omisiones, tasas de omisión a 14 y 28 días, proporción de confirmaciones por voz y hora exacta. Las razones:
+1. **Variables contextuales:** el olvido depende sobre todo del momento (día y franja) y del comportamiento reciente (adherencia y demora). Este enfoque está alineado con Chen et al., la referencia del marco teórico de la tesina sobre predicción de adherencia con variables contextuales.
+2. **Explicabilidad con datos sintéticos:** con escenarios sintéticos, más variables no aportan información real; agregarían complejidad y riesgo de que el modelo aprenda los supuestos del generador. Con 4 variables, cada coeficiente de la regresión logística se puede explicar ante el tribunal.
+3. **Coherencia con el modelo de datos:** las variables son las columnas definidas en la tesina. No se agregan columnas para variables que el modelo no necesita.
+- **Consecuencias de estas columnas en el diseño:**
+  - **las variables del modelo son exactamente las de `adherence_features`**: `adherencia_7d`, `demora_promedio_min`, `dia_semana` y `franja_horaria`. Se descarta la lista más larga que había en el borrador (racha, tasas de 14/28 días, proporción por voz);
+  - **la granularidad es persona + franja**, no remedio: el riesgo se estima para la persona en esa franja;
+  - **una predicción por toma:** se evita duplicar por `(user_id, objetivo_en)`, y `alerta_disparada` marca si ya se avisó. `risk_predictions` no guarda el id de la instancia; ese id viaja solo en el evento;
+  - **`model_registry` guarda precision, recall y f1.** AUC y calibración quedan en el informe versionado en `docs/`, no en la tabla;
+  - **el archivo del modelo** (`joblib`) no tiene columna: se guarda en un volumen como `modelos/<nombre_modelo>-<version>.joblib`, una convención de nombre que se documenta.
+- **Franjas** (se propone en la 7.2 y se documenta): mañana de 05:00 a 11:59, tarde de 12:00 a 18:59, noche de 19:00 a 04:59, en la zona horaria de la persona.
+- **Listo cuando:** la migración es idéntica a esta (test de columnas sentencia por sentencia, como en la 6.1) y la corre el job `migrate`.
+
+## Etapa 7.2: Datos sintéticos 🚩
+- Generador reproducible (semilla) de historiales de tomas con perfiles:
+  - adherente;
+  - olvidos nocturnos;
+  - olvidos de fin de semana;
+  - deterioro progresivo;
+  - ruido aleatorio.
+- Cada perfil queda documentado con su supuesto, para la defensa.
+- **Listo cuando:** los tests verifican que cada perfil produce el patrón que declara.
+
+## Etapa 7.3: Modelo de adherencia 🚩
+- **Variables:** exactamente las columnas de `adherence_features`: `adherencia_7d`, `demora_promedio_min`, `dia_semana` y `franja_horaria` (codificada por categoría).
+- **Entrenamiento:** `python -m app.ml.entrenar`, con validación separada por persona sintética (sin fuga de datos).
+- **Métricas:**
+  - precision, recall y f1 se guardan en `model_registry`;
+  - AUC y calibración (Brier) van al informe en `docs/`;
+  - todo se compara con el baseline de reglas.
+- **Registro:** fila en `model_registry` (`nombre_modelo`, `version`) y archivo `modelos/<nombre_modelo>-<version>.joblib`.
+- **Listo cuando:** el modelo supera al baseline en validación y el informe de métricas queda versionado en `docs/`.
+
+## Etapa 7.4: Inferencia y alerta proactiva
+- `prediction` consume `toma_confirmada` / `toma_omitida` y recalcula `adherence_features` de la persona en esa franja: una fila por ventana, con `ventana_inicio` y `calculado_en`.
+- **Job cada 15 min:**
+  - pide a `reminders` las tomas de los próximos 30–90 min (endpoint interno nuevo, mismo patrón que `/internal/users/:id/adherencia`);
+  - calcula el riesgo con las últimas variables de esa persona y franja;
+  - guarda en `risk_predictions` (`objetivo_en` = hora de la toma, `version_modelo` = la versión vigente del registro);
+  - si supera el corte elegido en validación y `alerta_disparada` es false, publica `prediction.riesgo_adherencia` con `instance_id`, `user_id` y `objetivo_en`, y marca `alerta_disparada = true`. Así hay una sola alerta por toma.
+- **`notifications`:** suma `riesgo_adherencia` a sus suscripciones, con una regla global sembrada por migración de **datos** (`notificar_usuario`, demora 0). El aviso es amable: "En un rato te toca tu Enalapril".
+- **Listo cuando:** un test de contrato verifica toma omitida → features → predicción → aviso en `notification_log`.
+
+## Etapa 7.5: Tendencia de presión (en `health`)
+- **Job diario por persona** con suficientes lecturas: compara la línea base personal con los últimos 7 días y calcula la pendiente.
+  - Si hay un cambio sostenido, registra `health_alerts` (`tendencia_pa`, `ventana_inicio`/`fin`, nivel) y publica `health.tendencia_pa_riesgo` **sin valores**.
+- **`notifications`:** regla global hacia la persona y sus acompañantes. Texto: "Notamos un cambio en las mediciones del reloj de los últimos días. Conviene comentarlo con su médico."
+- **Panel:** la alerta aparece en "Salud" (6.4); el gráfico marca la ventana sin colores de riesgo.
+- **Listo cuando:** los tests con series simuladas (estable, cambio sostenido, un pico aislado) solo alertan en el cambio sostenido.
+
+## Etapa 7.6: Asistente conversacional 🚩
+- **Endpoint en el backend (proxy):** la clave vive solo ahí.
+  - el cliente envía las últimas N vueltas;
+  - **el servidor no guarda el texto de las conversaciones**, solo métricas sin contenido (retención mínima, sección 9).
+- **Prompt de sistema con las reglas:**
+  - no diagnosticar ni sugerir dosis, y derivar cualquier consulta médica al médico o al acompañante;
+  - frases cortas y simples, en español rioplatense.
+  - Se suma un filtro previo por reglas que detecta consultas médicas y responde con la derivación sin llamar al modelo.
+- **Contexto mínimo:** solo lo necesario de la persona (nombre y tomas de hoy), nunca datos de salud cifrados.
+- **Límites:** `max_tokens` bajo, límite de mensajes por persona y por día (Redis) y manejo de `stop_reason` (`refusal`, `max_tokens`).
+- **App:** pantalla "Asistente" en texto, con la opción de responder en voz (reusa TTS de la Fase 5). Solo con conexión: sin red lo dice y ofrece llamar al acompañante.
+- **Listo cuando:** los tests con el SDK simulado verifican la derivación médica, que no se guarda texto y los límites; hay una prueba manual con la clave real.
+
+## Cierre
+- `bash scripts/e2e-ia.sh`: escenario sintético → alerta proactiva; serie de presión → alerta de tendencia; asistente (con la clave, opcional).
+- Plan guardado en `docs/fase-7-ia.md` (UTF-8 sin BOM) y referenciado desde CLAUDE.md.
+- Commit `Fase 7: IA completa`.
+
+## Riesgos y límites (para la defensa)
+- **Datos sintéticos:** las métricas validan el método, no la eficacia en personas reales.
+- **La tendencia de presión no es un modelo entrenado:** es detección estadística de cambio respecto de la propia persona, y depende de que el reloj mida con regularidad.
+- **Asistente:** depende de un servicio externo pago y de conexión; puede equivocarse, por eso tiene filtro previo, prompt restrictivo y nunca toma acciones.
+- **Desarrollador único:** 7.5 y 7.6 son independientes y podrían recortarse si el tiempo aprieta.
+
+## Verificación
+- `npm run test:prediction` y `npm run test:health` (pytest en Docker); `npm test` en la raíz; `npm test` y `npm run test:contrato` en `apps/mobile`; vitest del panel.
+- `bash scripts/e2e-ia.sh` con el entorno levantado.
+- Prueba manual del asistente con la clave real.

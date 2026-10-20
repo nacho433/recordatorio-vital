@@ -241,6 +241,14 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 - una política de privacidad propia para el aviso de Health Connect;
 - `JWT_SECRET` de al menos 32 bytes.
 
-**Próximo paso:** Fase 7 (IA), empezando por proponer su plan. Ya hay datos fluyendo: `reminder_instances` para el modelo de adherencia y `vital_readings` para el de tendencia de presión.
+**Fase 7 (IA) en curso.** El plan aprobado está en [`docs/fase-7-ia.md`](docs/fase-7-ia.md). Es la **fuente de verdad** de las tablas `adherence_features`, `risk_predictions` y `model_registry` (columnas definidas por Ignacio; no se inventan otras).
+
+Decisiones:
+- el modelo de adherencia usa 4 variables (`adherencia_7d`, `demora_promedio_min`, `dia_semana`, `franja_horaria`), justificadas en el plan;
+- la tendencia de presión es estadística y se calcula dentro de `health`;
+- el asistente usa Claude Haiku 5.5 con proxy en el servicio `voice`, y no guarda el texto de las conversaciones;
+- la alerta proactiva va solo a la persona.
+
+**Próximo paso:** etapa 7.0, la base del servicio `prediction`.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.
