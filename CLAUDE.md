@@ -307,6 +307,11 @@ Decisiones:
 - **instrumentación del piloto:** tablas locales `estudio_sesiones` y `estudio_eventos` (definidas por Ignacio), anónimas por código de participante, exportables en CSV. No forman parte del modelo de datos del sistema; son un instrumento de medición;
 - el panel ve el nivel y lo cambia con `gestion_completa`.
 
-**Próximo paso:** etapa 8.0, vocabulario cerrado de `nivel_contraste` y `densidad` en auth (sin migración) y los niveles en `@rv/client`.
+- Hecho: 8.0:
+  - `nivel_contraste` (`normal`/`alto`) y `densidad` (`normal`/`amplia`) con vocabulario cerrado en auth, en la validación y sin migración. Los perfiles existentes ya cumplían;
+  - los 3 niveles con sus valores en `@rv/client` (`accesibilidad/niveles.js`), con los endpoints del perfil propio;
+  - el contrato verifica que auth acepta los 3 niveles del cliente.
+
+**Próximo paso:** etapa 8.1 (freno), tema dinámico en la app. Primero el test de estructura; después el refactor por grupos, corriendo el test tras cada grupo.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

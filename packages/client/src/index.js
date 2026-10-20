@@ -18,3 +18,6 @@ export {
 } from './formularios.js';
 export { interpretarRespuesta, normalizar as normalizarRespuesta, INTENCIONES } from './voz/interprete.js';
 export { TEXTOS_VOZ } from './voz/textos.js';
+export {
+  NIVELES, NIVELES_ORDEN, esNivel, perfilDeNivel, nivelDePerfil, nivelSiguiente,
+} from './accesibilidad/niveles.js';

@@ -1,7 +1,9 @@
 // Test de contrato app ↔ backend: usa el cliente API y los endpoints de la app
 // contra el gateway real (docker compose levantado). No corre con `npm test`;
 // se ejecuta con `npm run test:contrato`.
-import { createApiClient, createEndpoints, createSession, aFilaLocal, rangoDelDia } from '@rv/client';
+import {
+  createApiClient, createEndpoints, createSession, aFilaLocal, rangoDelDia, NIVELES_ORDEN, perfilDeNivel, nivelDePerfil,
+} from '@rv/client';
 import { crearDbDePrueba } from '../testing/sqlJsDb';
 import { createMotor } from '../sync/motor';
 import * as colaRepo from '../db/colaRepo';
@@ -357,6 +359,18 @@ describe('contrato app ↔ backend', () => {
     expect(['sin_servicio', 'modelo']).toContain(charla.origen);
     // Solo la persona: un cuidador no puede usarlo
     await expect(cuidador.endpoints.asistente({ mensajes: [{ rol: 'persona', texto: 'Hola' }] })).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('perfil de accesibilidad: auth acepta los 3 niveles de @rv/client y rechaza valores fuera del vocabulario', async () => {
+    for (const nivel of NIVELES_ORDEN) {
+      const guardado = await adulto.endpoints.guardarPerfilAccesibilidad(perfilDeNivel(nivel, { ajusteManual: true }));
+      expect(guardado).toMatchObject({ ...perfilDeNivel(nivel, { ajusteManual: true }), escala_fuente: expect.anything() });
+      expect(Number(guardado.escala_fuente)).toBe(perfilDeNivel(nivel).escala_fuente);
+      expect(nivelDePerfil(await adulto.endpoints.perfilAccesibilidad())).toBe(nivel);
+    }
+    await expect(adulto.endpoints.guardarPerfilAccesibilidad({ ...perfilDeNivel('asistido'), densidad: 'compacta' }))
+      .rejects.toMatchObject({ status: 400 });
+    await adulto.endpoints.guardarPerfilAccesibilidad(perfilDeNivel('estandar')); // se deja como estaba
   });
 
   it('una sesión vencida se renueva sola con el refresh token', async () => {

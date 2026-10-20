@@ -113,15 +113,30 @@ test('users/me: lee y actualiza solo campos permitidos', async () => {
 
 test('accessibility-profile: PUT valida y persiste', async () => {
   const u = await registerUser();
-  const body = { nivel_soporte: 'asistido', escala_fuente: 1.5, nivel_contraste: 'alto', densidad: 'baja', ajuste_manual: true };
+  const body = { nivel_soporte: 'asistido', escala_fuente: 1.25, nivel_contraste: 'alto', densidad: 'amplia', ajuste_manual: true };
   const put = await request(app).put('/accessibility-profile').set(bearer(u.accessToken)).send(body);
   assert.equal(put.status, 200);
-  assert.equal(put.body.escala_fuente, 1.5);
+  assert.equal(put.body.escala_fuente, 1.25);
 
   const get = await request(app).get('/accessibility-profile').set(bearer(u.accessToken));
   assert.equal(get.body.nivel_soporte, 'asistido');
+  assert.equal(get.body.densidad, 'amplia');
 
   const bad = await request(app).put('/accessibility-profile').set(bearer(u.accessToken))
     .send({ ...body, nivel_soporte: 'ultra' });
   assert.equal(bad.status, 400);
+});
+
+test('accessibility-profile: vocabulario cerrado de contraste y densidad (Fase 8)', async () => {
+  const u = await registerUser();
+  const base = { nivel_soporte: 'maximo', escala_fuente: 1.5, nivel_contraste: 'alto', densidad: 'amplia', ajuste_manual: false };
+  const put = (b) => request(app).put('/accessibility-profile').set(bearer(u.accessToken)).send(b);
+  assert.equal((await put(base)).status, 200);
+  for (const malo of [{ nivel_contraste: 'altisimo' }, { nivel_contraste: '' }, { densidad: 'baja' }, { densidad: 'compacta' }]) {
+    assert.equal((await put({ ...base, ...malo })).status, 400, JSON.stringify(malo));
+  }
+  // el perfil por defecto al registrarse ya usa el vocabulario: normal / normal
+  const nuevo = await registerUser();
+  const perfil = await request(app).get('/accessibility-profile').set(bearer(nuevo.accessToken));
+  assert.deepEqual([perfil.body.nivel_soporte, perfil.body.nivel_contraste, perfil.body.densidad], ['estandar', 'normal', 'normal']);
 });

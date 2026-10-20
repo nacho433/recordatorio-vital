@@ -8,6 +8,9 @@ export function createEndpoints(api) {
     register: (data) => api.publicPost('/auth/register', data),
     logout: (refreshToken) => api.publicPost('/auth/logout', { refreshToken }),
     me: () => api.get('/users/me'),
+    // perfil de accesibilidad propio (Fase 8): nivel del motor, en auth.accessibility_profiles
+    perfilAccesibilidad: () => api.get('/accessibility-profile'),
+    guardarPerfilAccesibilidad: (perfil) => api.put('/accessibility-profile', perfil),
 
     // reminders
     feed: (userId, { from, to } = {}) => {
