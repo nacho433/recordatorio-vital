@@ -94,9 +94,16 @@ services:
     env_file: ./services/reports/.env.example
 
   prediction:
-    build: ./services/prediction
+    build:
+      context: ./services/prediction
+      target: runtime
     ports: ["8001:8000"]
-    depends_on: [postgres, redis]
+    env_file: ./services/prediction/.env.example
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
 
   health:
     build: ./services/health
@@ -120,6 +127,17 @@ services:
     profiles: ["test"]
     environment:
       TEST_REDIS_URL: redis://redis:6379/13
+      TEST_DATABASE_URL: postgres://rv_user:rv_pass@postgres:5432/recordatorio_vital_test
+    depends_on: [postgres, redis]
+
+  # Tests de prediction dentro de su imagen (npm run test:prediction)
+  prediction-test:
+    build:
+      context: ./services/prediction
+      target: test
+    profiles: ["test"]
+    environment:
+      TEST_REDIS_URL: redis://redis:6379/12
       TEST_DATABASE_URL: postgres://rv_user:rv_pass@postgres:5432/recordatorio_vital_test
     depends_on: [postgres, redis]
 

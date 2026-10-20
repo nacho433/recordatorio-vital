@@ -249,6 +249,12 @@ Decisiones:
 - el asistente usa Claude Haiku 5.5 con proxy en el servicio `voice`, y no guarda el texto de las conversaciones;
 - la alerta proactiva va solo a la persona.
 
-**Próximo paso:** etapa 7.0, la base del servicio `prediction`.
+- Hecho: 7.0, base del servicio `prediction`, con la misma estructura que `health`:
+  - JWT reverificado, errores uniformes y pool `psycopg`;
+  - bus en Python para publicar y **consumir** con la semántica del Node: grupo, ack, reclamo de pendientes, descarte tras 5 entregas e idempotencia;
+  - tests con `npm run test:prediction`, dentro de Docker;
+  - dependencias viejas sin usar reemplazadas (SQLAlchemy y psycopg2 por psycopg 3; scikit-learn actualizado).
+
+**Próximo paso:** etapa 7.1, la migración del esquema `prediction` con las columnas del plan.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

@@ -13,6 +13,7 @@
     "up": "docker-compose up --build",
     "down": "docker-compose down",
     "test": "npm test --workspaces --if-present",
-    "test:health": "docker compose run --rm --build health-test"
+    "test:health": "docker compose run --rm --build health-test",
+    "test:prediction": "docker compose run --rm --build prediction-test"
   }
 }
