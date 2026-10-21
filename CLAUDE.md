@@ -298,7 +298,7 @@ Decisiones:
 - Cierre (2026-10-20): `bash scripts/e2e-ia.sh` encadena la alerta proactiva, la tendencia y el asistente (filtro sin clave; respuesta del modelo si hay clave).
   - Se corrigieron dos fragilidades de los tests: la comparación entre relojes de la PC y del contenedor, y la búsqueda de subcadenas de 2 bytes en texto cifrado. Ahora se verifica la estructura de AES-GCM.
 
-**Fase 8 (motor de accesibilidad) en curso.** El plan aprobado está en [`docs/fase-8-accesibilidad.md`](docs/fase-8-accesibilidad.md).
+**Fase 8 (motor de accesibilidad) completa en código, pendiente de prueba en dispositivo.** El plan aprobado está en [`docs/fase-8-accesibilidad.md`](docs/fase-8-accesibilidad.md).
 
 Decisiones:
 - tres niveles (`estandar`, `asistido`, `maximo`) que solo cambian la presentación: letra, contraste, tamaño de los toques y espacio. Nunca la estructura (regla 7.6); un test de estructura lo verifica;
@@ -342,6 +342,12 @@ Decisiones:
   - **la persona siempre puede revertirlo desde su teléfono:** texto fijo en el panel, "Siempre decidís vos" en la app y una tarjeta en "Hoy" con "Volver a {anterior}" (`cambio_remoto` dentro del JSON del perfil en `sync_meta`, sin columna nueva);
   - el contrato verifica que el cambio llega al teléfono y que la reversión llega al panel.
 
-**Próximo paso:** cierre de la Fase 8 (checklist en el teléfono y commit de cierre).
+- Cierre (2026-10-20):
+  - verificación final en verde: raíz, app (197 tests y 12 casos de estructura) y contrato (17);
+  - checklist "Cierre de la Fase 8: recorrido en los 3 niveles" en `apps/mobile/README.md`, con capturas de "Hoy" en los 3 niveles para el anexo.
+
+**Pendiente en dispositivo:** el recorrido de cierre y los checklists 8.1, 8.2b y 8.3 (`apps/mobile/README.md` y `apps/web/README.md`).
+
+**Próximo paso:** Fase 9 (integración, pruebas y despliegue), empezando por proponer su plan. Antes conviene correr en el teléfono los checklists pendientes de las fases 3 a 8, porque la Fase 9 los da por base.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

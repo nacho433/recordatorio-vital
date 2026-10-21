@@ -187,6 +187,26 @@ EXPO_PUBLIC_CODIGO_PILOTO=<código que elija quien supervisa>
 | 6 | "Exportar CSV" → guardar en Drive o mandar por correo → "Sí, se guardó" | El CSV tiene las columnas acordadas, sin nombres; la sesión queda "exportada" |
 | 7 | "Borrar sesiones exportadas" | Desaparecen del teléfono |
 
+## Cierre de la Fase 8: recorrido en los 3 niveles (regla 7.6)
+
+En **Android**, con la app recompilada (incluye `expo-sharing` y `expo-file-system`). Antes, pasar los checklists 8.1, 8.2b y 8.3 (este último en `apps/web/README.md`). Este recorrido verifica lo que el test de estructura no puede ver: que en el teléfono real **nada se mueve, nada desaparece y nada se corta**.
+
+Para cada nivel (**Estándar**, **Asistido** y **Máximo**), elegido en "Tamaño y contraste":
+
+| # | Pantalla | Resultado esperado en los 3 niveles |
+|---|---|---|
+| 1 | "Hoy" con una toma pendiente y una confirmada | Mismo orden: saludo, "Necesito ayuda" arriba de todo, estado de sincronización, tarjetas y tomas. "Ya la tomé" entra entero en la tarjeta |
+| 2 | "Necesito ayuda" → confirmación | Los dos botones visibles sin desplazar; la cuenta de 10 s se lee completa |
+| 3 | Alarma de una toma (programar una para dentro de 2 min) | La notificación y su acción "Ya la tomé" no cambian con el nivel: las dibuja el sistema |
+| 4 | Responder con la voz | Los botones de respaldo aparecen en el mismo lugar si no entiende |
+| 5 | Asistente | Campo, "Enviar" y "Llamar a …" visibles; las respuestas largas se desplazan |
+| 6 | "Agregar remedio" | Todos los campos y "Guardar" se alcanzan con scroll; ninguna etiqueta se corta |
+| 7 | Con las tarjetas de sugerencia (8.2a) y de cambio remoto (8.3) a la vez | Las dos se leen enteras y no tapan "Necesito ayuda" |
+| 8 | Con un acompañante: "Mis acompañantes" y la vista del cuidador | Mismo orden en los 3 niveles |
+| 9 | A pleno sol o con el brillo bajo, en Asistido y Máximo | El contraste alto se lee bien (validado AAA por función; esto es la prueba real) |
+
+**Para el anexo de la tesina:** sacar una captura de "Hoy" en cada nivel con los mismos datos. Las tres capturas muestran la regla 7.6: cambian el tamaño y el contraste, no la estructura.
+
 ## Prueba manual del asistente (checklist de la Fase 7.6)
 
 Se valida en **Android**, por coherencia con el piloto (el código es multiplataforma). Requiere conexión y la clave de la API configurada en el servicio voice (ver `services/voice/README.md`).

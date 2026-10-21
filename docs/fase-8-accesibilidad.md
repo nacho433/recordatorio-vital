@@ -218,6 +218,17 @@ CREATE INDEX IF NOT EXISTS idx_estudio_eventos_sesion ON estudio_eventos (sesion
 - **Verificación visual en el nivel `maximo` (1,5x), pedido de Ignacio:** a ojo, en el teléfono, que **ningún texto se corte** y que **el desplazamiento (scroll) funcione** donde haga falta. El test de estructura comprueba el orden y la presencia de los elementos, pero no ve el desbordamiento visual.
 - `docs/fase-8-accesibilidad.md`, CLAUDE.md y el commit `Fase 8: motor de accesibilidad completo`.
 
+### Resultado del cierre (2026-10-20)
+- **Fase 8 completa en código:** 8.0, 8.1, 8.2a, 8.2b y 8.3, cada una en su commit con los tests en verde.
+- **Verificación final:** `npm test` de la raíz en verde; la app con 197 tests y 12 casos del test de estructura (iguales en los 3 niveles); el contrato contra el backend real con 17 de 17.
+- **Checklist en el teléfono:** "Cierre de la Fase 8: recorrido en los 3 niveles" en `apps/mobile/README.md`, junto con los checklists 8.1, 8.2b y 8.3. Incluye la verificación visual en `maximo` y las capturas de "Hoy" en los 3 niveles para el anexo.
+- **Pendiente en dispositivo:** ese recorrido y los checklists 8.1, 8.2b y 8.3. La fase queda cerrada en código. Igual que en las fases 3, 5 y 6, lo que falta es propio del teléfono: desbordamiento visual, negociación real de los toques y legibilidad con luz real.
+- **Equilibrio autonomía/cuidador, para la defensa:**
+  - el motor solo sugiere y nunca baja de nivel;
+  - el panel puede cambiar el nivel solo con `gestion_completa`, y **el servidor** fuerza `ajuste_manual = true` para que el motor no lo pise;
+  - la persona recibe el aviso del cambio y lo revierte con un toque, también sin red;
+  - todo sin tablas nuevas: el aviso vive en `sync_meta`.
+
 ## Riesgos y límites (para la defensa)
 - **Refactor del tema (15 archivos):** es el mayor costo de la fase; el test de estructura evita romper la regla 7.6.
 - **Umbrales sin datos reales:** se fijan con criterio y se documentan como hipótesis que el piloto tiene que ajustar.
