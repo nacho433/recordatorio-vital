@@ -158,6 +158,24 @@ CREATE INDEX IF NOT EXISTS idx_estudio_eventos_sesion ON estudio_eventos (sesion
   - los tests cubren abrir y cerrar una sesión, el conteo de toques fallidos y de tiempos de tarea, que el registro sobreviva al cierre de sesión y el formato del CSV (columnas y anonimización);
   - la capa de conteo no cambia el árbol de elementos (test de estructura).
 
+### Ajustes aprobados al empezar la 8.2 (2026-10-20)
+- **Se parte en dos commits:**
+  - **8.2a:** telemetría del motor, reglas y sugerencias;
+  - **8.2b:** instrumentación del piloto (`estudio_sesiones` / `estudio_eventos`, toques fallidos, tareas y exportación).
+- **La demora se registra al confirmar:** la copia local del feed solo guarda 48 h, así que no alcanza para la ventana de 7 días de la regla R2.
+- **Toques fallidos (8.2b):** se cuentan con el sistema de "responder" de React Native. Una capa raíz invisible solo recibe el toque si ningún elemento tocable lo reclamó; lo cuenta y no lo reclama. No mueve ni tapa nada (regla 7.6).
+- **Código de acceso del piloto:**
+  - se define al compilar, con la variable de entorno `EXPO_PUBLIC_CODIGO_PILOTO`, **fuera del repo**;
+  - **límite honesto:** queda dentro de la app compilada. **Evita la entrada accidental de la persona, pero no es seguridad fuerte.** Es suficiente para una sesión supervisada, donde quien supervisa está presente.
+
+### Resultado de la 8.2a (2026-10-20)
+- **Reglas R1 a R4** como funciones puras en `@rv/client` (`accesibilidad/reglas.js`), con la tabla en el propio código. Los tests prueban que cada regla dispara con su historial y solo esa, la histéresis, que nunca baja, el silencio de 7 días y `ajuste_manual`.
+- **Telemetría solo local:** un test verifica que nada de la telemetría viaje al servidor.
+- **Aceptar una sugerencia no marca `ajuste_manual`:** el motor puede volver a sugerir subir más adelante. Elegir a mano sí lo marca y congela el motor.
+- **R1 se mira una sola vez,** al primer uso: si la letra del sistema no es grande, no se vuelve a evaluar.
+- **El doble toque se cuenta en el botón base sin cambiar lo que hace:** un contexto opcional que, sin proveedor, no cuenta nada.
+- **Estructura:** las 9 referencias previas siguen idénticas; se sumaron la tarjeta de sugerencia y el selector de nivel (11 casos).
+
 ## Etapa 8.3: Panel (ver siempre; cambiar con `gestion_completa`)
 - **auth:**
   - `GET` / `PUT /accessibility-profile/users/:userId`;

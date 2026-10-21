@@ -21,3 +21,7 @@ export { TEXTOS_VOZ } from './voz/textos.js';
 export {
   NIVELES, NIVELES_ORDEN, esNivel, perfilDeNivel, nivelDePerfil, nivelSiguiente,
 } from './accesibilidad/niveles.js';
+export {
+  evaluar as evaluarAccesibilidad, registrarDemora, registrarToqueAccidental, registrarVoz, silenciarDesde,
+  fechaLocal, MOTIVOS as MOTIVOS_ACCESIBILIDAD, UMBRALES as UMBRALES_ACCESIBILIDAD,
+} from './accesibilidad/reglas.js';

@@ -98,6 +98,16 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
   - **offline-first:** el nivel se aplica y se guarda en el teléfono al instante; el sync lo concilia con auth. Los conflictos se resuelven sin comparar relojes, salvo cuando cambiaron los dos lados. Al cerrar sesión vuelve al estándar;
   - **test de estructura** (`src/__tests__/estructura.test.js`): 9 pantallas y componentes con el mismo árbol en los 3 niveles y contra una referencia fijada antes del refactor;
   - **contraste validado por función** (`src/ui/__tests__/contraste.test.js`).
+- **Motor de accesibilidad por reglas (Fase 8.2a):**
+  - la **telemetría queda solo en el teléfono**: contadores por día de los últimos 7 días en `sync_meta`. Nunca se envía y se borra al cerrar sesión. Se registra:
+    - la demora al confirmar una toma (al confirmar, porque la copia del feed solo dura 48 h);
+    - la voz no entendida (de la métrica de cada conversación);
+    - los toques accidentales: "No, fue sin querer" y doble toque sobre el mismo botón (< 600 ms);
+  - **reglas R1 a R4** en `@rv/client` (`accesibilidad/reglas.js`), con histéresis de 4 días y siempre de a un nivel hacia arriba;
+  - **la tarjeta de sugerencia en "Hoy"** explica el motivo y deja decidir:
+    - **Sí:** aplica el nivel sin marcarlo como manual;
+    - **No:** silencia el motor 7 días;
+    - con un nivel elegido a mano, el motor no sugiere nada.
 - **Orden del motor de sync:** pedidos de ayuda → confirmaciones → métricas de voz → lecturas de presión → feed y acompañantes → alarmas.
 
 ## Prueba manual en dispositivos (checklist de la Fase 3)
@@ -149,6 +159,9 @@ En **Android**, con la app recompilada.
 | 4 | Quitar el modo avión y esperar la sincronización | En auth queda `maximo` (lo puede ver el acompañante en la 8.3) |
 | 5 | **En Máximo (1,5x), recorrer a ojo "Hoy", el botón de ayuda, la voz, el asistente, los formularios y "Mis acompañantes"** | **Ningún texto se corta y el desplazamiento (scroll) funciona donde hace falta.** El test de estructura no ve el desbordamiento visual: este paso es obligatorio |
 | 6 | Cerrar sesión y entrar con otra persona | La app vuelve al nivel de esa persona (estándar si nunca eligió) |
+| 7 | (8.2a) Con la letra del sistema operativo en "grande" (Ajustes de Android), primer uso | "Hoy" muestra la sugerencia con el motivo "Tu teléfono está configurado con letra grande" |
+| 8 | Responder "No, así está bien" | La tarjeta desaparece y no vuelve en 7 días |
+| 9 | Elegir un nivel a mano en "Tamaño y contraste" | El motor no vuelve a sugerir |
 
 ## Prueba manual del asistente (checklist de la Fase 7.6)
 

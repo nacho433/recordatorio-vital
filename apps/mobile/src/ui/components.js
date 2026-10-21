@@ -1,8 +1,15 @@
 // Componentes base accesibles (tamaño, contraste y etiquetas para lector de pantalla).
 // Fase 8.1: los estilos salen del tema del nivel de accesibilidad (useEstilos):
 // cambian tamaños, contraste y espacios, nunca la estructura (regla 7.6).
+import { createContext, useContext, useRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useEstilos, useTema } from './tema';
+
+// Fase 8.2a: telemetría del motor de accesibilidad. Un doble toque sobre el
+// mismo botón (dos en menos de 600 ms) se cuenta como toque accidental. Solo se
+// cuenta: el botón hace lo mismo que siempre. Sin proveedor, no se cuenta nada.
+export const ToquesContext = createContext(null);
+const DOBLE_TOQUE_MS = 600;
 
 export function Pantalla({ children, scroll = true }) {
   const s = useEstilos(crearEstilos);
@@ -27,6 +34,14 @@ export function Parrafo({ children, suave = false }) {
 export function Boton({ titulo, onPress, variante = 'primario', deshabilitado = false, cargando = false, etiqueta, testID }) {
   const s = useEstilos(crearEstilos);
   const v = s.variantes[variante];
+  const toques = useContext(ToquesContext);
+  const ultimo = useRef(0);
+  const alPresionar = (...args) => {
+    const t = Date.now();
+    if (t - ultimo.current < DOBLE_TOQUE_MS) toques?.toqueRepetido();
+    ultimo.current = t;
+    return onPress?.(...args);
+  };
   return (
     <Pressable
       testID={testID}
@@ -34,7 +49,7 @@ export function Boton({ titulo, onPress, variante = 'primario', deshabilitado = 
       accessibilityLabel={etiqueta || titulo}
       accessibilityState={{ disabled: deshabilitado || cargando, busy: cargando }}
       disabled={deshabilitado || cargando}
-      onPress={onPress}
+      onPress={alPresionar}
       style={({ pressed }) => [s.boton, v.boton, (deshabilitado || cargando) && s.deshabilitado, pressed && s.presionado]}
     >
       {cargando ? <ActivityIndicator color={v.texto.color} /> : <Text style={[s.botonTexto, v.texto]}>{titulo}</Text>}

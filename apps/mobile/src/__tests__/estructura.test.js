@@ -14,6 +14,8 @@ import { PedidoDeAyuda } from '../salud/PedidoDeAyuda';
 import { ExplicacionAyuda } from '../salud/ExplicacionAyuda';
 import { ConexionPresion } from '../salud/ConexionPresion';
 import { Conversacion } from '../asistente/Conversacion';
+import { TarjetaSugerencia } from '../accesibilidad/TarjetaSugerencia';
+import { SelectorDeNivel } from '../accesibilidad/SelectorDeNivel';
 import { Campo, Mensaje, Opciones } from '../ui/components';
 
 jest.mock('expo-router', () => {
@@ -44,6 +46,7 @@ jest.mock('../sync', () => {
       estado: async () => ({ ultimaSyncOk: null, pendientes: 0, caidasPendientes: 0 }),
       ayudaExplicada: async () => false,
       presionPospuesta: async () => false,
+      sugerenciaAccesibilidad: async () => null,
       suscribir: () => () => {},
       sincronizar: async () => ({}),
       confirmar: async () => true,
@@ -103,6 +106,16 @@ const CASOS = {
     ui: () => <Conversacion enviar={nada} contexto={nada} hablar={nada} detener={nada} acompanantes={nada} llamar={nada} />,
     listo: 'Enviar',
   },
+  sugerencia_accesibilidad: {
+    ui: () => (
+      <TarjetaSugerencia
+        sugerencia={{ regla: 'R3', nivelSugerido: 'asistido', motivo: 'Notamos algunos toques sin querer en los botones.', pregunta: '¿Querés letras y botones más grandes?' }}
+        onResponder={nada}
+      />
+    ),
+    listo: 'Sí, más grande',
+  },
+  selector_de_nivel: { ui: () => <SelectorDeNivel nivel='asistido' onElegir={nada} />, listo: 'Elegido' },
   componentes_base: {
     ui: () => (
       <>

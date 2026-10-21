@@ -320,6 +320,13 @@ Decisiones:
   - pantalla "Tamaño y contraste" con vista previa real;
   - checklist 8.1, con la verificación visual en `maximo`.
 
-**Próximo paso:** etapa 8.2 (freno), telemetría local, motor de reglas con sugerencias y la instrumentación del piloto (`estudio_sesiones` / `estudio_eventos`).
+- La 8.2 se partió en dos commits: 8.2a (motor de reglas) y 8.2b (instrumentación del piloto). El código del piloto va en `EXPO_PUBLIC_CODIGO_PILOTO`, fuera del repo: evita la entrada accidental, pero no es seguridad fuerte.
+
+- Hecho: 8.2a, motor de reglas:
+  - telemetría solo local de 7 días (demora al confirmar, voz no entendida, toques accidentales);
+  - reglas R1 a R4 puras en `@rv/client`, con histéresis; nunca baja; `ajuste_manual` congela el motor y un "No" silencia 7 días;
+  - tarjeta de sugerencia en "Hoy" con el motivo en lenguaje simple.
+
+**Próximo paso:** etapa 8.2b, instrumentación del piloto: tablas `estudio_sesiones` / `estudio_eventos` (migración local v4), toques fallidos, tareas y CSV.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

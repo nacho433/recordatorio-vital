@@ -2,7 +2,7 @@
 // Lee del teléfono (SQLite), así funciona sin conexión; confirmar es local y
 // se sube cuando haya red.
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, PixelRatio, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
 import { healthConnect, motor } from '../../sync';
@@ -16,6 +16,7 @@ import { BOTON_AYUDA_DISPONIBLE, SALUD_DISPONIBLE } from '../../salud/plataforma
 import { ConexionPresion } from '../../salud/ConexionPresion';
 import { ExplicacionAyuda } from '../../salud/ExplicacionAyuda';
 import { pedirPermiso } from '../../salud/ubicacion';
+import { TarjetaSugerencia } from '../../accesibilidad/TarjetaSugerencia';
 
 export default function Hoy() {
   const styles = useEstilos(crearEstilos);
@@ -26,6 +27,7 @@ export default function Hoy() {
   const [ofrecerAlarma, setOfrecerAlarma] = useState(false);
   const [explicarAyuda, setExplicarAyuda] = useState(false);
   const [presionPospuesta, setPresionPospuesta] = useState(false);
+  const [sugerencia, setSugerencia] = useState(null);
 
   const cargar = useCallback(async () => {
     const { desde, hasta } = rangoDelDia();
@@ -33,6 +35,8 @@ export default function Hoy() {
     setEstado(await motor.estado());
     if (BOTON_AYUDA_DISPONIBLE) setExplicarAyuda(!(await motor.ayudaExplicada()));
     if (SALUD_DISPONIBLE) setPresionPospuesta(await motor.presionPospuesta());
+    // Motor de accesibilidad (8.2a): sugerencia por reglas; la persona decide
+    setSugerencia(await motor.sugerenciaAccesibilidad({ escalaSistema: PixelRatio.getFontScale() }).catch(() => null));
   }, [user.id]);
 
   useEffect(() => {
@@ -83,6 +87,10 @@ export default function Hoy() {
         />
       ) : null}
       <EstadoSync estado={estado} />
+      <TarjetaSugerencia
+        sugerencia={sugerencia}
+        onResponder={async (si) => { const s = sugerencia; setSugerencia(null); await motor.responderSugerencia(s, si); }}
+      />
       {SALUD_DISPONIBLE ? (
         <ConexionPresion
           fuente={healthConnect}

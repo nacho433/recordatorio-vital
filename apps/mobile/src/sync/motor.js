@@ -13,6 +13,7 @@
 // se encola primero, pero se intenta enviar en el momento, sin esperar al sync.
 import * as caidasRepo from '../db/caidasRepo';
 import * as perfilLocal from '../accesibilidad/perfilLocal';
+import * as telemetria from '../accesibilidad/telemetria';
 import * as feedRepo from '../db/feedRepo';
 import * as colaRepo from '../db/colaRepo';
 import * as metaRepo from '../db/metaRepo';
@@ -323,7 +324,11 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLectu
       const db = await getDb();
       const t = ahora().toISOString();
       const nueva = await colaRepo.encolar(db, { instancia_id: instanciaId, canal, confirmado_en: t, creado_en: t });
-      if (nueva) await feedRepo.marcarConfirmado(db, instanciaId, { canal, confirmado_en: t });
+      if (nueva) {
+        const fila = await feedRepo.obtener(db, instanciaId);
+        await feedRepo.marcarConfirmado(db, instanciaId, { canal, confirmado_en: t });
+        await telemetria.anotarConfirmacion(db, fila, ahora()).catch(() => {}); // nunca frena una confirmación
+      }
       await alarmas.cancelar(instanciaId);
       avisar();
       motor.avisarTrabajoNuevo();
@@ -363,6 +368,30 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLectu
     // también sin red, y el sync lo concilia con auth
     async perfilAccesibilidad() {
       return perfilLocal.leer(await getDb());
+    },
+
+    // Motor de accesibilidad (8.2a): telemetría local y sugerencias
+    async registrarToqueAccidental() {
+      await telemetria.anotarToqueAccidental(await getDb(), ahora()).catch(() => {});
+    },
+
+    async sugerenciaAccesibilidad({ escalaSistema = 1 } = {}) {
+      const db = await getDb();
+      const perfil = await perfilLocal.leer(db);
+      return telemetria.sugerencia(db, { nivel: perfil.nivel, ajusteManual: perfil.ajuste_manual, escalaSistema, ahora: ahora() });
+    },
+
+    // Sí: se aplica sin marcar ajuste_manual (el motor puede volver a sugerir
+    // subir más adelante). No: se silencia 7 días.
+    async responderSugerencia(sugerencia, aceptada) {
+      const db = await getDb();
+      if (aceptada) {
+        await telemetria.aceptar(db);
+        return motor.elegirNivel(sugerencia.nivelSugerido, { ajusteManual: false });
+      }
+      await telemetria.rechazar(db, ahora());
+      avisar();
+      return null;
     },
 
     async elegirNivel(nivel, { ajusteManual = true } = {}) {
@@ -412,6 +441,7 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLectu
     async registrarMetricaVoz(metrica) {
       const db = await getDb();
       await metricasVozRepo.encolar(db, { ...metrica, creado_en: ahora().toISOString() });
+      await telemetria.anotarVoz(db, metrica, ahora()).catch(() => {});
       motor.avisarTrabajoNuevo();
     },
 

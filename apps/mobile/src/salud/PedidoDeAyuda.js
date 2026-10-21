@@ -12,7 +12,7 @@ import { useEstilos, useTema } from '../ui/tema';
 
 export const CANCELA_SOLA_MS = 10000;
 
-export function PedidoDeAyuda({ pedirAyuda, obtenerUbicacion, acompanantes, llamar, onCerrar, cancelaSolaMs = CANCELA_SOLA_MS }) {
+export function PedidoDeAyuda({ pedirAyuda, obtenerUbicacion, acompanantes, llamar, onCerrar, onSinQuerer, cancelaSolaMs = CANCELA_SOLA_MS }) {
   const styles = useEstilos(crearEstilos);
   const { colors } = useTema();
   const [paso, setPaso] = useState('confirmar'); // confirmar | enviando | avisado | sin_aviso
@@ -49,7 +49,7 @@ export function PedidoDeAyuda({ pedirAyuda, obtenerUbicacion, acompanantes, llam
         <Titulo>¿Pedir ayuda?</Titulo>
         <Parrafo>Vamos a avisar a tus acompañantes que necesitás ayuda.</Parrafo>
         <Boton titulo="Sí, pedir ayuda" variante="emergencia" onPress={confirmar} />
-        <Boton titulo="No, fue sin querer" variante="secundario" onPress={onCerrar} />
+        <Boton titulo="No, fue sin querer" variante="secundario" onPress={() => { onSinQuerer?.(); onCerrar(); }} />
         <Parrafo suave>Si no elegís nada, se cancela solo en {segundos} segundos.</Parrafo>
       </Pantalla>
     );

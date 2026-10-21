@@ -23,6 +23,7 @@ export default function Ayuda() {
         obtenerUbicacion={() => ubicacionActual()}
         acompanantes={() => motor.acompanantes()}
         llamar={llamar}
+        onSinQuerer={() => motor.registrarToqueAccidental()}
         onCerrar={cerrar}
       />
     </>

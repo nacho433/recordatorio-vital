@@ -13,6 +13,10 @@ export const CLAVES = {
   PRESION_POSPUESTA: 'presion_pospuesta',
   // Fase 8.1: nivel de accesibilidad local (JSON; ver src/accesibilidad/perfilLocal.js)
   PERFIL_ACCESIBILIDAD: 'perfil_accesibilidad',
+  // Fase 8.2a: telemetría local del motor (7 días) y estado de las sugerencias
+  TELEMETRIA_ACCESIBILIDAD: 'telemetria_accesibilidad',
+  SUGERENCIA_SILENCIADA_HASTA: 'sugerencia_silenciada_hasta',
+  R1_EVALUADA: 'accesibilidad_r1_evaluada',
 };
 
 export async function leer(db, clave) {

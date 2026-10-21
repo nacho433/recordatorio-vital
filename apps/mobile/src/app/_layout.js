@@ -7,6 +7,11 @@ import { usePush } from '../push/usePush';
 import { auth } from '../services';
 import { TemaProvider, useTema } from '../ui/tema';
 import { useNivelAccesibilidad } from '../accesibilidad/useNivelAccesibilidad';
+import { ToquesContext } from '../ui/components';
+import { motor } from '../sync';
+
+// Telemetría local del motor de accesibilidad (solo cuenta; nunca sale del teléfono)
+const TOQUES = { toqueRepetido: () => motor.registrarToqueAccidental() };
 
 function Navegacion() {
   const { status } = useAuth();
@@ -21,8 +26,10 @@ export default function RootLayout() {
     <AuthProvider controller={auth}>
       {/* Nivel de accesibilidad de la persona (Fase 8): presentación, nunca estructura */}
       <TemaProvider nivel={nivel}>
-        <StatusBar style="dark" />
-        <Navegacion />
+        <ToquesContext.Provider value={TOQUES}>
+          <StatusBar style="dark" />
+          <Navegacion />
+        </ToquesContext.Provider>
       </TemaProvider>
     </AuthProvider>
   );

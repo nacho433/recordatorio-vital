@@ -787,6 +787,176 @@ exports[`estructura de la interfaz (regla 7.6) pedido_de_ayuda: igual a la refer
 }
 `;
 
+exports[`estructura de la interfaz (regla 7.6) selector_de_nivel: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "etiqueta": "Nivel Estándar",
+      "hijos": [
+        {
+          "hijos": [
+            "Estándar",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Letra grande y botones amplios.",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Ejemplo: Enalapril 10 mg, a las 20:00",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "etiqueta": "Elegir Estándar",
+          "hijos": [
+            {
+              "hijos": [
+                "Elegir Estándar",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+      ],
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "Nivel Asistido, el que usás ahora",
+      "hijos": [
+        {
+          "hijos": [
+            "Asistido",
+            " (el que usás ahora)",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Letra más grande, más contraste y más espacio entre botones.",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Ejemplo: Enalapril 10 mg, a las 20:00",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "etiqueta": "Elegido",
+          "hijos": [
+            {
+              "hijos": [
+                "Elegido",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+      ],
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "Nivel Máximo",
+      "hijos": [
+        {
+          "hijos": [
+            "Máximo",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "La letra y los botones más grandes, con el mayor contraste.",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Ejemplo: Enalapril 10 mg, a las 20:00",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "etiqueta": "Elegir Máximo",
+          "hijos": [
+            {
+              "hijos": [
+                "Elegir Máximo",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+      ],
+      "tipo": "View",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
+exports[`estructura de la interfaz (regla 7.6) sugerencia_accesibilidad: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "etiqueta": "Sugerencia de tamaño y contraste",
+  "hijos": [
+    {
+      "hijos": [
+        "Notamos algunos toques sin querer en los botones.",
+        " ",
+        "¿Querés letras y botones más grandes?",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "Letra más grande, más contraste y más espacio entre botones.",
+        " Podés cambiarlo cuando quieras en «Tamaño y contraste».",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Sí, más grande",
+      "hijos": [
+        {
+          "hijos": [
+            "Sí, más grande",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "No, así está bien",
+      "hijos": [
+        {
+          "hijos": [
+            "No, así está bien",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
 exports[`estructura de la interfaz (regla 7.6) tarjeta_hecha: igual a la referencia y en los 3 niveles 1`] = `
 {
   "etiqueta": "Remedio Enalapril 10 mg, 20:00, Hecho ✓",

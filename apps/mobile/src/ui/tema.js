@@ -105,6 +105,6 @@ export const PARES_DE_TEXTO = [
   ['primario', 'fondo'], ['primarioTexto', 'primario'], ['primarioTexto', 'exito'], ['primarioTexto', 'alerta'],
   ['exito', 'exitoFondo'], ['exito', 'fondo'], ['aviso', 'avisoFondo'], ['alerta', 'alertaFondo'], ['alerta', 'fondo'],
   ['texto', 'exitoFondo'], ['texto', 'avisoFondo'], ['texto', 'alertaFondo'], ['texto', 'primarioFondo'],
-  ['textoSuave', 'avisoFondo'], ['textoSuave', 'alertaFondo'], ['textoSuave', 'exitoFondo'],
+  ['textoSuave', 'avisoFondo'], ['textoSuave', 'alertaFondo'], ['textoSuave', 'exitoFondo'], ['textoSuave', 'primarioFondo'],
 ];
 export const PARES_DE_CONTROLES = [['borde', 'fondo'], ['primario', 'fondo'], ['alerta', 'fondo']];
