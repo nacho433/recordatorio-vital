@@ -348,6 +348,8 @@ Decisiones:
 
 **Pendiente en dispositivo:** el recorrido de cierre y los checklists 8.1, 8.2b y 8.3 (`apps/mobile/README.md` y `apps/web/README.md`).
 
-**Próximo paso:** Fase 9 (integración, pruebas y despliegue), empezando por proponer su plan. Antes conviene correr en el teléfono los checklists pendientes de las fases 3 a 8, porque la Fase 9 los da por base.
+**Requisito previo a la Fase 9 (decisión del 2026-10-20):** correr **juntos, en un Android físico y en verde** los checklists de dispositivo de las fases 3, 5, 6, 7.6 y 8, idealmente en el Samsung con el Galaxy Watch. La lista, la preparación, el registro y el criterio de "en verde" están en [`docs/requisito-fase-9-linea-base-dispositivo.md`](docs/requisito-fase-9-linea-base-dispositivo.md). **La Fase 9 no se planifica ni se empieza hasta tener esa línea base.**
+
+**Próximo paso:** la corrida en dispositivo. Después, proponer el plan de la Fase 9.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

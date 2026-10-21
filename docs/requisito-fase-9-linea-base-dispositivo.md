@@ -1,0 +1,51 @@
+# Requisito previo a la Fase 9: línea base en dispositivo
+
+> **Decisión de Ignacio (2026-10-20):** la Fase 9 (integración, pruebas y despliegue) **no se planifica ni se empieza** hasta que los checklists de dispositivo de las fases 3, 5, 6, 7.6 y 8 se hayan corrido **juntos, en un Android físico y en verde**.
+
+## Por qué
+- Las fases 3 a 8 están completas en código. La lógica y el contrato con el backend están cubiertos por tests, pero cada fase dejó pendiente lo que solo se puede ver en el teléfono: alarmas a horario, permisos, reinicio, push real, voz, Health Connect, botón de ayuda y desbordamiento visual.
+- La Fase 9 (e2e, carga, Cloud Run, Cloud SQL, Firebase) parte de que eso funciona. Desplegar sin esta línea base mezclaría fallas del dispositivo con fallas del despliegue, y serían difíciles de separar.
+- Correrlos **juntos** sobre la misma compilación da una sola línea base, coherente y fechada, para la tesina.
+
+## Equipo
+- **Ideal:** un teléfono **Samsung** con Android 13 o superior y un **Galaxy Watch 4 o posterior** con Samsung Health Monitor calibrado en las últimas 4 semanas. Es la única combinación que cubre la 6.3b (regla 7.5).
+- **Mínimo, si no hay reloj:** un Android 13+. La 6.3b queda como **no ejecutada**, nunca como "en verde", y se anota el motivo.
+- **Antes que nada:** verificar que Samsung Health Monitor esté disponible en Argentina para ese modelo de reloj (paso 1 de la 6.3b).
+
+## Preparación (una sola vez)
+1. Entorno levantado (`docker compose up -d`) y la PC y el teléfono en la misma red.
+2. **Una sola compilación** con `npm run android` en `apps/mobile`, con:
+   - `EXPO_PUBLIC_CODIGO_PILOTO` en `apps/mobile/.env`, fuera del repo;
+   - FCM configurado (`PUSH_PROVIDER=fcm`) para el push real;
+   - `ANTHROPIC_API_KEY` solo en el entorno de `voice`, para la 7.6.
+3. El español descargado para el reconocimiento de voz.
+4. Una persona y un acompañante de prueba vinculados, con remedios cargados.
+
+## Checklists a correr (en este orden)
+| # | Checklist | Dónde | Requiere | Resultado |
+|---|---|---|---|---|
+| 1 | Fase 3: app base, alarmas, sync, push | `apps/mobile/README.md` | Android | ☐ |
+| 2 | Fase 5: voz | `apps/mobile/README.md` | Android 13+ | ☐ |
+| 3 | Fase 6.3a: botón de ayuda | `apps/mobile/README.md` | Android | ☐ |
+| 4 | Fase 6.3b: presión del reloj | `apps/mobile/README.md` | Samsung + Galaxy Watch | ☐ |
+| 5 | Fase 6.4: salud en el panel (con datos reales del reloj) | `apps/web/README.md` | Navegador | ☐ |
+| 6 | Fase 7.6: asistente con la clave real | `apps/mobile/README.md` | Android y la clave | ☐ |
+| 7 | Fase 8.1: tamaño y contraste | `apps/mobile/README.md` | Android | ☐ |
+| 8 | Fase 8.2b: sesión de estudio del piloto | `apps/mobile/README.md` | Android y el código del piloto | ☐ |
+| 9 | Fase 8.3: nivel desde el panel | `apps/web/README.md` | Navegador y Android | ☐ |
+| 10 | Cierre de la Fase 8: recorrido en los 3 niveles | `apps/mobile/README.md` | Android | ☐ |
+
+La 6.4 y la 8.3 se corren en el navegador, pero entran acá porque dependen de datos que genera el teléfono.
+
+## Registro de la corrida (completar)
+- **Fecha:**
+- **Teléfono (modelo y versión de Android):**
+- **Reloj (modelo y versión de Samsung Health Monitor):**
+- **Commit de la compilación:**
+- **Fallas encontradas:** cada una con su checklist y su número de paso. Se corrige en un commit que la referencie y **se vuelve a correr el checklist completo** afectado.
+- **Capturas para el anexo:** "Hoy" en los 3 niveles (cierre de la Fase 8).
+
+## Criterio de "en verde"
+- Los 10 checklists pasan en la misma compilación, o en una posterior que solo corrige fallas encontradas acá.
+- Un paso que no se pudo correr (por ejemplo, sin reloj) se anota como **no ejecutado**, con el motivo, y no cuenta como verde. Seguir sin él es una decisión explícita de Ignacio, que se registra acá.
+- Cuando todo esté en verde, se anota en CLAUDE.md y recién ahí se propone el plan de la Fase 9.
