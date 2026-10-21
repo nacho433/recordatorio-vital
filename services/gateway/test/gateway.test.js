@@ -223,3 +223,16 @@ test('salud: lectura con vínculo; resolver una caída exige gestion_completa', 
   assert.equal(propia.body.url, '/salud/caidas');
   assert.equal((await request(app).post('/salud/caidas')).status, 401);
 });
+
+test('accessibility-profile: ver el de otra persona exige vínculo; cambiarlo, gestion_completa', async () => {
+  const perfil = `/accessibility-profile/users/${ADULTO}`;
+  assert.equal((await request(app).get(perfil).set(as(LECTOR))).status, 200);
+  assert.equal((await request(app).get(perfil).set(as(AJENO))).status, 403);
+  const maximo = { nivel_soporte: 'maximo', escala_fuente: 1.5, nivel_contraste: 'alto', densidad: 'amplia', ajuste_manual: true };
+  assert.equal((await request(app).put(perfil).set(as(LECTOR)).send(maximo)).status, 403);
+  assert.equal((await request(app).put(perfil).set(as(GESTOR)).send(maximo)).status, 200);
+  assert.equal((await request(app).get('/accessibility-profile/users/no-es-uuid').set(as(LECTOR))).status, 400);
+  // el perfil propio no pasa por el control de vínculo
+  const propio = await request(app).get('/accessibility-profile').set(as(ADULTO, 'adulto_mayor'));
+  assert.equal(propio.body.url, '/accessibility-profile');
+});

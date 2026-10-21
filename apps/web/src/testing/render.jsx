@@ -35,6 +35,7 @@ export function crearControlador({ usuarioGuardado = null, endpoints = {} } = {}
     me: vi.fn().mockImplementation(async () => usuarioGuardado),
     relationships: vi.fn().mockResolvedValue([]),
     notificationLog: vi.fn().mockResolvedValue([]),
+    perfilAccesibilidadDe: vi.fn().mockResolvedValue({ nivel_soporte: 'estandar', escala_fuente: 1, nivel_contraste: 'normal', densidad: 'normal', ajuste_manual: false }),
     ...endpoints,
   };
   const controller = createAuthController({ endpoints: ep, session: createSession(store) });

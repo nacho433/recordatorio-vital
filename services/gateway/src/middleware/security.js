@@ -22,9 +22,9 @@ function authUnlessPublic(req, res, next) {
   return requireAuth(req, res, next);
 }
 
-// Rutas sobre datos de un usuario concreto: /(reminders|notifications|reports|voice|salud)/users/:userId/...
+// Rutas sobre datos de un usuario concreto: /(reminders|notifications|reports|voice|salud|accessibility-profile)/users/:userId/...
 // Lectura (GET/HEAD) requiere permiso 'lectura'; el resto, 'gestion_completa'.
-const TARGET_RE = /^\/(reminders|notifications|reports|voice|salud)\/users\/([^/]+)(?:\/|$)/;
+const TARGET_RE = /^\/(reminders|notifications|reports|voice|salud|accessibility-profile)\/users\/([^/]+)(?:\/|$)/;
 
 function accessControl(accessService) {
   return asyncHandler(async (req, res, next) => {

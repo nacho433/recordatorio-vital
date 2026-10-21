@@ -197,6 +197,22 @@ CREATE INDEX IF NOT EXISTS idx_estudio_eventos_sesion ON estudio_eventos (sesion
   - los tests del panel cubren ver y cambiar según el permiso;
   - el contrato verifica que un cambio desde el panel llega al teléfono.
 
+### Resultado de la 8.3 (2026-10-20)
+- **auth:** `GET`/`PUT /accessibility-profile/users/:userId`. Se reverifica el vínculo en el servicio (`lectura` para ver, `gestion_completa` para cambiar), además del gateway. **Un PUT de otra persona siempre guarda `ajuste_manual = true`**, aunque el cuerpo diga `false`: lo fuerza el servidor, no el panel.
+- **gateway:** `accessibility-profile` se suma al control por vínculo, con el mismo criterio que el resto. El perfil propio no pasa por ese control.
+- **Panel:** la sección "Tamaño y contraste en su teléfono" en el detalle de la persona:
+  - muestra el nivel, sus valores y si se eligió a mano;
+  - con `gestion_completa`, un selector de los 3 niveles con confirmación;
+  - tiene su propia carga: si falla, el resto del detalle sigue visible.
+- **La persona siempre puede revertir el nivel desde su teléfono** (pedido de Ignacio). Queda explícito en tres lugares:
+  - en el panel, con el texto fijo "{nombre} siempre puede volver a cambiarlo desde su teléfono" y en la confirmación del cambio;
+  - en "Tamaño y contraste" de la app: "Siempre decidís vos";
+  - en "Hoy", con una tarjeta cuando el nivel cambió desde afuera: "Volver a {anterior}" o "Así está bien". Volver es un toque y cuenta como elección manual de la persona.
+  - El aviso se guarda como `cambio_remoto` dentro del valor JSON del perfil en `sync_meta`: no es una columna nueva. No se avisa en el primer sync ni si el nivel no cambió.
+- **Tests:** auth (permiso, `ajuste_manual` forzado, reversión por la persona, validación), gateway (lectura/gestión y uuid), panel (5 casos) y app (aviso, volver, descartar y la tarjeta en el test de estructura, igual en los 3 niveles).
+- **Contrato** contra el backend real: un extraño recibe 403; con `lectura` se ve pero no se cambia; con `gestion_completa` se cambia. El cambio llega al teléfono con el aviso, la persona lo revierte y el panel ve el nivel revertido.
+- **Límite que se mantiene:** el panel no muestra el "por qué" de una sugerencia, porque la telemetría es local.
+
 ## Cierre
 - Checklist en el teléfono (Android): los 3 niveles en "Hoy", el botón de ayuda, la voz y el asistente, sin elementos movidos.
 - **Verificación visual en el nivel `maximo` (1,5x), pedido de Ignacio:** a ojo, en el teléfono, que **ningún texto se corte** y que **el desplazamiento (scroll) funcione** donde haga falta. El test de estructura comprueba el orden y la presencia de los elementos, pero no ve el desbordamiento visual.

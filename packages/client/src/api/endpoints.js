@@ -11,6 +11,9 @@ export function createEndpoints(api) {
     // perfil de accesibilidad propio (Fase 8): nivel del motor, en auth.accessibility_profiles
     perfilAccesibilidad: () => api.get('/accessibility-profile'),
     guardarPerfilAccesibilidad: (perfil) => api.put('/accessibility-profile', perfil),
+    // perfil de otra persona (panel): GET con vínculo; PUT con gestion_completa, siempre como ajuste manual
+    perfilAccesibilidadDe: (userId) => api.get(`/accessibility-profile/users/${userId}`),
+    guardarPerfilAccesibilidadDe: (userId, perfil) => api.put(`/accessibility-profile/users/${userId}`, perfil),
 
     // reminders
     feed: (userId, { from, to } = {}) => {

@@ -17,6 +17,7 @@ import { ConexionPresion } from '../../salud/ConexionPresion';
 import { ExplicacionAyuda } from '../../salud/ExplicacionAyuda';
 import { pedirPermiso } from '../../salud/ubicacion';
 import { TarjetaSugerencia } from '../../accesibilidad/TarjetaSugerencia';
+import { TarjetaCambioRemoto } from '../../accesibilidad/TarjetaCambioRemoto';
 import { estudio } from '../../estudio';
 
 export default function Hoy() {
@@ -29,6 +30,7 @@ export default function Hoy() {
   const [explicarAyuda, setExplicarAyuda] = useState(false);
   const [presionPospuesta, setPresionPospuesta] = useState(false);
   const [sugerencia, setSugerencia] = useState(null);
+  const [perfil, setPerfil] = useState(null);
 
   const cargar = useCallback(async () => {
     const { desde, hasta } = rangoDelDia();
@@ -44,6 +46,8 @@ export default function Hoy() {
     if (SALUD_DISPONIBLE) setPresionPospuesta(await motor.presionPospuesta());
     // Motor de accesibilidad (8.2a): sugerencia por reglas; la persona decide
     setSugerencia(await motor.sugerenciaAccesibilidad({ escalaSistema: PixelRatio.getFontScale() }).catch(() => null));
+    // Cambio de nivel desde afuera (8.3): se avisa y se puede volver atrás
+    setPerfil(await motor.perfilAccesibilidad().catch(() => null));
   }, [user.id]);
 
   useEffect(() => {
@@ -94,6 +98,11 @@ export default function Hoy() {
         />
       ) : null}
       <EstadoSync estado={estado} />
+      <TarjetaCambioRemoto
+        perfil={perfil}
+        onVolver={() => motor.elegirNivel(perfil.cambio_remoto.anterior, { ajusteManual: true })}
+        onAceptar={() => motor.descartarCambioRemoto()}
+      />
       <TarjetaSugerencia
         sugerencia={sugerencia}
         onResponder={async (si) => { const s = sugerencia; setSugerencia(null); await motor.responderSugerencia(s, si); }}

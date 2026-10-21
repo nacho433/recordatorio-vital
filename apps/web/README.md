@@ -9,6 +9,7 @@ SPA en React + Vite. Habla solo con el gateway.
 - **Detalle de una persona:** su día, sus remedios con horarios y días, y sus próximas citas.
 - **Gestión remota** (solo con permiso `gestion_completa`; con `lectura` no se ofrecen acciones y el gateway igual las rechaza): alta, edición y baja de remedios; alta, edición y cancelación de citas.
 - **Avisos:** reglas de escalamiento propias de la persona sobre la tabla `escalation_rules` de la Fase 2.5 (`condicion`, `demora_minutos`, `accion`). Las reglas del sistema se muestran sin edición; las caídas no se personalizan.
+- **Tamaño y contraste en su teléfono** (Fase 8.3, en el detalle de la persona): nivel de accesibilidad actual, sus valores y si se eligió a mano. Con `gestion_completa` se cambia entre los 3 niveles, con confirmación; el cambio siempre cuenta como ajuste manual (así el motor del teléfono no lo pisa) y llega en la próxima sincronización. **La persona siempre puede volver a cambiarlo desde su teléfono**, y la app le avisa del cambio con la opción de volver al anterior. El panel no muestra el "por qué" de las sugerencias: esas señales no salen del teléfono.
 - **Alertas:** historial de 7 días.
 - **Reporte de tomas** de cada persona:
   - porcentaje de 7 y 30 días con su base ("9 de 11 tomas confirmadas");
@@ -69,6 +70,17 @@ Preparación:
 | 8 | Publicar una caída sintética (paso 8 de `scripts/e2e-fase2.sh`) | Anuncio urgente en rojo, fijo hasta tocar "Entendido" |
 | 9 | Revocar el vínculo desde la API con el panel abierto | Al minuto deja de recibir eventos de esa persona |
 | 10 | Detener el gateway (`docker compose stop gateway`) y volver a levantarlo | El indicador pasa a "Reconectando…" y vuelve solo a "En vivo" |
+
+## Prueba manual de tamaño y contraste (checklist de la Fase 8.3)
+
+Con el entorno levantado, una persona vinculada y su teléfono con la app.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Con permiso "Solo ver", abrir la persona | "Tamaño y contraste en su teléfono" muestra el nivel y sus valores, el texto "siempre puede volver a cambiarlo desde su teléfono" y ningún selector |
+| 2 | Con "Ver y ayudar a cargar", elegir "Máximo" → "Guardar nivel" → Aceptar | La confirmación aclara que la persona puede volver a cambiarlo; aparece "Le llega a su teléfono la próxima vez que se conecte" y "Se eligió a mano" |
+| 3 | En el teléfono, sincronizar (deslizar hacia abajo en "Hoy") | La app pasa a Máximo, sin elementos movidos, y "Hoy" muestra la tarjeta del cambio con "Volver a Estándar" |
+| 4 | Tocar "Volver a Estándar" | La app vuelve a Estándar; después de sincronizar, el panel (al recargar) muestra Estándar |
 
 ## Prueba manual de salud (checklist de la Fase 6.4)
 

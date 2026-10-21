@@ -15,6 +15,7 @@ import { ExplicacionAyuda } from '../salud/ExplicacionAyuda';
 import { ConexionPresion } from '../salud/ConexionPresion';
 import { Conversacion } from '../asistente/Conversacion';
 import { TarjetaSugerencia } from '../accesibilidad/TarjetaSugerencia';
+import { TarjetaCambioRemoto } from '../accesibilidad/TarjetaCambioRemoto';
 import { SelectorDeNivel } from '../accesibilidad/SelectorDeNivel';
 import { Campo, Mensaje, Opciones } from '../ui/components';
 
@@ -51,6 +52,7 @@ jest.mock('../sync', () => {
       ayudaExplicada: async () => false,
       presionPospuesta: async () => false,
       sugerenciaAccesibilidad: async () => null,
+      perfilAccesibilidad: async () => ({ nivel: 'estandar', cambio_remoto: null }),
       suscribir: () => () => {},
       sincronizar: async () => ({}),
       confirmar: async () => true,
@@ -118,6 +120,10 @@ const CASOS = {
       />
     ),
     listo: 'Sí, más grande',
+  },
+  cambio_remoto: {
+    ui: () => <TarjetaCambioRemoto perfil={{ nivel: 'maximo', cambio_remoto: { anterior: 'estandar' } }} onVolver={nada} onAceptar={nada} />,
+    listo: 'Así está bien',
   },
   selector_de_nivel: { ui: () => <SelectorDeNivel nivel='asistido' onElegir={nada} />, listo: 'Elegido' },
   componentes_base: {

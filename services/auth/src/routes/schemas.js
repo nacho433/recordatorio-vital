@@ -39,6 +39,7 @@ module.exports = {
     ajuste_manual: z.boolean(),
   }),
   idParam: z.object({ id: z.uuid() }),
+  userParam: z.object({ userId: z.uuid() }),
   invite: z.strictObject({ adulto_mayor_email: email, nivel_permiso: nivelPermiso.default('lectura') }),
   accept: z.strictObject({ nivel_permiso: nivelPermiso.optional() }),
   changePermission: z.strictObject({ nivel_permiso: nivelPermiso }),

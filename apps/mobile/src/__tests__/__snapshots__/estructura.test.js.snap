@@ -1,5 +1,56 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`estructura de la interfaz (regla 7.6) cambio_remoto: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "etiqueta": "Cambio de tamaño y contraste",
+  "hijos": [
+    {
+      "hijos": [
+        "Se cambió el tamaño y contraste a «",
+        "Máximo",
+        "», desde el panel de tu acompañante o desde otro teléfono.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "Si no te gusta, podés volver a «",
+        "Estándar",
+        "». Siempre decidís vos, también después en «Tamaño y contraste».",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Volver a Estándar",
+      "hijos": [
+        {
+          "hijos": [
+            "Volver a Estándar",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "Así está bien",
+      "hijos": [
+        {
+          "hijos": [
+            "Así está bien",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
 exports[`estructura de la interfaz (regla 7.6) componentes_base: igual a la referencia y en los 3 niveles 1`] = `
 [
   {

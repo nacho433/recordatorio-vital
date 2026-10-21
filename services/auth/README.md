@@ -13,6 +13,7 @@ Errores con formato `{ error: { code, message } }`.
 | POST | `/auth/logout` | — | `{ refreshToken }` → 204 |
 | GET/PATCH | `/users/me` | JWT | Datos propios (`nombre_completo`, `fecha_nacimiento`, `telefono`, `zona_horaria`) |
 | GET/PUT | `/accessibility-profile` | JWT | Perfil de accesibilidad propio. Desde la Fase 8, con vocabulario cerrado (validación, sin migración): `nivel_soporte` ∈ `estandar`, `asistido`, `maximo`; `nivel_contraste` ∈ `normal`, `alto`; `densidad` ∈ `normal`, `amplia`; `escala_fuente` de 0,8 a 3. Los valores de cada nivel están en `@rv/client` (`accesibilidad/niveles.js`) |
+| GET/PUT | `/accessibility-profile/users/:userId` | JWT + vínculo | Perfil de otra persona (Fase 8.3, panel). GET exige `lectura` y PUT `gestion_completa` (se reverifica acá además del gateway). Un PUT de otra persona **siempre guarda `ajuste_manual = true`**, así el motor del teléfono no lo pisa. La persona siempre puede volver a cambiarlo desde su teléfono con `PUT /accessibility-profile` |
 | GET | `/relationships` | JWT | Vínculos donde participa el usuario. Incluye `cuidador_telefono` / `adulto_mayor_telefono` del **otro** participante solo si el vínculo está activo (para llamarlo sin datos desde el botón de ayuda) |
 | POST | `/relationships` | cuidador | Invita: `{ adulto_mayor_email, nivel_permiso? }` |
 | POST | `/relationships/:id/accept` | adulto_mayor | Acepta y puede fijar `nivel_permiso` |

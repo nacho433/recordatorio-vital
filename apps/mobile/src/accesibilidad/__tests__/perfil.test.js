@@ -6,6 +6,7 @@ import { createMotor } from '../../sync/motor';
 import { ApiError, perfilDeNivel } from '@rv/client';
 import * as perfilLocal from '../perfilLocal';
 import { SelectorDeNivel } from '../SelectorDeNivel';
+import { TarjetaCambioRemoto } from '../TarjetaCambioRemoto';
 
 const AHORA = new Date('2026-10-20T12:00:00.000Z');
 
@@ -120,6 +121,62 @@ describe('nivel de accesibilidad offline-first', () => {
     motor.suscribir(oyente);
     await motor.elegirNivel('asistido');
     expect(oyente).toHaveBeenCalled();
+  });
+});
+
+describe('cambio desde afuera (8.3): la persona siempre puede volver atrás', () => {
+  it('un cambio desde el panel se avisa con el nivel anterior', async () => {
+    const { motor, auth } = setup();
+    await motor.sincronizar();
+    auth.cambiarDesdeElPanel('maximo');
+    await motor.sincronizar();
+    expect(await motor.perfilAccesibilidad()).toMatchObject({ nivel: 'maximo', cambio_remoto: { anterior: 'estandar' } });
+  });
+
+  it('"Volver" elige el anterior a mano y lo sube; el aviso desaparece', async () => {
+    const { motor, auth } = setup();
+    await motor.sincronizar();
+    auth.cambiarDesdeElPanel('maximo');
+    await motor.sincronizar();
+    await motor.elegirNivel('estandar', { ajusteManual: true });
+    expect((await motor.perfilAccesibilidad()).cambio_remoto).toBeNull();
+    await motor.sincronizar();
+    expect(auth.perfil).toMatchObject({ nivel_soporte: 'estandar', ajuste_manual: true });
+    expect((await motor.perfilAccesibilidad()).nivel).toBe('estandar');
+  });
+
+  it('"Así está bien" deja el nivel y saca el aviso', async () => {
+    const { motor, auth } = setup();
+    await motor.sincronizar();
+    auth.cambiarDesdeElPanel('asistido');
+    await motor.sincronizar();
+    await motor.descartarCambioRemoto();
+    expect(await motor.perfilAccesibilidad()).toMatchObject({ nivel: 'asistido', cambio_remoto: null });
+  });
+
+  it('no avisa en el primer sync (punto de partida) ni si el nivel no cambió', async () => {
+    const { motor, auth } = setup(authFalso({ ...perfilDeNivel('asistido'), updated_at: 'v0' }));
+    await motor.sincronizar();
+    expect(await motor.perfilAccesibilidad()).toMatchObject({ nivel: 'asistido', cambio_remoto: null });
+    auth.cambiarDesdeElPanel('asistido');
+    await motor.sincronizar();
+    expect((await motor.perfilAccesibilidad()).cambio_remoto).toBeNull();
+  });
+
+  it('la tarjeta ofrece volver al anterior o dejarlo', () => {
+    const onVolver = jest.fn();
+    const onAceptar = jest.fn();
+    render(<TarjetaCambioRemoto perfil={{ nivel: 'maximo', cambio_remoto: { anterior: 'estandar' } }} onVolver={onVolver} onAceptar={onAceptar} />);
+    expect(screen.getByText(/Siempre decidís vos/)).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Volver a Estándar' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Así está bien' }));
+    expect(onVolver).toHaveBeenCalled();
+    expect(onAceptar).toHaveBeenCalled();
+  });
+
+  it('sin cambio de afuera no muestra nada', () => {
+    const { toJSON } = render(<TarjetaCambioRemoto perfil={{ nivel: 'maximo', cambio_remoto: null }} onVolver={jest.fn()} onAceptar={jest.fn()} />);
+    expect(toJSON()).toBeNull();
   });
 });
 

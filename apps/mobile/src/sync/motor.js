@@ -394,6 +394,12 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLectu
       return null;
     },
 
+    // Aviso de un cambio de nivel que vino de afuera (8.3): "Así está bien"
+    async descartarCambioRemoto() {
+      await perfilLocal.descartarCambioRemoto(await getDb());
+      avisar();
+    },
+
     async elegirNivel(nivel, { ajusteManual = true } = {}) {
       const perfil = await perfilLocal.elegir(await getDb(), nivel, { ajusteManual, ahora: ahora() });
       avisar();

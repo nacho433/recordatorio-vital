@@ -167,6 +167,7 @@ En **Android**, con la app recompilada.
 | 7 | (8.2a) Con la letra del sistema operativo en "grande" (Ajustes de Android), primer uso | "Hoy" muestra la sugerencia con el motivo "Tu teléfono está configurado con letra grande" |
 | 8 | Responder "No, así está bien" | La tarjeta desaparece y no vuelve en 7 días |
 | 9 | Elegir un nivel a mano en "Tamaño y contraste" | El motor no vuelve a sugerir |
+| 10 | (8.3) Cambiar el nivel desde el panel y sincronizar el teléfono | "Hoy" muestra "Se cambió el tamaño y contraste…" con "Volver a {anterior}" y "Así está bien"; volver aplica el anterior al instante, también sin red |
 
 ## Sesión de estudio del piloto (checklist de la Fase 8.2b)
 

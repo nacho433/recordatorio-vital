@@ -1,4 +1,5 @@
-// Detalle de una persona acompañada: su día, sus remedios y sus próximas citas.
+// Detalle de una persona acompañada: su día, sus remedios, sus próximas citas
+// y el tamaño y contraste de su teléfono (Fase 8.3).
 // Con permiso gestion_completa se cargan y editan remedios y citas; con
 // lectura solo se ven (el gateway lo exige igual en cada pedido).
 import { useState } from 'react';
@@ -13,6 +14,7 @@ import { puedeGestionar } from '../usarVinculo';
 import { useEventosDe } from '../tiempoReal/TiempoReal';
 import { textoDeEvento } from '../tiempoReal/textosDeEventos';
 import { Anuncios } from '../tiempoReal/Anuncios';
+import { TamanoYContraste } from './TamanoYContraste';
 
 // Estado visible de una fila del día; una toma confirmada por voz lo indica
 function estadoDeFila(f) {
@@ -164,6 +166,8 @@ export function Persona() {
           </ul>
         )}
       </section>
+
+      <TamanoYContraste adultoId={rel.adulto_mayor_id} nombre={rel.adulto_mayor_nombre} gestiona={gestiona} />
     </>
   );
 }

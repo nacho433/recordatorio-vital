@@ -162,3 +162,43 @@ test('internos: exigen token interno y devuelven zona horaria y cuidadores activ
     cuidadores: [{ id: cuidador.user.id, nivel_permiso: 'lectura' }],
   });
 });
+
+// --- Fase 8.3: perfil de accesibilidad de la persona acompañada ---
+
+test('perfil de accesibilidad de otra persona: ver con vínculo, cambiar con gestion_completa, y cuenta como manual', async () => {
+  const adulto = await registerUser({ rol: 'adulto_mayor' });
+  const lector = await registerUser({ rol: 'cuidador' });
+  const gestor = await registerUser({ rol: 'cuidador' });
+  const ajeno = await registerUser({ rol: 'cuidador' });
+  for (const [c, nivel] of [[lector, 'lectura'], [gestor, 'gestion_completa']]) {
+    const inv = await invite(c, adulto);
+    await request(app).post(`/relationships/${inv.body.id}/accept`).set(bearer(adulto.accessToken)).send({ nivel_permiso: nivel });
+  }
+  const ruta = `/accessibility-profile/users/${adulto.user.id}`;
+  const maximo = { nivel_soporte: 'maximo', escala_fuente: 1.5, nivel_contraste: 'alto', densidad: 'amplia', ajuste_manual: false };
+
+  // ver: con vínculo de lectura sí; sin vínculo, no
+  assert.equal((await request(app).get(ruta).set(bearer(lector.accessToken))).body.nivel_soporte, 'estandar');
+  assert.equal((await request(app).get(ruta).set(bearer(ajeno.accessToken))).status, 403);
+
+  // cambiar: solo con gestion_completa
+  assert.equal((await request(app).put(ruta).set(bearer(lector.accessToken)).send(maximo)).status, 403);
+  const cambiado = await request(app).put(ruta).set(bearer(gestor.accessToken)).send(maximo);
+  assert.equal(cambiado.status, 200);
+  assert.equal(cambiado.body.nivel_soporte, 'maximo');
+  assert.equal(cambiado.body.ajuste_manual, true); // desde el panel cuenta como manual aunque pidan false
+
+  // la persona lo ve en su perfil y siempre puede volver a cambiarlo
+  const propio = await request(app).get('/accessibility-profile').set(bearer(adulto.accessToken));
+  assert.equal(propio.body.nivel_soporte, 'maximo');
+  const revertido = await request(app).put('/accessibility-profile').set(bearer(adulto.accessToken))
+    .send({ nivel_soporte: 'estandar', escala_fuente: 1, nivel_contraste: 'normal', densidad: 'normal', ajuste_manual: true });
+  assert.equal(revertido.status, 200);
+  assert.equal(revertido.body.nivel_soporte, 'estandar');
+});
+
+test('perfil de accesibilidad de otra persona: valida la entrada', async () => {
+  const gestor = await registerUser({ rol: 'cuidador' });
+  assert.equal((await request(app).get('/accessibility-profile/users/no-es-uuid').set(bearer(gestor.accessToken))).status, 400);
+  assert.equal((await request(app).get('/accessibility-profile/users/00000000-0000-4000-8000-000000000000')).status, 401);
+});

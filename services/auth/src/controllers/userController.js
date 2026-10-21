@@ -15,4 +15,11 @@ module.exports = {
   putProfile: asyncHandler(async (req, res) => {
     res.json(await profileService.put(req.user.id, req.valid.body));
   }),
+  // Fase 8.3: perfil de la persona acompañada (panel del cuidador)
+  getProfileDe: asyncHandler(async (req, res) => {
+    res.json(await profileService.getDe(req.user.id, req.valid.params.userId));
+  }),
+  putProfileDe: asyncHandler(async (req, res) => {
+    res.json(await profileService.putDe(req.user.id, req.valid.params.userId, req.valid.body));
+  }),
 };

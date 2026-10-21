@@ -395,6 +395,44 @@ describe('contrato app ↔ backend', () => {
     await adulto.endpoints.guardarPerfilAccesibilidad(perfilDeNivel('estandar')); // se deja como estaba
   });
 
+  it('nivel desde el panel (8.3): llega al teléfono como ajuste manual y la persona lo puede revertir', async () => {
+    let db;
+    const motor = createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints: adulto.endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+    });
+    await motor.sincronizar(); // el teléfono conoce la versión actual (estándar)
+
+    // sin vínculo no se ve; con lectura se ve pero no se cambia
+    const extraño = cliente();
+    await registrar(extraño, 'cuidador');
+    await expect(extraño.endpoints.perfilAccesibilidadDe(rosa.id)).rejects.toMatchObject({ status: 403 });
+    await adulto.endpoints.changePermission(relId, 'lectura');
+    expect(nivelDePerfil(await cuidador.endpoints.perfilAccesibilidadDe(rosa.id))).toBe('estandar');
+    await expect(cuidador.endpoints.guardarPerfilAccesibilidadDe(rosa.id, perfilDeNivel('maximo')))
+      .rejects.toMatchObject({ status: 403 });
+    await adulto.endpoints.changePermission(relId, 'gestion_completa');
+
+    // con gestion_completa: aunque pida ajuste_manual false, auth guarda true
+    const cambiado = await cuidador.endpoints.guardarPerfilAccesibilidadDe(rosa.id, perfilDeNivel('maximo'));
+    expect(cambiado).toMatchObject({ nivel_soporte: 'maximo', ajuste_manual: true });
+
+    // llega al teléfono en la próxima sincronización, con el aviso para volver atrás
+    await motor.sincronizar();
+    expect(await motor.perfilAccesibilidad()).toMatchObject({
+      nivel: 'maximo', ajuste_manual: true, cambio_remoto: { anterior: 'estandar' },
+    });
+
+    // la persona vuelve al anterior desde su teléfono y el panel lo ve
+    await motor.elegirNivel('estandar', { ajusteManual: true });
+    await motor.sincronizar();
+    expect(nivelDePerfil(await cuidador.endpoints.perfilAccesibilidadDe(rosa.id))).toBe('estandar');
+    expect(await motor.perfilAccesibilidad()).toMatchObject({ nivel: 'estandar', pendiente: false, cambio_remoto: null });
+    await adulto.endpoints.guardarPerfilAccesibilidad(perfilDeNivel('estandar')); // se deja como estaba
+  });
+
   it('una sesión vencida se renueva sola con el refresh token', async () => {
     // simula access token vencido: se descarta el que está en memoria
     await adulto.session.saveTokens({ accessToken: 'vencido' });

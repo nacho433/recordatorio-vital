@@ -335,6 +335,13 @@ Decisiones:
   - CSV con `expo-sharing` y `expo-file-system`;
   - instrumento descrito en `docs/instrumento-piloto.md` (anexo de metodología).
 
-**Próximo paso:** etapa 8.3, panel: ver el nivel de la persona y cambiarlo con `gestion_completa`.
+- Hecho: 8.3, panel:
+  - `GET`/`PUT /accessibility-profile/users/:userId` en auth, reverificado por vínculo; el gateway suma `accessibility-profile` a su control (`lectura` para ver, `gestion_completa` para cambiar);
+  - un cambio desde el panel siempre queda con `ajuste_manual = true`, forzado por auth;
+  - sección "Tamaño y contraste en su teléfono" en el detalle de la persona;
+  - **la persona siempre puede revertirlo desde su teléfono:** texto fijo en el panel, "Siempre decidís vos" en la app y una tarjeta en "Hoy" con "Volver a {anterior}" (`cambio_remoto` dentro del JSON del perfil en `sync_meta`, sin columna nueva);
+  - el contrato verifica que el cambio llega al teléfono y que la reversión llega al panel.
+
+**Próximo paso:** cierre de la Fase 8 (checklist en el teléfono y commit de cierre).
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

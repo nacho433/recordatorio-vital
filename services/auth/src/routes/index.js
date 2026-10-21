@@ -21,6 +21,10 @@ router.patch('/users/me', requireAuth, validate({ body: s.updateMe }), user.upda
 
 router.get('/accessibility-profile', requireAuth, user.getProfile);
 router.put('/accessibility-profile', requireAuth, validate({ body: s.accessibilityProfile }), user.putProfile);
+// Fase 8.3: perfil de la persona acompañada. Ver: vínculo de lectura; cambiar: gestion_completa
+router.get('/accessibility-profile/users/:userId', requireAuth, validate({ params: s.userParam }), user.getProfileDe);
+router.put('/accessibility-profile/users/:userId', requireAuth,
+  validate({ params: s.userParam, body: s.accessibilityProfile }), user.putProfileDe);
 
 router.get('/relationships', requireAuth, rel.list);
 router.post('/relationships', requireAuth, requireRole(ROLES.CUIDADOR), validate({ body: s.invite }), rel.invite);
