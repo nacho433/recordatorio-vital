@@ -43,3 +43,15 @@ jest.mock('react-native-health-connect', () => ({
   requestPermission: jest.fn(async () => []),
   readRecords: jest.fn(async () => ({ records: [] })),
 }));
+
+// Exportación de las sesiones de estudio (8.2b): los tests usan dobles inyectados
+jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(async () => true), shareAsync: jest.fn(async () => {}) }));
+jest.mock('expo-file-system', () => {
+  class File {
+    constructor(...partes) { this.uri = partes.map((p) => (typeof p === 'string' ? p : p.uri)).join('/'); this.exists = false; this.contenido = null; }
+    create() { this.exists = true; }
+    delete() { this.exists = false; }
+    write(c) { this.contenido = c; }
+  }
+  return { File, Paths: { cache: { uri: 'file:///cache' } } };
+});

@@ -108,6 +108,11 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
     - **Sí:** aplica el nivel sin marcarlo como manual;
     - **No:** silencia el motor 7 días;
     - con un nivel elegido a mano, el motor no sugiere nada.
+- **Instrumentación del piloto (Fase 8.2b):**
+  - sesiones de estudio supervisadas, anónimas (código de participante), que registran toques fallidos y accidentales y los tiempos de 5 tareas;
+  - tablas locales `estudio_sesiones` / `estudio_eventos` (migración v4), que **no se borran al cerrar sesión**;
+  - exportación a CSV;
+  - la descripción completa del instrumento, para el anexo de metodología, está en [`docs/instrumento-piloto.md`](../../docs/instrumento-piloto.md).
 - **Orden del motor de sync:** pedidos de ayuda → confirmaciones → métricas de voz → lecturas de presión → feed y acompañantes → alarmas.
 
 ## Prueba manual en dispositivos (checklist de la Fase 3)
@@ -162,6 +167,24 @@ En **Android**, con la app recompilada.
 | 7 | (8.2a) Con la letra del sistema operativo en "grande" (Ajustes de Android), primer uso | "Hoy" muestra la sugerencia con el motivo "Tu teléfono está configurado con letra grande" |
 | 8 | Responder "No, así está bien" | La tarjeta desaparece y no vuelve en 7 días |
 | 9 | Elegir un nivel a mano en "Tamaño y contraste" | El motor no vuelve a sugerir |
+
+## Sesión de estudio del piloto (checklist de la Fase 8.2b)
+
+**Compilar con el código del piloto**, que **no se escribe en el repo**: definirlo en el entorno al compilar, por ejemplo en `apps/mobile/.env`, que git ignora:
+```
+EXPO_PUBLIC_CODIGO_PILOTO=<código que elija quien supervisa>
+```
+**Límite honesto:** el código queda dentro de la app compilada. Evita que la persona entre por accidente, pero no es seguridad fuerte; alcanza para una sesión supervisada.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | "Tamaño y contraste" → "Sesión de estudio (supervisada)" con un código incorrecto | "El código no es correcto." |
+| 2 | Con el código correcto, iniciar con el participante `P01` y la fase "Línea base" | "Sesión abierta: participante P01…" |
+| 3 | Tocar zonas vacías de "Hoy" (fuera de los botones) | El resumen suma toques fallidos |
+| 4 | Confirmar una toma, cargar un remedio, abrir "Necesito ayuda" y tocar "No, fue sin querer", y responder por voz | El resumen muestra cada tarea con su mediana; "No, fue sin querer" suma un toque accidental |
+| 5 | Cerrar la sesión de estudio, cerrar sesión en la app y volver a entrar | La sesión sigue en "Sesiones cerradas" |
+| 6 | "Exportar CSV" → guardar en Drive o mandar por correo → "Sí, se guardó" | El CSV tiene las columnas acordadas, sin nombres; la sesión queda "exportada" |
+| 7 | "Borrar sesiones exportadas" | Desaparecen del teléfono |
 
 ## Prueba manual del asistente (checklist de la Fase 7.6)
 
@@ -222,6 +245,7 @@ src/
 ├── sync/      # motor de sync, alarmas locales, tareas de fondo y permisos
 ├── push/      # registro FCM, acuse de recibo y navegación al tocar un aviso
 ├── voz/       # adaptadores de voz, máquina de estados de la conversación y disponibilidad
+├── estudio/   # instrumentación del piloto: sesión, tareas, toques fallidos, CSV (Fase 8.2b)
 ├── accesibilidad/ # nivel local y conciliación con auth, selector con vista previa (Fase 8)
 ├── asistente/ # conversación con el asistente (Fase 7.6) y contexto mínimo
 ├── salud/     # botón de ayuda, ubicación opcional, Health Connect (adaptador, lecturas, tarjeta), plataforma

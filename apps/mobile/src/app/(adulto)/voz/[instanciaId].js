@@ -9,6 +9,7 @@ import { crearConversacionReal } from '../../../voz';
 import { stt } from '../../../voz/adaptadores';
 import { Boton, Mensaje, Pantalla, Titulo } from '../../../ui/components';
 import { useEstilos } from '../../../ui/tema';
+import { estudio } from '../../../estudio';
 
 const TEXTO_FASE = {
   preparando: 'Preparando…',
@@ -27,6 +28,17 @@ export default function ConfirmarPorVoz() {
   const [estado, setEstado] = useState({ fase: 'inicial' });
   const [descargando, setDescargando] = useState(false);
   const conversacion = useMemo(() => crearConversacionReal(), []);
+
+  // Instrumentación del piloto (8.2b): responder por voz, de abrir a que se
+  // entienda la respuesta (confirmó o negó). Si cae en los botones o se sale, no.
+  useEffect(() => {
+    estudio.iniciarTarea('responder_voz');
+    return () => { estudio.terminarTarea('responder_voz', 0); };
+  }, []);
+  useEffect(() => {
+    if (['confirmado', 'negado'].includes(estado.fase)) estudio.terminarTarea('responder_voz', 1);
+    else if (['alternativa', 'no_disponible'].includes(estado.fase)) estudio.terminarTarea('responder_voz', 0);
+  }, [estado.fase]);
 
   useEffect(() => {
     let activa = true;

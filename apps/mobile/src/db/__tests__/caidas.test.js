@@ -20,7 +20,7 @@ describe('migración local v2 → v3', () => {
 
     await migrar(db);
 
-    expect((await db.getFirstAsync('PRAGMA user_version')).user_version).toBe(3);
+    expect((await db.getFirstAsync('PRAGMA user_version')).user_version).toBe(MIGRACIONES.length);
     expect(await colaRepo.contarPendientes(db)).toBe(1);
     expect(await metricasVozRepo.contarPendientes(db)).toBe(1);
     expect(await caidasRepo.contarPendientes(db)).toBe(0);

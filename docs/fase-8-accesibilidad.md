@@ -176,6 +176,14 @@ CREATE INDEX IF NOT EXISTS idx_estudio_eventos_sesion ON estudio_eventos (sesion
 - **El doble toque se cuenta en el botón base sin cambiar lo que hace:** un contexto opcional que, sin proveedor, no cuenta nada.
 - **Estructura:** las 9 referencias previas siguen idénticas; se sumaron la tarjeta de sugerencia y el selector de nivel (11 casos).
 
+### Resultado de la 8.2b (2026-10-20)
+- **Tus dos tablas** quedaron tal cual como migración local v4, con `PRAGMA foreign_keys = ON` al abrir la base. Un test compara columna por columna.
+- **Toques fallidos:** la capa raíz se probó como función: cuenta y devuelve `false` (no reclama). La negociación real de toques se verifica en el teléfono (checklist 8.2b).
+- **Las 5 tareas están instrumentadas,** con definiciones operativas documentadas.
+- **El registro sobrevive al cierre de sesión de la app:** hay un test que lo verifica.
+- **La exportación CSV no incluye identidad:** hay un test.
+- **Descripción del instrumento para el anexo de metodología:** [`docs/instrumento-piloto.md`](instrumento-piloto.md).
+
 ## Etapa 8.3: Panel (ver siempre; cambiar con `gestion_completa`)
 - **auth:**
   - `GET` / `PUT /accessibility-profile/users/:userId`;

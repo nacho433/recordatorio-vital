@@ -1,12 +1,13 @@
 // Alta básica de un medicamento con sus horarios.
 // Se registra lo que indicó el médico: la app no sugiere ni valida dosis (regla 7.1).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
 import { mensajeDeError, normalizarHora, validarMedicamento } from '@rv/client';
 import { Boton, Campo, Mensaje, Pantalla, Parrafo, Titulo } from '../../ui/components';
+import { estudio } from '../../estudio';
 
 export default function MedicamentoNuevo() {
   const { user } = useAuth();
@@ -16,6 +17,13 @@ export default function MedicamentoNuevo() {
   const [errores, setErrores] = useState({});
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
+
+  // Instrumentación del piloto (8.2b): de abrir el formulario a guardar; si se
+  // sale sin guardar, la tarea no se completó
+  useEffect(() => {
+    estudio.iniciarTarea('cargar_remedio');
+    return () => { estudio.terminarTarea('cargar_remedio', 0); };
+  }, []);
 
   const setHora = (i) => (v) => setHorarios((hs) => hs.map((h, j) => (j === i ? v : h)));
 
@@ -31,6 +39,7 @@ export default function MedicamentoNuevo() {
         ...(dosis.trim() && { dosis: dosis.trim() }),
         horarios: horarios.map((h) => ({ hora: normalizarHora(h) })),
       });
+      await estudio.terminarTarea('cargar_remedio', 1);
       router.back();
     } catch (err) {
       setError(mensajeDeError(err));

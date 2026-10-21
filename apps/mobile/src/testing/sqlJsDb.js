@@ -10,6 +10,7 @@ const params = (p) => (p.length === 1 && Array.isArray(p[0]) ? p[0] : p).map((v)
 export async function crearDbDePrueba({ sinMigrar = false } = {}) {
   const SQL = await initSqlJs();
   const raw = new SQL.Database();
+  raw.exec('PRAGMA foreign_keys = ON'); // igual que database.js
   const db = {
     raw,
     async execAsync(sql) { raw.exec(sql); },

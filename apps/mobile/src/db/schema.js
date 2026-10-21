@@ -72,6 +72,37 @@ export const MIGRACIONES = [
   );
   CREATE INDEX IF NOT EXISTS idx_caidas_pend_sync ON caidas_pendientes (sincronizado);
   `,
+  // v4 (Fase 8.2b): instrumentación del piloto, anónima (tablas definidas por
+  // Ignacio en docs/fase-8-accesibilidad.md). No forman parte del modelo de
+  // datos del sistema: son un instrumento de medición. NO se borran al cerrar
+  // sesión; solo después de exportarlas o a mano.
+  `
+  -- Local SQLite del teléfono (migración v4). Instrumentación del piloto, anónima.
+
+  CREATE TABLE IF NOT EXISTS estudio_sesiones (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    codigo_participante TEXT NOT NULL,          -- código anónimo; nunca nombre ni user_id
+    fase               TEXT NOT NULL CHECK (fase IN ('linea_base','sistema')),
+    iniciada_en        TEXT NOT NULL,           -- ISO 8601
+    cerrada_en         TEXT,                     -- ISO 8601, null mientras está abierta
+    exportada_en       TEXT,                     -- ISO 8601, cuándo se exportó (para borrar luego)
+    creado_en          TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS estudio_eventos (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    sesion_id           INTEGER NOT NULL REFERENCES estudio_sesiones(id) ON DELETE CASCADE,
+    tipo_evento         TEXT NOT NULL CHECK (tipo_evento IN ('tarea','toque_fallido','toque_accidental')),
+    tarea               TEXT,                    -- confirmar_toma | cargar_remedio | pedir_ayuda | cancelar_ayuda | responder_voz; null si no es 'tarea'
+    inicio              TEXT,                    -- ISO 8601 (para 'tarea', el inicio; para toques, el instante)
+    fin                 TEXT,                    -- ISO 8601 (solo 'tarea')
+    duracion_ms         INTEGER,                 -- solo 'tarea'
+    exito               INTEGER,                 -- 0/1, si la tarea se completó (solo 'tarea')
+    nivel_accesibilidad TEXT NOT NULL CHECK (nivel_accesibilidad IN ('estandar','asistido','maximo')),
+    creado_en           TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_estudio_eventos_sesion ON estudio_eventos (sesion_id);
+  `,
 ];
 
 // Valores de confirmaciones_pendientes.sincronizado

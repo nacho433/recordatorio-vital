@@ -30,6 +30,10 @@ jest.mock('expo-router', () => {
 
 // "Hoy" con todo lo de salud visible (como en Android) y datos fijos
 jest.mock('../salud/plataforma', () => ({ SALUD_DISPONIBLE: true, BOTON_AYUDA_DISPONIBLE: true }));
+jest.mock('../estudio', () => ({
+  estudio: { iniciarTarea: jest.fn(), terminarTarea: jest.fn(), descartarTarea: jest.fn(), toqueAccidental: jest.fn(), toqueFallido: jest.fn() },
+  CODIGO_PILOTO: '',
+}));
 jest.mock('../sync/permisos', () => ({ debeOfrecerAlarmaExacta: async () => true, abrirAjusteAlarmaExacta: async () => {} }));
 jest.mock('../sync', () => {
   const fila = (id, h, estado, titulo, tipo = 'medicacion') => ({

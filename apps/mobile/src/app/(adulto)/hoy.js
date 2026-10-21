@@ -17,6 +17,7 @@ import { ConexionPresion } from '../../salud/ConexionPresion';
 import { ExplicacionAyuda } from '../../salud/ExplicacionAyuda';
 import { pedirPermiso } from '../../salud/ubicacion';
 import { TarjetaSugerencia } from '../../accesibilidad/TarjetaSugerencia';
+import { estudio } from '../../estudio';
 
 export default function Hoy() {
   const styles = useEstilos(crearEstilos);
@@ -31,7 +32,13 @@ export default function Hoy() {
 
   const cargar = useCallback(async () => {
     const { desde, hasta } = rangoDelDia();
-    setFilas(await motor.filasDelRango(user.id, desde, hasta));
+    const delDia = await motor.filasDelRango(user.id, desde, hasta);
+    setFilas(delDia);
+    // Instrumentación del piloto (8.2b): "confirmar una toma" empieza cuando "Hoy"
+    // muestra una toma por confirmar (sin reiniciar el reloj en cada recarga)
+    if (delDia.some((f) => f.tipo_origen === 'medicacion' && f.estado !== 'confirmado')) {
+      estudio.iniciarTarea('confirmar_toma', { siNoEnCurso: true });
+    }
     setEstado(await motor.estado());
     if (BOTON_AYUDA_DISPONIBLE) setExplicarAyuda(!(await motor.ayudaExplicada()));
     if (SALUD_DISPONIBLE) setPresionPospuesta(await motor.presionPospuesta());
@@ -115,7 +122,7 @@ export default function Hoy() {
         <TarjetaRecordatorio
           key={f.id}
           fila={f}
-          onConfirmar={(x) => motor.confirmar(x.id)}
+          onConfirmar={(x) => motor.confirmar(x.id).then(() => estudio.terminarTarea('confirmar_toma', 1))}
           onVoz={(x) => router.push(`/voz/${x.id}`)}
         />
       ))}

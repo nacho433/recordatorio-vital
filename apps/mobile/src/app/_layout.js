@@ -9,9 +9,13 @@ import { TemaProvider, useTema } from '../ui/tema';
 import { useNivelAccesibilidad } from '../accesibilidad/useNivelAccesibilidad';
 import { ToquesContext } from '../ui/components';
 import { motor } from '../sync';
+import { estudio } from '../estudio';
+import { CapaToquesFallidos } from '../estudio/CapaToquesFallidos';
 
-// Telemetría local del motor de accesibilidad (solo cuenta; nunca sale del teléfono)
-const TOQUES = { toqueRepetido: () => motor.registrarToqueAccidental() };
+// Toques accidentales: telemetría local del motor (8.2a) y, si hay una sesión de
+// estudio abierta, la instrumentación del piloto (8.2b)
+const TOQUES = { toqueRepetido: () => { motor.registrarToqueAccidental(); estudio.toqueAccidental(); } };
+const alTocarFallido = () => { estudio.toqueFallido(); };
 
 function Navegacion() {
   const { status } = useAuth();
@@ -28,7 +32,10 @@ export default function RootLayout() {
       <TemaProvider nivel={nivel}>
         <ToquesContext.Provider value={TOQUES}>
           <StatusBar style="dark" />
-          <Navegacion />
+          {/* Instrumentación del piloto: solo cuenta los toques que nada reclama (8.2b) */}
+          <CapaToquesFallidos alTocarFallido={alTocarFallido}>
+            <Navegacion />
+          </CapaToquesFallidos>
         </ToquesContext.Provider>
       </TemaProvider>
     </AuthProvider>

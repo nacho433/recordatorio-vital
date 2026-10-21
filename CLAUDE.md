@@ -327,6 +327,14 @@ Decisiones:
   - reglas R1 a R4 puras en `@rv/client`, con histéresis; nunca baja; `ajuste_manual` congela el motor y un "No" silencia 7 días;
   - tarjeta de sugerencia en "Hoy" con el motivo en lenguaje simple.
 
-**Próximo paso:** etapa 8.2b, instrumentación del piloto: tablas `estudio_sesiones` / `estudio_eventos` (migración local v4), toques fallidos, tareas y CSV.
+- Hecho: 8.2b, instrumentación del piloto:
+  - tablas `estudio_sesiones` / `estudio_eventos` (migración local v4, con FK activa), anónimas y que no se borran al cerrar sesión;
+  - capa raíz de toques fallidos con el sistema de responder;
+  - 5 tareas instrumentadas;
+  - sesión protegida por `EXPO_PUBLIC_CODIGO_PILOTO`;
+  - CSV con `expo-sharing` y `expo-file-system`;
+  - instrumento descrito en `docs/instrumento-piloto.md` (anexo de metodología).
+
+**Próximo paso:** etapa 8.3, panel: ver el nivel de la persona y cambiarlo con `gestion_completa`.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.
