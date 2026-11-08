@@ -106,6 +106,19 @@ describe('sesión de estudio', () => {
     ]);
   });
 
+  it('cargar_presion (6R.1) es una tarea instrumentada más, con su duración y éxito', async () => {
+    const { estudio, getDb, avanzar } = setup();
+    const s = await estudio.abrir({ codigo: 'P07', fase: 'sistema' });
+    estudio.iniciarTarea('cargar_presion');
+    avanzar(18000);
+    await estudio.terminarTarea('cargar_presion', 1);
+    estudio.iniciarTarea('cargar_presion');
+    avanzar(41000);
+    await estudio.terminarTarea('cargar_presion', 0); // guardó después de usar "Corregir"
+    const ev = await estudioRepo.eventosDe(await getDb(), s.id);
+    expect(ev.map((e) => [e.tarea, e.duracion_ms, e.exito])).toEqual([['cargar_presion', 18000, 1], ['cargar_presion', 41000, 0]]);
+  });
+
   it('una tarea no iniciada o descartada no se registra; siNoEnCurso no reinicia el reloj', async () => {
     const { estudio, getDb, avanzar } = setup();
     const s = await estudio.abrir({ codigo: 'P07', fase: 'sistema' });

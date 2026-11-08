@@ -350,7 +350,7 @@ Decisiones:
 - Hecho: 8.2b, instrumentación del piloto:
   - tablas `estudio_sesiones` / `estudio_eventos` (migración local v4, con FK activa), anónimas y que no se borran al cerrar sesión;
   - capa raíz de toques fallidos con el sistema de responder;
-  - 5 tareas instrumentadas;
+  - 5 tareas instrumentadas (una sexta, `cargar_presion`, se sumó en la 6R.1, antes del piloto);
   - sesión protegida por `EXPO_PUBLIC_CODIGO_PILOTO`;
   - CSV con `expo-sharing` y `expo-file-system`;
   - instrumento descrito en `docs/instrumento-piloto.md` (anexo de metodología).

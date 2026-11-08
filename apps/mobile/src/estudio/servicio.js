@@ -7,7 +7,7 @@
 // - Nunca frena la app: cualquier error se ignora.
 import * as estudioRepo from '../db/estudioRepo';
 
-export const TAREAS = ['confirmar_toma', 'cargar_remedio', 'pedir_ayuda', 'cancelar_ayuda', 'responder_voz'];
+export const TAREAS = ['confirmar_toma', 'cargar_remedio', 'pedir_ayuda', 'cancelar_ayuda', 'responder_voz', 'cargar_presion'];
 export const FASES = ['linea_base', 'sistema'];
 // Código anónimo: letras, números y guiones (sin espacios ni nombres completos)
 export const CODIGO_VALIDO = /^[A-Za-z0-9-]{2,20}$/;

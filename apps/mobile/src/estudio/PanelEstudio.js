@@ -8,7 +8,7 @@ import { CODIGO_VALIDO } from './servicio';
 
 const NOMBRE_TAREA = {
   confirmar_toma: 'Confirmar una toma', cargar_remedio: 'Cargar un remedio', pedir_ayuda: 'Pedir ayuda',
-  cancelar_ayuda: 'Cancelar ayuda', responder_voz: 'Responder por voz',
+  cancelar_ayuda: 'Cancelar ayuda', responder_voz: 'Responder por voz', cargar_presion: 'Cargar la presión',
 };
 const FASES = [{ valor: 'linea_base', etiqueta: 'Línea base' }, { valor: 'sistema', etiqueta: 'Sistema' }];
 

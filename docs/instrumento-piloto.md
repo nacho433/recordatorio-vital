@@ -1,6 +1,6 @@
 # Instrumento de medición del piloto: sesiones de estudio en la app
 
-> Material para el **anexo de metodología** de la tesina (sección 5.2). Describe cómo la app registra, en sesiones supervisadas, los **toques fallidos** y los **tiempos de tarea** que se comparten entre la **línea base** y el **uso del sistema**. Implementado en la Fase 8.2b (`apps/mobile/src/estudio/`).
+> Material para el **anexo de metodología** de la tesina (sección 5.2). Describe cómo la app registra, en sesiones supervisadas, los **toques fallidos** y los **tiempos de tarea** que se comparten entre la **línea base** y el **uso del sistema**. Implementado en la Fase 8.2b (`apps/mobile/src/estudio/`); la tarea `cargar_presion` se sumó en la 6R.1, antes de que corriera el piloto.
 
 **Qué no es:** este registro **no forma parte del modelo de datos del sistema**. No viaja al servidor ni lo usa ninguna función de la app: es un instrumento de medición local y anónimo.
 
@@ -31,6 +31,7 @@
 | `pedir_ayuda` | Se abre "Pedir ayuda" | "Sí, pedir ayuda" | — (si cancela, se descarta) |
 | `cancelar_ayuda` | Se abre "Pedir ayuda" (a la vez que la anterior) | "No, fue sin querer" | Se cierra sola a los 10 s o se vuelve atrás |
 | `responder_voz` | Se abre la pantalla de voz | La respuesta se entendió (confirmó o negó) | Cae en los botones o se sale |
+| `cargar_presion` | Se abre la pantalla "Mi presión" | Se acepta la confirmación ("Sí, guardar") y se guarda **sin haber usado "Corregir"** | Se guarda después de usar "Corregir". Si se sale sin guardar, no se registra (se descarta) |
 
 Cada evento guarda el **nivel de accesibilidad activo** (`estandar`, `asistido` o `maximo`) en ese momento.
 
@@ -50,4 +51,8 @@ Son dos tablas locales SQLite del teléfono (migración local v4), con las colum
 ## 6. Limitaciones del instrumento
 - **Detección de toques:** un toque sobre un texto no tocable cuenta como fallido aunque la persona solo haya tocado para leer. Por eso conviene interpretarlo junto con la observación de quien supervisa.
 - **`confirmar_toma`** mide desde que "Hoy" muestra la toma, no desde que suena la alarma. Las confirmaciones desde la notificación ("Ya la tomé") no pasan por una pantalla y no se miden como tarea.
+- **`cargar_presion`** (sumada en la 6R.1):
+  - el éxito mide si la persona confirmó lo que cargó **a la primera**;
+  - un aviso "Revisá el número…" antes de la confirmación no cuenta como "Corregir": esos errores de tipeo quedan dentro de la duración;
+  - si se sale sin guardar, la tarea no se registra, así que **el abandono no se mide** en esta tarea. Quien supervisa puede anotarlo.
 - **Relojes:** las marcas de tiempo salen del reloj del teléfono. Las duraciones son internas a un mismo teléfono, así que un desfase con otros relojes no las afecta.

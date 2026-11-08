@@ -207,7 +207,17 @@ describe('pantalla "Mi presión"', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Sí, guardar' }));
     await waitFor(() => expect(screen.getByText(/Listo, quedó guardada/)).toBeTruthy());
-    expect(onGuardar).toHaveBeenCalledWith({ sistolica: '135', diastolica: '85', frecuencia_cardiaca: '72' });
+    expect(onGuardar).toHaveBeenCalledWith({ sistolica: '135', diastolica: '85', frecuencia_cardiaca: '72' }, { corrigio: true });
+  });
+
+  it('sin usar "Corregir", avisa corrigio: false (para el piloto)', async () => {
+    const onGuardar = jest.fn(async () => ({ encolada: true }));
+    render(<FormularioPresion onGuardar={onGuardar} onVolver={jest.fn()} />);
+    fireEvent.changeText(screen.getByLabelText('Máxima'), '120');
+    fireEvent.changeText(screen.getByLabelText('Mínima'), '80');
+    fireEvent.press(screen.getByRole('button', { name: 'Seguir' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Sí, guardar' }));
+    await waitFor(() => expect(onGuardar).toHaveBeenCalledWith(expect.any(Object), { corrigio: false }));
   });
 
   it('nunca juzga el valor (regla 7.1), ni con números extremos', () => {

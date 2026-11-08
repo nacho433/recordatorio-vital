@@ -5,6 +5,8 @@
 // colores de riesgo). Solo pide revisar un número que no se puede medir, y
 // antes de guardar muestra lo que se va a guardar para evitar errores de tipeo.
 // Presentación pura: guardar llega por props (el motor lo encola offline).
+// onGuardar(form, { corrigio }): corrigio indica si se usó "Corregir" en la
+// confirmación (lo usa la instrumentación del piloto).
 import { useState } from 'react';
 import { View } from 'react-native';
 import { validarLecturaManual } from '@rv/client';
@@ -22,6 +24,7 @@ export function FormularioPresion({ onGuardar, onVolver }) {
   const [errores, setErrores] = useState({});
   const [paso, setPaso] = useState('cargar'); // cargar → confirmar → guardada
   const [guardando, setGuardando] = useState(false);
+  const [corrigio, setCorrigio] = useState(false);
   const cambiar = (campo) => (texto) => setForm((f) => ({ ...f, [campo]: texto }));
 
   function revisar() {
@@ -33,7 +36,7 @@ export function FormularioPresion({ onGuardar, onVolver }) {
   async function guardar() {
     setGuardando(true);
     try {
-      const r = await onGuardar(form);
+      const r = await onGuardar(form, { corrigio });
       if (r?.errores) {
         setErrores(r.errores);
         setPaso('cargar');
@@ -61,7 +64,7 @@ export function FormularioPresion({ onGuardar, onVolver }) {
         <Titulo>Mi presión</Titulo>
         <Parrafo>Vas a guardar: {resumen(form)}. ¿Está bien?</Parrafo>
         <Boton titulo="Sí, guardar" variante="exito" cargando={guardando} onPress={guardar} />
-        <Boton titulo="Corregir" variante="secundario" onPress={() => setPaso('cargar')} />
+        <Boton titulo="Corregir" variante="secundario" onPress={() => { setCorrigio(true); setPaso('cargar'); }} />
       </View>
     );
   }

@@ -184,6 +184,7 @@ EXPO_PUBLIC_CODIGO_PILOTO=<código que elija quien supervisa>
 | 2 | Con el código correcto, iniciar con el participante `P01` y la fase "Línea base" | "Sesión abierta: participante P01…" |
 | 3 | Tocar zonas vacías de "Hoy" (fuera de los botones) | El resumen suma toques fallidos |
 | 4 | Confirmar una toma, cargar un remedio, abrir "Necesito ayuda" y tocar "No, fue sin querer", y responder por voz | El resumen muestra cada tarea con su mediana; "No, fue sin querer" suma un toque accidental |
+| 4b | (6R.1) Cargar la presión una vez de corrido y otra usando "Corregir"; abrir "Mi presión" y salir sin guardar | "Cargar la presión: 1 de 2 completadas": la que usó "Corregir" no cuenta como éxito y la abandonada no se registra |
 | 5 | Cerrar la sesión de estudio, cerrar sesión en la app y volver a entrar | La sesión sigue en "Sesiones cerradas" |
 | 6 | "Exportar CSV" → guardar en Drive o mandar por correo → "Sí, se guardó" | El CSV tiene las columnas acordadas, sin nombres; la sesión queda "exportada" |
 | 7 | "Borrar sesiones exportadas" | Desaparecen del teléfono |
