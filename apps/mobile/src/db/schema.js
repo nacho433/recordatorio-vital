@@ -103,6 +103,26 @@ export const MIGRACIONES = [
   );
   CREATE INDEX IF NOT EXISTS idx_estudio_eventos_sesion ON estudio_eventos (sesion_id);
   `,
+  // v5 (Fase 6R.1b): cola offline de lecturas de presión cargadas a mano (y, en
+  // la 6R.2, del pulso del reloj). Tabla definida por Ignacio en
+  // docs/decision-fase6.md. Privacidad: la fila se BORRA apenas el servidor
+  // confirma; mientras espera la red queda en claro en el almacenamiento
+  // privado de la app (Android lo cifra en reposo) y se cifra en el servidor.
+  `
+  CREATE TABLE IF NOT EXISTS lecturas_pendientes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_origen TEXT NOT NULL UNIQUE,       -- UUID generado una sola vez
+    fuente TEXT NOT NULL CHECK (fuente IN ('carga_manual','reloj_wear_os')),
+    sistolica INTEGER, diastolica INTEGER, frecuencia_cardiaca INTEGER,
+    medido_en TEXT NOT NULL,
+    sincronizado INTEGER NOT NULL DEFAULT 0,
+    intentos_sync INTEGER NOT NULL DEFAULT 0,
+    ultimo_error TEXT,
+    creado_en TEXT NOT NULL,
+    CHECK ((sistolica IS NOT NULL AND diastolica IS NOT NULL) OR frecuencia_cardiaca IS NOT NULL)
+  );
+  CREATE INDEX IF NOT EXISTS idx_lecturas_pend_sync ON lecturas_pendientes (sincronizado);
+  `,
 ];
 
 // Valores de confirmaciones_pendientes.sincronizado

@@ -3,7 +3,7 @@
 //   1) sube los pedidos de ayuda (caidas_pendientes),
 //   2) sube la cola de confirmaciones,
 //   3) sube las métricas de voz,
-//   4) sube las lecturas de presión nuevas de Health Connect (solo Android),
+//   4) sube las lecturas de presión cargadas a mano (lecturas_pendientes),
 //   5) baja el feed de la ventana (hoy + 48 h) y los teléfonos de los acompañantes,
 //   6) reprograma las alarmas locales con lo que haya en el teléfono.
 // El paso 6 se hace siempre, aun sin conexión.
@@ -18,32 +18,19 @@ import * as feedRepo from '../db/feedRepo';
 import * as colaRepo from '../db/colaRepo';
 import * as metaRepo from '../db/metaRepo';
 import * as metricasVozRepo from '../db/metricasVozRepo';
-import { aFilaLocal } from '@rv/client';
-import { aLectura, enLotes } from '../salud/lecturas';
+import * as lecturasRepo from '../db/lecturasRepo';
+import { aFilaLocal, lecturaManualDesdeFormulario, validarLecturaManual } from '@rv/client';
 
 const HORIZONTE_H = 48;
-const DIA_MS = 24 * 3600 * 1000;
-// Lecturas de Health Connect: la primera vez se traen los últimos 30 días (lo
-// que Health Connect permite sin el permiso de historial). Después se relee
-// una ventana de 7 días hacia atrás desde la última marca, porque el reloj
-// puede pasar a Health Connect una medición horas después de tomarla. De esa
-// ventana se envían solo los registros agregados o cambiados después de la
-// marca (metadata.lastModifiedTime), con 10 min de margen; el servidor es
-// idempotente por hc_record_id, así que un reenvío no duplica.
-const PRIMERA_LECTURA_MS = 30 * DIA_MS;
-const RELECTURA_MS = 7 * DIA_MS;
-const MARGEN_MARCA_MS = 10 * 60 * 1000;
 const RETENCION_H = 48; // lo anterior a esto se borra del teléfono
 
 function inicioDelDia(d) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
-// fuenteLecturas: adaptador de Health Connect (src/salud/healthConnect.js), o
-// null donde no hay salud (iOS) y en los tests que no lo usan.
-// enPrimerPlano: Health Connect solo se lee con la app abierta (no se pide el
-// permiso de lectura en segundo plano), así que la tarea de fondo lo saltea.
-export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLecturas = null, enPrimerPlano = () => true, ahora = () => new Date(), logger = console }) {
+// generarId: UUID para id_origen de cada lectura (expo-crypto en la app; se
+// inyecta para poder testear). Se llama UNA vez, al crear la lectura.
+export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, ahora = () => new Date(), logger = console }) {
   let corriendo = null;
   const oyentes = new Set();
   const avisar = () => oyentes.forEach((fn) => fn());
@@ -161,59 +148,39 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLectu
     return resultado;
   }
 
-  // Lecturas de presión: después de las otras colas (son las menos urgentes;
-  // Health Connect las conserva, así que esperar no pierde nada). Si Health
-  // Connect no está listo o falla, no bloquea el resto del sync.
+  // Lecturas de presión cargadas a mano (6R.1b): después de las otras colas
+  // (son las menos urgentes). Siempre se reenvía el MISMO id_origen, así que un
+  // reintento no duplica. La fila se borra apenas el servidor la tiene, o si la
+  // rechaza para siempre (ya se validó con sus reglas: sería un error de la app).
   async function subirLecturas(db) {
-    const resultado = { enviadas: 0, descartadas: 0, sinRed: false };
-    if (!fuenteLecturas || !enPrimerPlano()) return resultado;
-    if ((await fuenteLecturas.disponibilidad()) !== 'listo') return resultado;
-
-    const t = ahora();
-    const hasta = t.toISOString();
-    const marca = await metaRepo.leer(db, metaRepo.CLAVES.HC_ULTIMA_LECTURA);
-    const desde = new Date(marca ? Date.parse(marca) - RELECTURA_MS : t.getTime() - PRIMERA_LECTURA_MS).toISOString();
-    const cambiadoDesde = marca ? Date.parse(marca) - MARGEN_MARCA_MS : -Infinity;
-
-    let pageToken = null;
-    do {
-      let pagina;
+    const resultado = { enviadas: 0, rechazadas: 0, sinRed: false };
+    for (const l of await lecturasRepo.pendientes(db)) {
       try {
-        pagina = await fuenteLecturas.leerPresion({ desde, hasta, pageToken });
+        await endpoints.registrarLecturas([{
+          id_origen: l.id_origen,
+          fuente: l.fuente,
+          sistolica: l.sistolica,
+          diastolica: l.diastolica,
+          frecuencia_cardiaca: l.frecuencia_cardiaca,
+          medido_en: l.medido_en,
+        }]);
+        await lecturasRepo.borrar(db, l.id);
+        resultado.enviadas += 1;
       } catch (err) {
-        logger.warn?.('[sync] no se pudo leer Health Connect:', err.message);
-        return resultado; // la marca no avanza: se reintenta en la próxima corrida
-      }
-      const validas = [];
-      for (const r of pagina.registros) {
-        const modificado = Date.parse(r.metadata?.lastModifiedTime);
-        if (Number.isFinite(modificado) && modificado < cambiadoDesde) continue; // ya enviado antes
-        const lectura = aLectura(r, t);
-        if (lectura) validas.push(lectura);
-        else resultado.descartadas += 1;
-      }
-      for (const lote of enLotes(validas)) {
-        try {
-          await endpoints.registrarLecturas(lote);
-          resultado.enviadas += lote.length;
-        } catch (err) {
-          if (err.code === 'SESSION_EXPIRED') throw err;
-          if (err.isNetwork) {
-            resultado.sinRed = true;
-            return resultado;
-          }
-          if (!err.isPermanent) return resultado; // servidor caído: se reintenta sin avanzar la marca
-          // Ya se validó con las reglas del servidor: un rechazo permanente es
-          // un error de la app. Se descarta el lote para no trabar la subida.
-          logger.warn?.('[sync] lote de lecturas rechazado:', err.code);
-          resultado.descartadas += lote.length;
+        if (err.code === 'SESSION_EXPIRED') throw err;
+        if (err.isPermanent) {
+          logger.warn?.('[sync] lectura de presión rechazada:', err.code);
+          await lecturasRepo.borrar(db, l.id);
+          resultado.rechazadas += 1;
+          continue;
+        }
+        await lecturasRepo.marcarFallo(db, l.id, err.isNetwork ? 'sin conexión' : `${err.status} ${err.code}`);
+        if (err.isNetwork) {
+          resultado.sinRed = true;
+          break;
         }
       }
-      pageToken = pagina.pageToken;
-    } while (pageToken);
-
-    if (resultado.descartadas) logger.warn?.(`[sync] ${resultado.descartadas} lecturas descartadas por inválidas`);
-    await metaRepo.escribir(db, metaRepo.CLAVES.HC_ULTIMA_LECTURA, hasta);
+    }
     return resultado;
   }
 
@@ -416,13 +383,20 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLectu
       await metaRepo.escribir(await getDb(), metaRepo.CLAVES.AYUDA_EXPLICADA, '1');
     },
 
-    // "Ahora no" al ofrecer conectar la presión del reloj (se puede conectar después)
-    async presionPospuesta() {
-      return (await metaRepo.leer(await getDb(), metaRepo.CLAVES.PRESION_POSPUESTA)) === '1';
-    },
-
-    async posponerPresion() {
-      await metaRepo.escribir(await getDb(), metaRepo.CLAVES.PRESION_POSPUESTA, '1');
+    // Carga manual de presión (6R.1b): se valida con las reglas del servidor,
+    // se guarda primero en el teléfono (funciona sin red) con un id_origen
+    // generado una sola vez, y se sube en el sync. Devuelve { errores } si el
+    // formulario no es válido, o { encolada: true }.
+    async cargarPresion(formulario) {
+      const errores = validarLecturaManual(formulario);
+      if (Object.keys(errores).length) return { errores };
+      const db = await getDb();
+      const t = ahora().toISOString();
+      const lectura = lecturaManualDesdeFormulario(formulario, { idOrigen: generarId(), medidoEn: t });
+      await lecturasRepo.encolar(db, { ...lectura, creado_en: t });
+      avisar();
+      motor.avisarTrabajoNuevo();
+      return { encolada: true };
     },
 
     async acompanantes() {
@@ -439,6 +413,7 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLectu
       return {
         caidasPendientes: await caidasRepo.contarPendientes(db),
         pendientes: await colaRepo.contarPendientes(db),
+        lecturasPendientes: await lecturasRepo.contarPendientes(db),
         ultimaSyncOk: await metaRepo.leer(db, metaRepo.CLAVES.ULTIMA_SYNC_OK),
       };
     },
@@ -472,6 +447,7 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, fuenteLectu
         await metaRepo.vaciar(db);
         await metricasVozRepo.vaciar(db);
         await caidasRepo.vaciar(db);
+        await lecturasRepo.vaciar(db);
       } finally {
         bloqueado = false;
       }

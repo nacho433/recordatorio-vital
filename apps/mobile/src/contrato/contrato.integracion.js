@@ -317,6 +317,41 @@ describe('contrato app ↔ backend', () => {
     expect(ultima).toMatchObject({ estado: 'notificado', origen: 'boton_ayuda', ubicacion: { lat: -34.61, lon: -58.4 } });
   });
 
+  it('carga manual con el motor real: sin red queda en la cola, el reintento usa el mismo id_origen y no duplica', async () => {
+    let db;
+    let caida = true;
+    const enviados = [];
+    // Primera subida: la red se corta DESPUÉS de que el servidor guardó la
+    // lectura (el peor caso). El reintento manda el mismo id_origen.
+    const endpoints = {
+      ...adulto.endpoints,
+      registrarLecturas: async (lote) => {
+        enviados.push(lote[0].id_origen);
+        const r = await adulto.endpoints.registrarLecturas(lote);
+        if (caida) { caida = false; throw Object.assign(new Error('se cortó la red'), { isNetwork: true }); }
+        return r;
+      },
+    };
+    const motor = createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+      generarId: () => crypto.randomUUID(),
+    });
+    const sistolica = 100 + Math.floor(Math.random() * 90); // para encontrarla entre las demás
+    expect(await motor.cargarPresion({ sistolica: String(sistolica), diastolica: '70', frecuencia_cardiaca: '66' })).toEqual({ encolada: true });
+    await motor.sincronizar(); // la del disparo en segundo plano o esta: alguna se corta
+    await motor.sincronizar();
+
+    expect(new Set(enviados).size).toBe(1); // siempre el mismo id_origen
+    expect(enviados.length).toBeGreaterThanOrEqual(2);
+    const { lecturas } = await cuidador.endpoints.lecturasPresion(rosa.id);
+    const estas = lecturas.filter((l) => l.sistolica === sistolica && l.diastolica === 70);
+    expect(estas).toEqual([expect.objectContaining({ frecuencia_cardiaca: 66, fuente: 'carga_manual' })]); // una sola
+    expect(await db.getAllAsync('SELECT * FROM lecturas_pendientes')).toEqual([]); // borrada del teléfono
+  });
+
   it('carga manual: los rangos de @rv/client son los mismos que valida el servidor', async () => {
     const medidoEn = new Date(Date.now() - 3600 * 1000).toISOString();
     const enviar = (form) => adulto.endpoints.registrarLecturas([

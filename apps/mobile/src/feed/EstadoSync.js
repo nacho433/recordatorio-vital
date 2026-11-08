@@ -1,16 +1,19 @@
-// Aviso de sincronización: cuándo fue la última y si hay confirmaciones
-// esperando conexión. Si pasó mucho tiempo, pide conectarse: sin sync no hay
+// Aviso de sincronización: cuándo fue la última y si hay confirmaciones o
+// mediciones de presión (6R.1b) esperando conexión. Si pasó mucho tiempo, pide conectarse: sin sync no hay
 // alarmas nuevas más allá de las 48 h ya programadas.
 import { Mensaje } from '../ui/components';
 
 const fmt = new Intl.DateTimeFormat('es-AR', { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false });
 
-export function textoEstadoSync({ ultimaSyncOk, pendientes }, ahora = new Date()) {
+export function textoEstadoSync({ ultimaSyncOk, pendientes, lecturasPendientes = 0 }, ahora = new Date()) {
   const partes = [];
   if (!ultimaSyncOk) partes.push('Todavía no se pudo sincronizar.');
   else partes.push(`Última sincronización: ${fmt.format(new Date(ultimaSyncOk))}.`);
   if (pendientes > 0) {
     partes.push(pendientes === 1 ? '1 confirmación esperando conexión.' : `${pendientes} confirmaciones esperando conexión.`);
+  }
+  if (lecturasPendientes > 0) {
+    partes.push(lecturasPendientes === 1 ? '1 medición de presión esperando conexión.' : `${lecturasPendientes} mediciones de presión esperando conexión.`);
   }
   const horas = ultimaSyncOk ? (ahora - new Date(ultimaSyncOk)) / 3600000 : Infinity;
   const tipo = horas > 24 ? 'aviso' : 'ok';

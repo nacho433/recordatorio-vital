@@ -3,7 +3,7 @@
 **Proyecto:** Recordatorio Vital — Tesina Licenciatura en Sistemas de Información
 **Autor:** Ignacio Javier Nuñez
 **Fecha:** 2026-11-08
-**Estado:** Decisión tomada. 6R.0 y 6R.1a implementadas; 6R.1b a 6R.4 pendientes.
+**Estado:** Decisión tomada. 6R.0 y 6R.1 implementadas; 6R.2 a 6R.4 pendientes.
 
 > Este documento reemplaza la ruta Samsung Health Monitor + Health Connect de [`docs/fase-6-salud.md`](fase-6-salud.md). El resto de ese plan (servicio health, cifrado, caídas, panel) sigue vigente salvo lo indicado en la sección 11.
 
@@ -129,7 +129,19 @@ Las etapas llevan el prefijo **6R** (R de rediseño), porque los commits "Fase 6
     - `@rv/client` suma `RANGOS_LECTURA`, `validarLecturaManual` y `lecturaManualDesdeFormulario`, y el contrato verifica contra el servidor real que los rangos coinciden;
     - los textos de tendencia ya no mencionan el reloj;
     - entre la 6R.1a y la 6R.1b, el código de Health Connect de la app queda **sin uso**: el servidor ya no acepta su contrato y la app lo retira en la 6R.1b.
-  - **6R.1b — la app.** La pantalla de carga, la cola `lecturas_pendientes` y el retiro de Health Connect, con las decisiones de abajo.
+  - **6R.1b — la app.** ✅ Hecha:
+    - **pantalla "Mi presión"**, a la que se entra desde "Cargar mi presión" en "Hoy", en el lugar de la antigua tarjeta del reloj:
+      - carga máxima, mínima y pulso opcional;
+      - confirma lo que se va a guardar;
+      - los mensajes dicen "Revisá el número…" y nunca juzgan el valor;
+    - **cola local `lecturas_pendientes`** (migración v5), con las columnas de la sección 12:
+      - el `id_origen` se genera una sola vez, con `expo-crypto`, y se reenvía igual en cada reintento;
+      - la fila se borra al confirmarse;
+    - **Health Connect retirado de la app.** Antes se confirmó que solo lo importaban `hoy.js`, `sync/index.js` y el motor. Se fueron `healthConnect.js`, `lecturas.js`, `ConexionPresion`, `react-native-health-connect` y el permiso `READ_BLOOD_PRESSURE`;
+    - el código de la app queda **independiente de plataforma** (regla 7.7), pero falta validarlo en iOS;
+    - **hay que recompilar** (está en el checklist 6R.1).
+    - **Dependencia nueva: `expo-crypto`** (oficial de Expo), para el UUID de `id_origen`. Usa el generador seguro del sistema y no suma un recompile, porque esta etapa ya lo exige.
+      - Alternativas descartadas: `uuid` con el polyfill `react-native-get-random-values` (dos dependencias para lo mismo) y un generador con `Math.random` (no es criptográficamente seguro).
   - Pantalla de carga de sistólica y diastólica en el teléfono.
   - El servicio de salud la cifra (AES-GCM) y la guarda con `fuente = carga_manual`, validando rangos plausibles.
   - El contrato de la API pasa de `hc_record_id` a `id_origen`.

@@ -33,16 +33,9 @@ jest.mock('expo-location', () => ({
   getLastKnownPositionAsync: jest.fn(async () => null),
 }));
 
-// Health Connect: los tests del adaptador y del motor usan dobles inyectados;
-// este mock solo evita que falle la importación del módulo nativo
-jest.mock('react-native-health-connect', () => ({
-  SdkAvailabilityStatus: { SDK_UNAVAILABLE: 1, SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED: 2, SDK_AVAILABLE: 3 },
-  getSdkStatus: jest.fn(async () => 3),
-  initialize: jest.fn(async () => true),
-  getGrantedPermissions: jest.fn(async () => []),
-  requestPermission: jest.fn(async () => []),
-  readRecords: jest.fn(async () => ({ records: [] })),
-}));
+// expo-crypto: UUID de id_origen (6R.1b). El motor lo recibe inyectado; este
+// mock solo evita que falle la importación del módulo nativo
+jest.mock('expo-crypto', () => ({ randomUUID: jest.fn(() => require('crypto').randomUUID()) }));
 
 // Exportación de las sesiones de estudio (8.2b): los tests usan dobles inyectados
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(async () => true), shareAsync: jest.fn(async () => {}) }));

@@ -85,12 +85,13 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
   - si no sale, queda en la cola (prioridad máxima del motor) y la pantalla ofrece **"Llamar a …"**, una llamada telefónica que no necesita datos;
   - los teléfonos de los acompañantes activos se guardan en `sync_meta` en cada sync, para tenerlos sin red;
   - la ubicación es opcional: el permiso se pide una vez, en la explicación inicial del botón, nunca en la emergencia. Si no hay permiso o el GPS tarda más de 3 s, el pedido sale sin ubicación.
-- **Presión del reloj vía Health Connect (Fase 6.3b, solo Android):**
-  - una tarjeta en "Hoy" explica en lenguaje simple qué se comparte (con la leyenda "no reemplaza un tensiómetro ni la consulta médica"), guía a instalar Health Connect si falta y deja posponerlo ("Ahora no");
-  - se pide **un solo permiso**: leer presión arterial. La app no muestra ni interpreta valores; los ve el acompañante en el panel;
-  - solo se toman lecturas de **Samsung Health** (`dataOrigin`), validadas con las mismas reglas técnicas que el servidor; las inválidas se descartan para no trabar la subida;
-  - **lectura incremental:** la primera vez, los últimos 30 días; después se relee una ventana de 7 días desde la última marca (`sync_meta`) y se envían solo los registros agregados después de esa marca (`lastModifiedTime`). Así entran también las mediciones que el reloj pasa a Health Connect horas más tarde, sin reenviar las ya subidas; el servidor es idempotente por `hc_record_id`;
-  - **no hay tabla local para las lecturas:** Health Connect es el almacén del teléfono. Sin red, la marca no avanza y se reintenta.
+- **Carga manual de presión (Fase 6R.1b; reemplaza a Health Connect, ver `docs/decision-fase6.md`):**
+  - "Hoy" tiene el botón **"Cargar mi presión"**, en el lugar de la antigua tarjeta del reloj. Funciona en Android e iOS (regla 7.7);
+  - la persona se mide con su tensiómetro de brazalete y carga la **máxima**, la **mínima** y, opcional, el **pulso**. Antes de guardar se muestra lo que se va a guardar ("Vas a guardar: máxima 135, mínima 85. ¿Está bien?"), para evitar errores de tipeo;
+  - se valida con las **mismas reglas técnicas que el servidor** (`RANGOS_LECTURA` de `@rv/client`). Los mensajes piden "Revisá el número…" y **nunca juzgan el valor** (regla 7.1): no hay "alta", "normal" ni colores de riesgo;
+  - **offline-first:** se guarda en la cola local `lecturas_pendientes` (migración v5) con un `id_origen` (UUID de `expo-crypto`) generado **una sola vez**. Cada reintento reenvía el mismo, y el servidor no la registra dos veces;
+  - **privacidad:** la fila se **borra apenas el servidor la confirma** (o la rechaza para siempre). Mientras espera la red queda en claro en el almacenamiento privado de la app, que Android cifra en reposo; en el servidor se cifra (regla 7.4). No se usa SQLCipher;
+  - "Hoy" avisa cuántas mediciones esperan conexión, y "Salir" advierte si hay alguna sin enviar.
 - **Tamaño y contraste (Fase 8.1, motor de accesibilidad):**
   - tres niveles (`estandar`, `asistido`, `maximo`) que cambian solo la presentación: letra (1,00 / 1,25 / 1,50), contraste (AA o AAA), toque mínimo (56 / 64 / 72) y espaciado. **Nunca la estructura** (regla 7.6);
   - el tema sale de `src/ui/tema.js` (`TemaProvider`, `useTema`, `useEstilos`); no queda ningún color ni tamaño fijo en los componentes;
@@ -113,7 +114,7 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
   - tablas locales `estudio_sesiones` / `estudio_eventos` (migración v4), que **no se borran al cerrar sesión**;
   - exportación a CSV;
   - la descripción completa del instrumento, para el anexo de metodología, está en [`docs/instrumento-piloto.md`](../../docs/instrumento-piloto.md).
-- **Orden del motor de sync:** pedidos de ayuda → confirmaciones → métricas de voz → lecturas de presión → feed y acompañantes → alarmas.
+- **Orden del motor de sync:** pedidos de ayuda → confirmaciones → métricas de voz → lecturas de presión cargadas a mano → feed y acompañantes → alarmas.
 
 ## Prueba manual en dispositivos (checklist de la Fase 3)
 
@@ -236,20 +237,21 @@ Requiere un teléfono Android, la app recompilada con `npm run android` (por `ex
 | 7 | Quitar el modo avión | El pedido sale solo, con la hora real del toque; llega un solo aviso |
 | 8 | Denegar el permiso de ubicación y pedir ayuda | El aviso sale igual, sin ubicación |
 
-## Prueba manual de la presión del reloj (checklist de la Fase 6.3b)
+## Prueba manual de la carga de presión (checklist de la Fase 6R.1)
 
-Requiere un **Galaxy Watch 4 o posterior** con Samsung Health Monitor (calibrado en las últimas 4 semanas), un teléfono Android con Samsung Health y Health Connect, y la app recompilada con `npm run android`.
+Reemplaza al checklist 6.3b (Health Connect), retirado en el rediseño 6R. Requiere un tensiómetro de brazalete y **recompilar la app** (`npm run android`): la 6R.1b quita `react-native-health-connect` y su permiso, y suma `expo-crypto`, que es nativo.
 
 | # | Paso | Resultado esperado |
 |---|---|---|
-| 1 | Verificar que Samsung Health Monitor esté disponible en el país para tu modelo de reloj | La app de presión abre en el reloj (si no, no hay lecturas que probar: ver Límites) |
-| 2 | En Samsung Health, activar la sincronización con Health Connect | La presión aparece en Health Connect → Datos → Presión arterial |
-| 3 | En "Hoy", tarjeta de la presión → "Permitir leer la presión" | El diálogo de Health Connect pide **solo** "Presión arterial" (lectura); al aceptar, figura "Presión del reloj conectada." |
-| 4 | Medir la presión con el reloj y abrir la app | La lectura llega al servidor; en el panel la ve el acompañante con la leyenda |
-| 5 | Medir con **modo avión**, abrir la app y después quitar el modo avión | Al volver la red se sube la lectura pendiente, una sola vez |
-| 6 | En un teléfono sin Health Connect (Android 13 o anterior) | La tarjeta ofrece "Instalar Health Connect" y abre la tienda |
-| 7 | Tocar "Ahora no" | La tarjeta se reduce a "Conectar la presión del reloj" |
-| 8 | Quitar el permiso desde Health Connect | La app vuelve a ofrecer conectarla; el resto del sync sigue funcionando |
+| 1 | Instalar la app recompilada y abrir "Hoy" | Está el botón "Cargar mi presión" y ya no aparece la tarjeta "Conectar la presión del reloj". En Ajustes → Apps → Permisos no figura ningún permiso de Health Connect |
+| 2 | Medirse con el tensiómetro, "Cargar mi presión", cargar máxima, mínima y pulso, y tocar "Seguir" | Muestra "Vas a guardar: máxima …, mínima …, pulso …. ¿Está bien?" |
+| 3 | "Corregir", cambiar un número y volver a "Seguir" | La confirmación muestra el número corregido |
+| 4 | "Sí, guardar" | "Listo, quedó guardada…". En el panel, el acompañante la ve con origen "Carga manual" y la leyenda "Medición cargada a mano desde un tensiómetro…" |
+| 5 | Cargar la mínima mayor que la máxima | "Revisá los números: la máxima tiene que ser mayor que la mínima." No dice si el valor es alto o bajo |
+| 6 | Con **modo avión**, cargar una medición | Se guarda igual. "Hoy" dice "1 medición de presión esperando conexión." |
+| 7 | Quitar el modo avión | Se sube sola, **una sola vez**: el panel la muestra una vez, con la hora en que se cargó |
+| 8 | Con una medición pendiente (modo avión), tocar "Salir" | Advierte que hay "1 medición de presión" sin enviar |
+| 9 | En los 3 niveles de "Tamaño y contraste" | La pantalla se ve completa, con el teclado numérico, y sin elementos movidos |
 
 ## Estructura
 
@@ -269,7 +271,7 @@ src/
 ├── estudio/   # instrumentación del piloto: sesión, tareas, toques fallidos, CSV (Fase 8.2b)
 ├── accesibilidad/ # nivel local y conciliación con auth, selector con vista previa (Fase 8)
 ├── asistente/ # conversación con el asistente (Fase 7.6) y contexto mínimo
-├── salud/     # botón de ayuda, ubicación opcional, Health Connect (adaptador, lecturas, tarjeta), plataforma
+├── salud/     # botón de ayuda, ubicación opcional, carga manual de presión (FormularioPresion), plataforma
 ├── feed/      # componentes de la lista del día y aviso de sincronización
 ├── contrato/  # test de contrato contra el backend real (npm run test:contrato)
 └── ui/        # componentes base accesibles y tema
@@ -286,13 +288,11 @@ src/
   - el vocabulario es cerrado (reglas): frases muy distintas a las previstas no se entienden, y ante la duda nunca confirma;
   - el reconocimiento usa un módulo de la comunidad (`expo-speech-recognition`) aislado en `src/voz/adaptadores.js`: si hubiera que reemplazarlo, cambia solo ese archivo.
 - **Botón de ayuda:**
-  - es un pedido manual, no una detección automática de caídas (Health Connect no tiene ese dato);
+  - es un pedido manual. La detección automática de caídas llega con la app propia del reloj (6R.3, docs/decision-fase6.md), y el botón sigue siempre disponible para cubrir lo que el algoritmo no detecte;
   - si el reloj del teléfono estuviera adelantado más de 5 min, el servidor rechaza el instante como futuro: el pedido queda rechazado y la pantalla igual ofrece la llamada (los teléfonos Android toman la hora de la red, así que es poco probable);
   - en iOS no se muestra, por el alcance del piloto (todo se valida en Android). El botón no depende del reloj ni de Health Connect; habilitarlo en iOS es **trabajo futuro**: cambiar `BOTON_AYUDA_DISPONIBLE` en `src/salud/plataforma.js` y validarlo en un iPhone;
   - no llama a servicios de emergencia (107 / 911): esa integración queda **fuera de alcance**, como trabajo futuro. El botón avisa a los acompañantes y, sin red, ofrece llamarlos.
-- **Presión del reloj (decisiones de privacidad, mínimo de permisos):**
-  - solo se sincroniza **con la app abierta**: no se pide `READ_HEALTH_DATA_IN_BACKGROUND` (la tarea de fondo saltea Health Connect). Health Connect conserva las mediciones, así que no se pierden: llegan cuando la persona abre la app;
-  - **no se envía pulso**: no se pide `READ_HEART_RATE` y el registro de presión de Health Connect no lo trae (`frecuencia_cardiaca_enc` queda vacía);
-  - solo Samsung Health como origen; otras apps que escriban presión en Health Connect se ignoran;
-  - la presión del reloj **no es de grado médico** (regla 7.5) y Samsung Health Monitor depende del país y del modelo: hay que verificarlo en Argentina;
-  - el aviso de privacidad que Health Connect abre desde su diálogo de permisos lleva a la pantalla principal de la app; una política de privacidad propia queda para la publicación (Fase 9).
+- **Carga manual de presión (límites declarados):**
+  - la presión **no es de captura automática**: alguien se mide con el tensiómetro y carga el número (docs/decision-fase6.md, sección 9);
+  - mientras espera la red, la medición queda sin cifrar en el almacenamiento privado de la app (Android lo cifra en reposo) y se borra apenas el servidor la confirma;
+  - la hora de la medición es la del momento de guardar: si alguien carga una medición hecha antes, queda con la hora de la carga.

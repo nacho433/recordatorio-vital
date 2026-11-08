@@ -12,7 +12,7 @@ import Login from '../app/login';
 import { TarjetaRecordatorio } from '../feed/TarjetaRecordatorio';
 import { PedidoDeAyuda } from '../salud/PedidoDeAyuda';
 import { ExplicacionAyuda } from '../salud/ExplicacionAyuda';
-import { ConexionPresion } from '../salud/ConexionPresion';
+import { FormularioPresion } from '../salud/FormularioPresion';
 import { Conversacion } from '../asistente/Conversacion';
 import { TarjetaSugerencia } from '../accesibilidad/TarjetaSugerencia';
 import { TarjetaCambioRemoto } from '../accesibilidad/TarjetaCambioRemoto';
@@ -29,8 +29,8 @@ jest.mock('expo-router', () => {
   };
 });
 
-// "Hoy" con todo lo de salud visible (como en Android) y datos fijos
-jest.mock('../salud/plataforma', () => ({ SALUD_DISPONIBLE: true, BOTON_AYUDA_DISPONIBLE: true }));
+// "Hoy" con el botón de ayuda visible (como en Android) y datos fijos
+jest.mock('../salud/plataforma', () => ({ BOTON_AYUDA_DISPONIBLE: true }));
 jest.mock('../estudio', () => ({
   estudio: { iniciarTarea: jest.fn(), terminarTarea: jest.fn(), descartarTarea: jest.fn(), toqueAccidental: jest.fn(), toqueFallido: jest.fn() },
   CODIGO_PILOTO: '',
@@ -48,16 +48,14 @@ jest.mock('../sync', () => {
         fila('b', 20, 'pendiente', 'Metformina 500 mg'),
         fila('c', 15, 'pendiente', 'Cardiólogo — 15:00', 'cita'),
       ],
-      estado: async () => ({ ultimaSyncOk: null, pendientes: 0, caidasPendientes: 0 }),
+      estado: async () => ({ ultimaSyncOk: null, pendientes: 0, caidasPendientes: 0, lecturasPendientes: 0 }),
       ayudaExplicada: async () => false,
-      presionPospuesta: async () => false,
       sugerenciaAccesibilidad: async () => null,
       perfilAccesibilidad: async () => ({ nivel: 'estandar', cambio_remoto: null }),
       suscribir: () => () => {},
       sincronizar: async () => ({}),
       confirmar: async () => true,
     },
-    healthConnect: { disponibilidad: async () => 'sin_permiso', pedirPermiso: async () => true, abrirInstalacion: () => {} },
   };
 });
 
@@ -104,9 +102,9 @@ const CASOS = {
     listo: '¿Pedir ayuda?',
   },
   explicacion_ayuda: { ui: () => <ExplicacionAyuda pedirPermiso={nada} onListo={nada} />, listo: 'No, sin ubicación' },
-  conexion_presion: {
-    ui: () => <ConexionPresion fuente={{ disponibilidad: async () => 'sin_permiso' }} pospuesta={false} onPosponer={nada} onConectada={nada} />,
-    listo: 'Permitir leer la presión',
+  formulario_presion: {
+    ui: () => <FormularioPresion onGuardar={nada} onVolver={nada} />,
+    listo: 'Pulso (opcional)',
   },
   conversacion: {
     ui: () => <Conversacion enviar={nada} contexto={nada} hablar={nada} detener={nada} acompanantes={nada} llamar={nada} />,

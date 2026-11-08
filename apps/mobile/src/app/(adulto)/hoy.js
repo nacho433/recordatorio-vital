@@ -5,15 +5,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, PixelRatio, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
-import { healthConnect, motor } from '../../sync';
+import { motor } from '../../sync';
 import { abrirAjusteAlarmaExacta, debeOfrecerAlarmaExacta } from '../../sync/permisos';
 import { rangoDelDia } from '@rv/client';
 import { TarjetaRecordatorio } from '../../feed/TarjetaRecordatorio';
 import { EstadoSync } from '../../feed/EstadoSync';
 import { Boton, Mensaje, Parrafo, Titulo } from '../../ui/components';
 import { useEstilos } from '../../ui/tema';
-import { BOTON_AYUDA_DISPONIBLE, SALUD_DISPONIBLE } from '../../salud/plataforma';
-import { ConexionPresion } from '../../salud/ConexionPresion';
+import { BOTON_AYUDA_DISPONIBLE } from '../../salud/plataforma';
 import { ExplicacionAyuda } from '../../salud/ExplicacionAyuda';
 import { pedirPermiso } from '../../salud/ubicacion';
 import { TarjetaSugerencia } from '../../accesibilidad/TarjetaSugerencia';
@@ -28,7 +27,6 @@ export default function Hoy() {
   const [sincronizando, setSincronizando] = useState(false);
   const [ofrecerAlarma, setOfrecerAlarma] = useState(false);
   const [explicarAyuda, setExplicarAyuda] = useState(false);
-  const [presionPospuesta, setPresionPospuesta] = useState(false);
   const [sugerencia, setSugerencia] = useState(null);
   const [perfil, setPerfil] = useState(null);
 
@@ -43,7 +41,6 @@ export default function Hoy() {
     }
     setEstado(await motor.estado());
     if (BOTON_AYUDA_DISPONIBLE) setExplicarAyuda(!(await motor.ayudaExplicada()));
-    if (SALUD_DISPONIBLE) setPresionPospuesta(await motor.presionPospuesta());
     // Motor de accesibilidad (8.2a): sugerencia por reglas; la persona decide
     setSugerencia(await motor.sugerenciaAccesibilidad({ escalaSistema: PixelRatio.getFontScale() }).catch(() => null));
     // Cambio de nivel desde afuera (8.3): se avisa y se puede volver atrás
@@ -64,14 +61,15 @@ export default function Hoy() {
 
   async function salir() {
     await motor.sincronizar().catch(() => {});
-    const { pendientes, caidasPendientes } = await motor.estado();
-    if (!pendientes && !caidasPendientes) return signOut();
+    const { pendientes, caidasPendientes, lecturasPendientes } = await motor.estado();
+    if (!pendientes && !caidasPendientes && !lecturasPendientes) return signOut();
     const partes = [];
     if (caidasPendientes) partes.push(`${caidasPendientes} ${caidasPendientes === 1 ? 'pedido de ayuda' : 'pedidos de ayuda'}`);
     if (pendientes) partes.push(`${pendientes} ${pendientes === 1 ? 'confirmación' : 'confirmaciones'}`);
+    if (lecturasPendientes) partes.push(`${lecturasPendientes} ${lecturasPendientes === 1 ? 'medición de presión' : 'mediciones de presión'}`);
     Alert.alert(
       'Hay datos sin enviar',
-      `${partes.join(' y ')} todavía no ${pendientes + caidasPendientes === 1 ? 'llegó' : 'llegaron'} al servidor. Si salís ahora se pierden. Conectate a internet y esperá un momento.`,
+      `${partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0]} todavía no ${pendientes + caidasPendientes + lecturasPendientes === 1 ? 'llegó' : 'llegaron'} al servidor. Si salís ahora se pierden. Conectate a internet y esperá un momento.`,
       [{ text: 'Quedarme', style: 'cancel' }, { text: 'Salir igual', style: 'destructive', onPress: signOut }],
     );
   }
@@ -107,14 +105,8 @@ export default function Hoy() {
         sugerencia={sugerencia}
         onResponder={async (si) => { const s = sugerencia; setSugerencia(null); await motor.responderSugerencia(s, si); }}
       />
-      {SALUD_DISPONIBLE ? (
-        <ConexionPresion
-          fuente={healthConnect}
-          pospuesta={presionPospuesta}
-          onPosponer={async () => { await motor.posponerPresion(); setPresionPospuesta(true); }}
-          onConectada={() => motor.avisarTrabajoNuevo()}
-        />
-      ) : null}
+      {/* Carga manual de presión (6R.1b): en el lugar de la antigua tarjeta del reloj */}
+      <Link href="/presion" asChild><Boton titulo="Cargar mi presión" variante="secundario" /></Link>
 
       {ofrecerAlarma ? (
         <View style={styles.permiso}>

@@ -31,9 +31,9 @@ module.exports = {
         monochromeImage: './assets/android-icon-monochrome.png',
       },
       // - SCHEDULE_EXACT_ALARM: recordatorios de medicación a horario exacto (Android 12+)
-      // - health.READ_BLOOD_PRESSURE: Health Connect (Fase 6.3b), SOLO leer presión.
-      //   Sin lectura en segundo plano ni frecuencia cardíaca (decisiones de privacidad de la Fase 6)
-      permissions: ['android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.health.READ_BLOOD_PRESSURE'],
+      // (Health Connect y health.READ_BLOOD_PRESSURE se retiraron en la 6R.1b:
+      // la presión se carga a mano, docs/decision-fase6.md)
+      permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
       ...(hasGoogleServices && { googleServicesFile: GOOGLE_SERVICES }),
     },
     web: { favicon: './assets/favicon.png' },
@@ -43,11 +43,9 @@ module.exports = {
       'expo-sqlite',
       'expo-background-task',
       ['expo-notifications', { defaultChannel: 'recordatorios' }],
-      // minSdkVersion 26: lo exige Health Connect (Android 8.0)
+      // minSdkVersion 26 (Android 8.0): se mantiene desde la 6.3b, aunque Health
+      // Connect se retiró en la 6R.1b; bajarlo no aporta y el piloto usa Android 13+
       ['expo-build-properties', { android: { usesCleartextTraffic: !IS_PROD, minSdkVersion: 26 } }],
-      // Presión del reloj vía Health Connect (regla 7.5): registra el aviso de
-      // privacidad y el delegado de permisos (lo hace el módulo, sin tocar MainActivity)
-      'react-native-health-connect',
       // Confirmación por voz: reconocimiento en el dispositivo (el audio no sale del teléfono)
       ['expo-speech-recognition', {
         microphonePermission: 'Recordatorio Vital usa el micrófono para que puedas responder con la voz si ya tomaste tu remedio. El audio no sale del teléfono.',

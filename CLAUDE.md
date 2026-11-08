@@ -242,10 +242,17 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - `RANGOS_LECTURA` y `validarLecturaManual` en `@rv/client`, con mensajes "Revisá el número…" (nunca juzgan el valor), y el contrato verifica que coinciden con el servidor;
   - el código de Health Connect de la app queda sin uso hasta que la 6R.1b lo retire.
 
+- Hecho: 6R.1b, carga manual de presión en la app:
+  - pantalla "Mi presión", con la máxima, la mínima y el pulso opcional, y la confirmación de lo que se va a guardar; nunca juzga el valor;
+  - cola local `lecturas_pendientes` (migración v5), con `id_origen` de `expo-crypto` generado una sola vez; la fila se borra al confirmarse (límite declarado: mientras espera la red queda en claro en el almacenamiento privado de la app, que Android cifra en reposo);
+  - Health Connect retirado de la app: `react-native-health-connect`, el permiso `READ_BLOOD_PRESSURE` y su código. Hay que recompilar;
+  - el contrato con el motor real verifica que el reintento usa el mismo `id_origen` y no duplica.
+
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;
 - el checklist 6.4 del panel en `apps/web/README.md`;
-- los checklists del reloj y de la carga manual, cuando existan sus etapas 6R.
+- el checklist 6R.1 (carga manual de presión, con la app recompilada) en `apps/mobile/README.md`;
+- los checklists del reloj, cuando existan las etapas 6R.2 y 6R.3.
 - El checklist 6.3b (Health Connect) y la verificación de Samsung Health Monitor quedaron reemplazados por el rediseño 6R.
 
 **Notas para la Fase 9:**
@@ -363,6 +370,6 @@ Decisiones:
 
 **Requisito previo a la Fase 9 (decisión del 2026-10-20):** correr **juntos, en un Android físico y en verde** los checklists de dispositivo de las fases 3, 5, 6, 7.6 y 8, idealmente en el Samsung con el Galaxy Watch. La lista, la preparación, el registro y el criterio de "en verde" están en [`docs/requisito-fase-9-linea-base-dispositivo.md`](docs/requisito-fase-9-linea-base-dispositivo.md). **La Fase 9 no se planifica ni se empieza hasta tener esa línea base.**
 
-**Próximo paso:** etapa 6R.1b (la app: pantalla de carga, cola `lecturas_pendientes` y retiro de Health Connect), con el enfoque ya aprobado. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
+**Próximo paso:** etapa 6R.2 (app de Wear OS: esqueleto y pulso), empezando por proponer su enfoque y confirmar la versión de Wear OS del Watch 4 (permiso de pulso). La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

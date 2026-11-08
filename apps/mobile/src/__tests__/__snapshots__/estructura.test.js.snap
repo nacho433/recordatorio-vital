@@ -130,58 +130,6 @@ exports[`estructura de la interfaz (regla 7.6) componentes_base: igual a la refe
 ]
 `;
 
-exports[`estructura de la interfaz (regla 7.6) conexion_presion: igual a la referencia y en los 3 niveles 1`] = `
-{
-  "hijos": [
-    {
-      "hijos": [
-        "Si te medís la presión con tu reloj Samsung, la app puede enviarla a tus acompañantes.",
-      ],
-      "tipo": "Text",
-    },
-    {
-      "hijos": [
-        "Es una estimación del reloj: no reemplaza un tensiómetro ni la consulta médica.",
-      ],
-      "tipo": "Text",
-    },
-    {
-      "hijos": [
-        "Te vamos a pedir permiso solo para leer la presión. Nada más.",
-      ],
-      "tipo": "Text",
-    },
-    {
-      "etiqueta": "Permitir leer la presión",
-      "hijos": [
-        {
-          "hijos": [
-            "Permitir leer la presión",
-          ],
-          "tipo": "Text",
-        },
-      ],
-      "rol": "button",
-      "tipo": "View",
-    },
-    {
-      "etiqueta": "Ahora no",
-      "hijos": [
-        {
-          "hijos": [
-            "Ahora no",
-          ],
-          "tipo": "Text",
-        },
-      ],
-      "rol": "button",
-      "tipo": "View",
-    },
-  ],
-  "tipo": "View",
-}
-`;
-
 exports[`estructura de la interfaz (regla 7.6) conversacion: igual a la referencia y en los 3 niveles 1`] = `
 {
   "hijos": [
@@ -312,6 +260,85 @@ exports[`estructura de la interfaz (regla 7.6) explicacion_ayuda: igual a la ref
 }
 `;
 
+exports[`estructura de la interfaz (regla 7.6) formulario_presion: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "hijos": [
+        "Mi presión",
+      ],
+      "rol": "header",
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "Medite con tu tensiómetro y cargá los números que muestra.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "Máxima",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "etiqueta": "Máxima",
+          "tipo": "TextInput",
+        },
+      ],
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "Mínima",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "etiqueta": "Mínima",
+          "tipo": "TextInput",
+        },
+      ],
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "Pulso (opcional)",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "etiqueta": "Pulso (opcional)",
+          "tipo": "TextInput",
+        },
+      ],
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "Seguir",
+      "hijos": [
+        {
+          "hijos": [
+            "Seguir",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
 exports[`estructura de la interfaz (regla 7.6) hoy: igual a la referencia y en los 3 niveles 1`] = `
 {
   "hijos": [
@@ -396,52 +423,16 @@ exports[`estructura de la interfaz (regla 7.6) hoy: igual a la referencia y en l
           "tipo": "View",
         },
         {
+          "etiqueta": "Cargar mi presión",
           "hijos": [
             {
               "hijos": [
-                "Si te medís la presión con tu reloj Samsung, la app puede enviarla a tus acompañantes.",
+                "Cargar mi presión",
               ],
               "tipo": "Text",
-            },
-            {
-              "hijos": [
-                "Es una estimación del reloj: no reemplaza un tensiómetro ni la consulta médica.",
-              ],
-              "tipo": "Text",
-            },
-            {
-              "hijos": [
-                "Te vamos a pedir permiso solo para leer la presión. Nada más.",
-              ],
-              "tipo": "Text",
-            },
-            {
-              "etiqueta": "Permitir leer la presión",
-              "hijos": [
-                {
-                  "hijos": [
-                    "Permitir leer la presión",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "tipo": "View",
-            },
-            {
-              "etiqueta": "Ahora no",
-              "hijos": [
-                {
-                  "hijos": [
-                    "Ahora no",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "tipo": "View",
             },
           ],
+          "rol": "button",
           "tipo": "View",
         },
         {

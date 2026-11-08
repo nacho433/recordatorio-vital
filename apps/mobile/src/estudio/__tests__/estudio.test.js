@@ -68,7 +68,7 @@ describe('tablas locales v4 (definidas por Ignacio)', () => {
     await db.execAsync('PRAGMA user_version = 3');
     await caidasRepo.encolar(db, { detectado_en: 'x', creado_en: 'x' });
     await migrar(db);
-    expect((await db.getFirstAsync('PRAGMA user_version')).user_version).toBe(4);
+    expect((await db.getFirstAsync('PRAGMA user_version')).user_version).toBe(MIGRACIONES.length); // hasta la última migración, no un número fijo
     expect(await caidasRepo.contarPendientes(db)).toBe(1);
   });
 });
