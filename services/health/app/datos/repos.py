@@ -15,9 +15,9 @@ def insertar_lecturas(c, user_id: str, filas: list[dict]) -> int:
             cur.execute(
                 """INSERT INTO health.vital_readings
                      (user_id, id_origen, sistolica_enc, diastolica_enc, frecuencia_cardiaca_enc, fuente, medido_en)
-                   VALUES (%s, %s, %s, %s, %s, 'health_connect_samsung', %s)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s)
                    ON CONFLICT (user_id, id_origen, medido_en) DO NOTHING""",
-                (user_id, f["id_origen"], f["sistolica_enc"], f["diastolica_enc"], f["frecuencia_cardiaca_enc"], f["medido_en"]),
+                (user_id, f["id_origen"], f["sistolica_enc"], f["diastolica_enc"], f["frecuencia_cardiaca_enc"], f["fuente"], f["medido_en"]),
             )
             nuevas += cur.rowcount
     return nuevas

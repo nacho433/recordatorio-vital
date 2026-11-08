@@ -113,6 +113,7 @@ def cif():
 def cargar(db, cif, uid, lecturas):
     filas = [{
         "id_origen": f"lectura-{i}",
+        "fuente": "carga_manual",
         "sistolica_enc": cif.cifrar_numero(l.sistolica, columna="sistolica_enc", user_id=uid),
         "diastolica_enc": cif.cifrar_numero(l.diastolica, columna="diastolica_enc", user_id=uid),
         "frecuencia_cardiaca_enc": None,

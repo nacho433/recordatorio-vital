@@ -1,6 +1,6 @@
 # Servicio health (puerto 8002, Python/FastAPI)
 
-Presión arterial (vía Health Connect, solo Android) y caídas. Esquema `health` **aislado y cifrado** (regla 7.4). **No diagnostica** (regla 7.1).
+Presión arterial (carga manual desde un tensiómetro, rediseño 6R: ver `docs/decision-fase6.md`) y caídas. Esquema `health` **aislado y cifrado** (regla 7.4). **No diagnostica** (regla 7.1).
 
 El plan completo, con las tablas y el criterio de cifrado, está en [`docs/fase-6-salud.md`](../../docs/fase-6-salud.md).
 
@@ -29,8 +29,8 @@ Todos requieren JWT. En las rutas `/salud/users/:userId/...` el gateway exige v�
 
 | Método y ruta | Quién | Qué hace |
 |---|---|---|
-| `POST /salud/lecturas` | adulto mayor (`user_id` del JWT) | Lote de 1 a 500 lecturas `{hc_record_id, sistolica, diastolica, frecuencia_cardiaca?, medido_en}`. Se cifran y se insertan con `ON CONFLICT DO NOTHING` (desde la 6R.0, `hc_record_id` se guarda en la columna `id_origen`; el campo de la API pasa a `id_origen` en la 6R.1). Responde `{recibidas, nuevas, repetidas}` |
-| `GET /salud/users/:userId/lecturas?desde&hasta` | con vínculo de lectura | Lecturas descifradas (por defecto 30 días, máximo 92) con la leyenda "Estimación del reloj; no reemplaza un tensiómetro ni la consulta médica" |
+| `POST /salud/lecturas` | adulto mayor (`user_id` del JWT) | Lote de 1 a 500 lecturas `{id_origen, fuente, sistolica, diastolica, frecuencia_cardiaca?, medido_en}` (desde la 6R.1). `id_origen` es un **UUID** que el cliente genera una sola vez al crear la lectura y reenvía igual en cada reintento: la ingesta es idempotente por `(user_id, id_origen, medido_en)`. `fuente` admite solo `carga_manual` (la 6R.2 suma `reloj_wear_os`; `health_connect_samsung` es histórico y ningún cliente lo escribe). Rangos técnicos, no clínicos: sistólica 40–300, diastólica 20–200 y menor que la sistólica, pulso 20–250; los mismos que `RANGOS_LECTURA` de `@rv/client`, verificado por el contrato. Se cifran y se insertan con `ON CONFLICT DO NOTHING`. Responde `{recibidas, nuevas, repetidas}` |
+| `GET /salud/users/:userId/lecturas?desde&hasta` | con vínculo de lectura | Lecturas descifradas (por defecto 30 días, máximo 92) con su `fuente` y la leyenda "Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica" |
 | `POST /salud/caidas` | adulto mayor | Botón de ayuda `{detectado_en, ubicacion?: {lat, lon}}`. 201 si es nueva, 200 si es un reintento del mismo instante. 503 si no se pudo avisar (la caída queda guardada; reintentar) |
 | `POST /salud/users/:userId/caidas/:id/resolver` | `gestion_completa` | La caída pasa a `resuelto` |
 | `GET /salud/users/:userId/caidas` | con vínculo de lectura | Caídas de los últimos 90 días con la ubicación descifrada |

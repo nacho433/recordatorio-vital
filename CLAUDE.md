@@ -236,6 +236,12 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - la presión admite NULL para las lecturas de solo pulso, con un CHECK que impide filas vacías;
   - la base de test registra las migraciones aplicadas en `health.pgmigrations`, como el job `migrate`.
 
+- Hecho: 6R.1a, carga manual de presión, servidor y contrato:
+  - `POST /salud/lecturas` con `id_origen` (UUID generado una sola vez por el cliente) y `fuente` (solo `carga_manual`);
+  - leyenda "Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica" y origen de cada lectura en el panel;
+  - `RANGOS_LECTURA` y `validarLecturaManual` en `@rv/client`, con mensajes "Revisá el número…" (nunca juzgan el valor), y el contrato verifica que coinciden con el servidor;
+  - el código de Health Connect de la app queda sin uso hasta que la 6R.1b lo retire.
+
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;
 - el checklist 6.4 del panel en `apps/web/README.md`;
@@ -357,6 +363,6 @@ Decisiones:
 
 **Requisito previo a la Fase 9 (decisión del 2026-10-20):** correr **juntos, en un Android físico y en verde** los checklists de dispositivo de las fases 3, 5, 6, 7.6 y 8, idealmente en el Samsung con el Galaxy Watch. La lista, la preparación, el registro y el criterio de "en verde" están en [`docs/requisito-fase-9-linea-base-dispositivo.md`](docs/requisito-fase-9-linea-base-dispositivo.md). **La Fase 9 no se planifica ni se empieza hasta tener esa línea base.**
 
-**Próximo paso:** etapa 6R.1 (carga manual de presión), empezando por proponer su enfoque. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
+**Próximo paso:** etapa 6R.1b (la app: pantalla de carga, cola `lecturas_pendientes` y retiro de Health Connect), con el enfoque ya aprobado. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

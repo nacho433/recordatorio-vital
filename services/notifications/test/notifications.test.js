@@ -250,8 +250,8 @@ test('tendencia de presión: avisa a la persona y a sus acompañantes, sin valor
   assert.equal(propio.nivel_escalamiento, 1);
   assert.equal(delCuidador.nivel_escalamiento, 2);
   assert.equal(propio.reminder_instance_id, null);
-  assert.equal(ctx.sends[0].titulo, 'Cambio en las mediciones del reloj');
-  assert.equal(ctx.sends[0].cuerpo, 'Notamos un cambio en las mediciones del reloj de Rosa Pérez de los últimos días. Conviene comentarlo con su médico.');
+  assert.equal(ctx.sends[0].titulo, 'Cambio en las mediciones de presión');
+  assert.equal(ctx.sends[0].cuerpo, 'Notamos un cambio en las mediciones de presión de Rosa Pérez de los últimos días. Conviene comentarlo con su médico.');
   // neutro: ni valores, ni dirección, ni diagnóstico (regla 7.1)
   for (const s of ctx.sends) assert.doesNotMatch(`${s.titulo} ${s.cuerpo}`, /\d|mmHg|alta|baja|hipert|hipot|riesgo/i);
 });

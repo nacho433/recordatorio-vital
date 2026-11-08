@@ -2,6 +2,8 @@
 coherente), nunca clínicos: el sistema no juzga si una presión es buena o mala
 (regla 7.1)."""
 from datetime import datetime, timedelta, timezone
+from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -30,7 +32,12 @@ class Estricto(BaseModel):
 
 
 class LecturaEntrada(Estricto):
-    hc_record_id: str = Field(min_length=1, max_length=128)
+    # UUID que genera el cliente UNA vez, al crear la lectura; los reintentos de
+    # la cola offline reenvían el mismo (idempotencia, docs/decision-fase6.md)
+    id_origen: UUID
+    # Procedencia (regla 7.5). Desde el cliente solo la carga manual en la 6R.1;
+    # la 6R.2 suma reloj_wear_os. health_connect_samsung es histórico: nadie lo escribe.
+    fuente: Literal["carga_manual"]
     sistolica: int = Field(ge=40, le=300)
     diastolica: int = Field(ge=20, le=200)
     frecuencia_cardiaca: int | None = Field(default=None, ge=20, le=250)

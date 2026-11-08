@@ -33,8 +33,8 @@ function build(condicion, payload, usuario) {
     // valores ni interpretación; sugiere consultar al médico (regla 7.1)
     case 'tendencia_pa_riesgo':
       return {
-        titulo: 'Cambio en las mediciones del reloj',
-        cuerpo: `Notamos un cambio en las mediciones del reloj de ${nombre} de los últimos días. Conviene comentarlo con su médico.`,
+        titulo: 'Cambio en las mediciones de presión',
+        cuerpo: `Notamos un cambio en las mediciones de presión de ${nombre} de los últimos días. Conviene comentarlo con su médico.`,
       };
     case 'caida_detectada':
       return {

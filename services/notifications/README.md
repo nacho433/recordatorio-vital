@@ -23,7 +23,7 @@ Consume eventos del bus, aplica las reglas de escalamiento, envía avisos push y
 | `reminders.cita_proxima` | `cita_proxima` | `notificar_usuario`, sin demora, prioridad normal |
 | `health.caida_detectada` | `caida_detectada` | `notificar_cuidadores`, sin demora, prioridad **máxima** |
 | `prediction.riesgo_adherencia` | `riesgo_adherencia` | `notificar_usuario`, sin demora, prioridad normal. Alerta proactiva (Fase 7.4): "En un rato te toca tu …", **solo a la persona**, con nivel 0; no se envía si la toma ya se confirmó. La siembra la migración de datos `1700000000008` |
-| `health.tendencia_pa_riesgo` | `tendencia_pa_riesgo` | `notificar_usuario` (nivel 1) **y** `notificar_cuidadores` (nivel 2), sin demora, prioridad alta. Texto neutro: "Notamos un cambio en las mediciones del reloj de … Conviene comentarlo con su médico." Sin valores ni dirección. Lo siembra la migración de datos `1700000000009` |
+| `health.tendencia_pa_riesgo` | `tendencia_pa_riesgo` | `notificar_usuario` (nivel 1) **y** `notificar_cuidadores` (nivel 2), sin demora, prioridad alta. Texto neutro: "Notamos un cambio en las mediciones de presión de … Conviene comentarlo con su médico." (desde la 6R.1 ya no menciona el reloj, porque la presión se carga a mano) Sin valores ni dirección. Lo siembra la migración de datos `1700000000009` |
 | `reminders.toma_confirmada` | — | marca la toma como confirmada y cancela escalamientos pendientes |
 
 Por cada envío publica `notifications.enviada`.

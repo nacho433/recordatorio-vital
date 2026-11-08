@@ -29,15 +29,16 @@ afirmar "$EST" "activo" "vínculo activo (adulto=$AID cuidador=$CID)"
 TEL=$(curl -s $G/relationships -H "Authorization: Bearer $AT" | js 'o[0].cuidador_telefono')
 afirmar "$TEL" "+54 11 5555-0000" "el adulto ve el teléfono de su acompañante (vínculo activo)"
 
-echo "== 2. Ingesta de lecturas simuladas (como las sube la app desde Health Connect)"
+echo "== 2. Ingesta de lecturas cargadas a mano (como las sube la app, con un id_origen por lectura)"
+uuid() { node -p "require('crypto').randomUUID()"; }
 LOTE='{"lecturas":[
- {"hc_record_id":"e2e-'$R'-1","sistolica":137,"diastolica":88,"medido_en":"'$(hace 180)'"},
- {"hc_record_id":"e2e-'$R'-2","sistolica":129,"diastolica":83,"medido_en":"'$(hace 120)'"},
- {"hc_record_id":"e2e-'$R'-3","sistolica":124,"diastolica":79,"medido_en":"'$(hace 60)'"}]}'
+ {"id_origen":"'$(uuid)'","fuente":"carga_manual","sistolica":137,"diastolica":88,"medido_en":"'$(hace 180)'"},
+ {"id_origen":"'$(uuid)'","fuente":"carga_manual","sistolica":129,"diastolica":83,"medido_en":"'$(hace 120)'"},
+ {"id_origen":"'$(uuid)'","fuente":"carga_manual","sistolica":124,"diastolica":79,"medido_en":"'$(hace 60)'"}]}'
 NUEVAS=$(curl -s -X POST $G/salud/lecturas -H "$J" -H "Authorization: Bearer $AT" -d "$LOTE" | js o.nuevas)
 afirmar "$NUEVAS" "3" "3 lecturas nuevas"
 REP=$(curl -s -X POST $G/salud/lecturas -H "$J" -H "Authorization: Bearer $AT" -d "$LOTE" | js o.repetidas)
-afirmar "$REP" "3" "reenviar el mismo lote no duplica (idempotente por hc_record_id)"
+afirmar "$REP" "3" "reenviar el mismo lote no duplica (idempotente por id_origen)"
 COD=$(curl -s -o /dev/null -w "%{http_code}" -X POST $G/salud/lecturas -H "$J" -H "Authorization: Bearer $CT" -d "$LOTE")
 afirmar "$COD" "403" "el cuidador no puede registrar lecturas"
 

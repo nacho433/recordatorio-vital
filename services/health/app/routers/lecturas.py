@@ -1,4 +1,4 @@
-"""Lecturas de presión arterial (vía Health Connect, regla 7.5).
+"""Lecturas de presión arterial (carga manual desde un tensiómetro, regla 7.5).
 Se guardan cifradas y se devuelven como dato, sin interpretación clínica (regla 7.1)."""
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
@@ -15,7 +15,7 @@ from app.seguridad.tokens import Usuario, requiere_rol, usuario_actual
 router = APIRouter()
 
 MAX_RANGO = timedelta(days=92)
-LEYENDA = "Estimación del reloj; no reemplaza un tensiómetro ni la consulta médica."
+LEYENDA = "Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica."
 
 
 @router.post("/salud/lecturas", status_code=201)
@@ -24,8 +24,8 @@ def registrar_lecturas(lote: LoteLecturas, usuario: Usuario = Depends(requiere_r
     # El user_id sale del JWT: nadie registra lecturas de otra persona
     uid = usuario.id
     filas = [{
-        # Columna id_origen desde la 6R.0; el campo de la API cambia en la 6R.1
-        "id_origen": l.hc_record_id,
+        "id_origen": str(l.id_origen),
+        "fuente": l.fuente,
         "sistolica_enc": cif.cifrar_numero(l.sistolica, columna="sistolica_enc", user_id=uid),
         "diastolica_enc": cif.cifrar_numero(l.diastolica, columna="diastolica_enc", user_id=uid),
         "frecuencia_cardiaca_enc": (

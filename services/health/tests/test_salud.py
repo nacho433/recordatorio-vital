@@ -51,15 +51,20 @@ def hace(minutos):
     return (datetime.now(timezone.utc) - timedelta(minutes=minutos)).isoformat()
 
 
-def lectura(hc="hc-1", sis=128, dia=82, fc=70, minutos=60):
-    return {"hc_record_id": hc, "sistolica": sis, "diastolica": dia, "frecuencia_cardiaca": fc, "medido_en": hace(minutos)}
+# id_origen fijo por defecto: el mismo valor = la misma lectura (reintento)
+ID_1 = "11111111-1111-4111-8111-111111111111"
+
+
+def lectura(id_origen=ID_1, sis=128, dia=82, fc=70, minutos=60):
+    return {"id_origen": id_origen, "fuente": "carga_manual", "sistolica": sis, "diastolica": dia,
+            "frecuencia_cardiaca": fc, "medido_en": hace(minutos)}
 
 
 # --- Lecturas -------------------------------------------------------------
 
 def test_lecturas_se_guardan_cifradas_y_se_leen_descifradas(cliente, db):
     uid = str(uuid.uuid4())
-    r = cliente.post("/salud/lecturas", json={"lecturas": [lectura(), lectura("hc-2", 135, 88, None, 30)]}, headers=auth(uid))
+    r = cliente.post("/salud/lecturas", json={"lecturas": [lectura(), lectura(str(uuid.uuid4()), 135, 88, None, 30)]}, headers=auth(uid))
     assert r.status_code == 201
     assert r.json() == {"recibidas": 2, "nuevas": 2, "repetidas": 0}
 
@@ -68,16 +73,18 @@ def test_lecturas_se_guardan_cifradas_y_se_leen_descifradas(cliente, db):
         assert es_ilegible(bytes(sis), "128") or es_ilegible(bytes(sis), "135")
         assert es_ilegible(bytes(dia), "82") or es_ilegible(bytes(dia), "88")
     fuente = db.execute("SELECT DISTINCT fuente FROM health.vital_readings").fetchall()
-    assert fuente == [("health_connect_samsung",)]
+    assert fuente == [("carga_manual",)]
 
     r = cliente.get(f"/salud/users/{uid}/lecturas", headers=auth(uid))
     assert r.status_code == 200
     cuerpo = r.json()
-    assert "no reemplaza" in cuerpo["leyenda"]
-    assert [(l["sistolica"], l["diastolica"], l["frecuencia_cardiaca"]) for l in cuerpo["lecturas"]] == [(128, 82, 70), (135, 88, None)]
+    assert "cargada a mano" in cuerpo["leyenda"] and "no reemplaza" in cuerpo["leyenda"]
+    assert [(l["sistolica"], l["diastolica"], l["frecuencia_cardiaca"], l["fuente"]) for l in cuerpo["lecturas"]] == [
+        (128, 82, 70, "carga_manual"), (135, 88, None, "carga_manual")]
 
 
 def test_lecturas_son_idempotentes(cliente, db):
+    # El reintento de la cola offline reenvía el MISMO id_origen: no se duplica
     uid = str(uuid.uuid4())
     lote = {"lecturas": [lectura()]}
     cliente.post("/salud/lecturas", json=lote, headers=auth(uid))
@@ -90,7 +97,7 @@ def test_lecturas_aisladas_por_usuario(cliente):
     a, b = str(uuid.uuid4()), str(uuid.uuid4())
     cliente.post("/salud/lecturas", json={"lecturas": [lectura()]}, headers=auth(a))
     assert cliente.get(f"/salud/users/{b}/lecturas", headers=auth(b)).json()["lecturas"] == []
-    # La misma lectura de Health Connect en otra cuenta es otra fila
+    # El mismo id_origen en otra cuenta es otra fila
     assert cliente.post("/salud/lecturas", json={"lecturas": [lectura()]}, headers=auth(b)).json()["nuevas"] == 1
 
 
@@ -111,6 +118,10 @@ def test_sin_token_401(cliente):
     {"medido_en": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()},  # futuro
     {"medido_en": "2025-06-01T10:00:00Z"},   # fuera de las particiones
     {"extra": 1},                            # campo no previsto
+    {"id_origen": "hc-1"},                   # id_origen no es un UUID
+    {"fuente": "health_connect_samsung"},    # histórico: ningún cliente lo escribe
+    {"fuente": "reloj_wear_os"},             # todavía no (6R.2)
+    {"fuente": None},                        # la procedencia es obligatoria
 ])
 def test_lecturas_invalidas_400_sin_eco_de_valores(cliente, cambio):
     l = {**lectura(), **cambio}
@@ -124,7 +135,7 @@ def test_lecturas_invalidas_400_sin_eco_de_valores(cliente, cambio):
 def test_lote_vacio_o_enorme_400(cliente):
     h = auth(str(uuid.uuid4()))
     assert cliente.post("/salud/lecturas", json={"lecturas": []}, headers=h).status_code == 400
-    lote = [lectura(f"hc-{i}") for i in range(501)]
+    lote = [lectura(str(uuid.uuid4())) for i in range(501)]
     assert cliente.post("/salud/lecturas", json={"lecturas": lote}, headers=h).status_code == 400
 
 

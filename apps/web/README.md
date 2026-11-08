@@ -17,7 +17,7 @@ SPA en React + Vite. Habla solo con el gateway.
   - aclara que no es una evaluación médica;
   - la librería de gráficos (recharts) se carga recién al abrir el reporte.
 - **Salud** de cada persona (Fase 6.4, desde "Ver presión y caídas"):
-  - **presión de los últimos 30 días:** líneas de sistólica y diastólica en un solo eje (mmHg) y tiempo real, con leyenda, etiqueta al final de cada línea, tooltip y tabla. Arriba, la leyenda fija "Estimación del reloj; no reemplaza un tensiómetro ni la consulta médica". **Sin umbrales ni colores de riesgo** (regla 7.1). Los colores son los del reporte, validados con el script de paleta;
+  - **presión de los últimos 30 días:** líneas de sistólica y diastólica en un solo eje (mmHg) y tiempo real, con leyenda, etiqueta al final de cada línea, tooltip y tabla. Arriba, la leyenda fija "Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica" (desde la 6R.1). La tabla muestra el origen de cada lectura (carga manual, o "Reloj (anterior)" para las históricas de Health Connect). **Sin umbrales ni colores de riesgo** (regla 7.1). Los colores son los del reporte, validados con el script de paleta;
   - **pedidos de ayuda de los últimos 90 días:** estado con texto (Detectada / Avisada / Atendida). Con `gestion_completa` aparece "Marcar como atendida", con confirmación. Un pedido nuevo llega en vivo;
   - **ubicación:** el enlace "Ver en el mapa" abre OpenStreetMap en una pestaña nueva (`rel="noopener noreferrer"`). **Las coordenadas solo se envían a OSM si el cuidador hace clic**; la página no incrusta mapas ni hace pedidos con la ubicación;
   - **alertas de salud** con su prioridad como texto (prioriza el aviso; no es un diagnóstico);

@@ -3,6 +3,7 @@
 // se ejecuta con `npm run test:contrato`.
 import {
   createApiClient, createEndpoints, createSession, aFilaLocal, rangoDelDia, NIVELES_ORDEN, perfilDeNivel, nivelDePerfil,
+  RANGOS_LECTURA, lecturaManualDesdeFormulario, validarLecturaManual,
 } from '@rv/client';
 import { crearDbDePrueba } from '../testing/sqlJsDb';
 import { createMotor } from '../sync/motor';
@@ -264,12 +265,12 @@ describe('contrato app ↔ backend', () => {
 
   it('salud: lecturas cifradas por el gateway y caída que llega al cuidador por el bus', async () => {
     const medido_en = new Date(Date.now() - 3600 * 1000).toISOString();
-    const lote = [{ hc_record_id: `hc-${Date.now()}`, sistolica: 126, diastolica: 81, frecuencia_cardiaca: 68, medido_en }];
+    const lote = [lecturaManualDesdeFormulario({ sistolica: '126', diastolica: '81', frecuencia_cardiaca: '68' }, { idOrigen: crypto.randomUUID(), medidoEn: medido_en })];
     expect(await adulto.endpoints.registrarLecturas(lote)).toEqual({ recibidas: 1, nuevas: 1, repetidas: 0 });
     expect((await adulto.endpoints.registrarLecturas(lote)).repetidas).toBe(1);
     const vistas = await cuidador.endpoints.lecturasPresion(rosa.id);
-    expect(vistas.lecturas.map((l) => [l.sistolica, l.diastolica])).toEqual([[126, 81]]);
-    expect(vistas.leyenda).toMatch(/no reemplaza/);
+    expect(vistas.lecturas.map((l) => [l.sistolica, l.diastolica, l.frecuencia_cardiaca, l.fuente])).toEqual([[126, 81, 68, 'carga_manual']]);
+    expect(vistas.leyenda).toMatch(/cargada a mano.*no reemplaza/);
     await expect(cuidador.endpoints.registrarLecturas(lote)).rejects.toMatchObject({ status: 403 });
 
     // Botón de ayuda: health publica health.caida_detectada y notifications avisa al cuidador
@@ -316,36 +317,36 @@ describe('contrato app ↔ backend', () => {
     expect(ultima).toMatchObject({ estado: 'notificado', origen: 'boton_ayuda', ubicacion: { lat: -34.61, lon: -58.4 } });
   });
 
-  it('lecturas de Health Connect con el motor real: solo Samsung Health, validadas y sin duplicar', async () => {
-    const hace = (min) => new Date(Date.now() - min * 60000).toISOString();
-    const reg = (id, time, sis, dia, origen = 'com.sec.android.app.shealth') => ({
-      recordType: 'BloodPressure', time,
-      systolic: { inMillimetersOfMercury: sis }, diastolic: { inMillimetersOfMercury: dia },
-      metadata: { id: `${id}-${Date.now()}`, dataOrigin: origen, lastModifiedTime: time },
-    });
-    const registros = [reg('hc-a', hace(120), 131, 84), reg('hc-b', hace(60), 129, 83), reg('hc-mala', hace(30), 70, 90)];
-    const fuente = {
-      disponibilidad: async () => 'listo',
-      leerPresion: async ({ desde, hasta }) => ({ registros: registros.filter((r) => r.time >= desde && r.time <= hasta), pageToken: null }),
-    };
-    let db;
-    const motor = createMotor({
-      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
-      endpoints: adulto.endpoints,
-      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
-      getUsuario: async () => rosa,
-      fuenteLecturas: fuente,
-    });
-    const r1 = await motor.sincronizar();
-    expect(r1).toMatchObject({ lecturas: 2, error: null });
-    const r2 = await motor.sincronizar();
-    expect(r2.lecturas).toBe(0); // nada nuevo: no se reenvía
-
-    const { lecturas } = await cuidador.endpoints.lecturasPresion(rosa.id);
-    const nuevas = lecturas.filter((l) => l.sistolica === 131 || l.sistolica === 129);
-    expect(nuevas).toHaveLength(2); // la inválida (70/90) no llegó
-    // desde Health Connect nunca viaja pulso (no se pide READ_HEART_RATE)
-    expect(nuevas.every((l) => l.frecuencia_cardiaca === null && l.fuente === 'health_connect_samsung')).toBe(true);
+  it('carga manual: los rangos de @rv/client son los mismos que valida el servidor', async () => {
+    const medidoEn = new Date(Date.now() - 3600 * 1000).toISOString();
+    const enviar = (form) => adulto.endpoints.registrarLecturas([
+      lecturaManualDesdeFormulario(form, { idOrigen: crypto.randomUUID(), medidoEn }),
+    ]);
+    const { sistolica: s, diastolica: d, frecuencia_cardiaca: f } = RANGOS_LECTURA;
+    // Los extremos que la app acepta, el servidor también
+    const extremos = [
+      { sistolica: String(s.max), diastolica: String(d.min), frecuencia_cardiaca: String(f.min) },
+      { sistolica: String(s.min + 1), diastolica: String(s.min), frecuencia_cardiaca: String(f.max) },
+      { sistolica: String(d.max + 1), diastolica: String(d.max) },
+    ];
+    for (const form of extremos) {
+      expect(validarLecturaManual(form)).toEqual({});
+      await expect(enviar(form)).resolves.toMatchObject({ nuevas: 1 });
+    }
+    // Lo que la app rechaza, el servidor también (un paso afuera de cada límite)
+    const afuera = [
+      { sistolica: String(s.min - 1), diastolica: String(d.min) },
+      { sistolica: String(s.max + 1), diastolica: '80' },
+      { sistolica: '250', diastolica: String(d.max + 1) },
+      { sistolica: '120', diastolica: String(d.min - 1) },
+      { sistolica: '120', diastolica: '80', frecuencia_cardiaca: String(f.max + 1) },
+      { sistolica: '120', diastolica: '80', frecuencia_cardiaca: String(f.min - 1) },
+      { sistolica: '90', diastolica: '90' }, // la máxima no es mayor que la mínima
+    ];
+    for (const form of afuera) {
+      expect(Object.keys(validarLecturaManual(form)).length).toBeGreaterThan(0);
+      await expect(enviar(form)).rejects.toMatchObject({ status: 400 });
+    }
   });
 
   it('asistente por el gateway: el filtro deriva consultas médicas y emergencias sin llamar al modelo', async () => {

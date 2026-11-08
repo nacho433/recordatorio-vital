@@ -9,11 +9,11 @@ const rel = (nivel_permiso) => ({
 });
 
 const PRESION = {
-  leyenda: 'Estimación del reloj; no reemplaza un tensiómetro ni la consulta médica.',
+  leyenda: 'Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica.',
   desde: '2026-09-15T12:00:00.000Z',
   hasta: '2026-10-15T12:00:00.000Z',
   lecturas: [
-    { id: 'l1', medido_en: '2026-10-10T09:00:00.000Z', sistolica: 132, diastolica: 84, frecuencia_cardiaca: null, fuente: 'health_connect_samsung' },
+    { id: 'l1', medido_en: '2026-10-10T09:00:00.000Z', sistolica: 132, diastolica: 84, frecuencia_cardiaca: null, fuente: 'carga_manual' },
     { id: 'l2', medido_en: '2026-10-14T21:30:00.000Z', sistolica: 127, diastolica: 81, frecuencia_cardiaca: null, fuente: 'health_connect_samsung' },
   ],
 };
@@ -48,10 +48,10 @@ const abrir = async (opciones, socket) => {
   return s;
 };
 
-describe('salud: presión del reloj', { timeout: 20000 }, () => {
+describe('salud: presión', { timeout: 20000 }, () => {
   it('pide 30 días y muestra la leyenda fija de no reemplazo', async () => {
     const { endpoints } = await abrir();
-    expect(screen.getByText('Estimación del reloj; no reemplaza un tensiómetro ni la consulta médica.')).toBeInTheDocument();
+    expect(screen.getByText('Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica.')).toBeInTheDocument();
     const [id, { desde, hasta }] = endpoints.lecturasPresion.mock.calls[0];
     expect(id).toBe('a1');
     expect(Date.parse(hasta) - Date.parse(desde)).toBe(30 * 24 * 3600 * 1000);
@@ -59,14 +59,14 @@ describe('salud: presión del reloj', { timeout: 20000 }, () => {
 
   it('ofrece la tabla con cada lectura, como alternativa al gráfico', async () => {
     await abrir();
-    const tabla = screen.getByRole('table', { name: 'Lecturas de presión del reloj' });
+    const tabla = screen.getByRole('table', { name: 'Lecturas de presión' });
     const filas = within(tabla).getAllByRole('row').slice(1);
-    expect(filas.map((f) => within(f).getAllByRole('cell').slice(1).map((c) => c.textContent))).toEqual([['132', '84'], ['127', '81']]);
+    expect(filas.map((f) => within(f).getAllByRole('cell').slice(1).map((c) => c.textContent))).toEqual([['132', '84', 'Carga manual'], ['127', '81', 'Reloj (anterior)']]);
   });
 
   it('sin lecturas lo dice en lenguaje simple', async () => {
     await abrir({ presion: { ...PRESION, lecturas: [] } });
-    expect(screen.getByText('Todavía no llegaron lecturas del reloj.')).toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay mediciones de presión cargadas.')).toBeInTheDocument();
   });
 
   it('no interpreta: ningún umbral, rango "normal" ni calificativo clínico', async () => {

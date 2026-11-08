@@ -32,7 +32,7 @@ LOTE=$(node -e "
 const ahora = Date.now(), d = 86400000, lecturas = [];
 for (let i = 35; i >= 1; i--) {
   const reciente = i <= 6, ruido = (i * 7) % 9 - 4;
-  lecturas.push({ hc_record_id: 'e2e-$R-' + i, sistolica: 124 + ruido + (reciente ? 20 : 0),
+  lecturas.push({ id_origen: require('crypto').randomUUID(), fuente: 'carga_manual', sistolica: 124 + ruido + (reciente ? 20 : 0),
     diastolica: 79 + (ruido >> 1) + (reciente ? 8 : 0), medido_en: new Date(ahora - i * d + 3600000).toISOString() });
 }
 console.log(JSON.stringify({ lecturas }));")

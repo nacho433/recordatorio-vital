@@ -1,8 +1,8 @@
-// Salud de una persona (Fase 6.4): presión del reloj de los últimos 30 días,
+// Salud de una persona (Fase 6.4, ajustada en la 6R.1): presión de los últimos 30 días,
 // caídas (pedidos de ayuda) y alertas de salud.
 //
-// Regla 7.1: la presión se muestra como DATO, con la leyenda fija de que es
-// una estimación del reloj. Sin umbrales, sin líneas de referencia y sin
+// Regla 7.1: la presión se muestra como DATO, con la leyenda fija de que se
+// cargó a mano desde un tensiómetro y no reemplaza la consulta. Sin umbrales, sin líneas de referencia y sin
 // colores de "riesgo": el panel no interpreta los valores.
 //
 // Visualización: dos líneas (sistólica y diastólica) en un solo eje en mmHg,
@@ -25,7 +25,15 @@ import { useEventosDe } from '../tiempoReal/TiempoReal';
 import { textoDeEvento } from '../tiempoReal/textosDeEventos';
 import { Anuncios } from '../tiempoReal/Anuncios';
 
-export const LEYENDA = 'Estimación del reloj; no reemplaza un tensiómetro ni la consulta médica.';
+export const LEYENDA = 'Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica.';
+
+// Procedencia de cada lectura (columna fuente, regla 7.5), en lenguaje simple
+export const ORIGEN = {
+  carga_manual: 'Carga manual',
+  ble_estandar: 'Tensiómetro Bluetooth',
+  reloj_wear_os: 'Reloj',
+  health_connect_samsung: 'Reloj (anterior)',
+};
 const DIAS = 30;
 
 const SERIES = [
@@ -85,7 +93,7 @@ export function GraficoPresion({ lecturas, desde, hasta, ventanas = [] }) {
   const datos = lecturas.map((l) => ({ ...l, t: Date.parse(l.medido_en) }));
   const ultimo = datos.length - 1;
   return (
-    <figure className="grafico" aria-label="Presión arterial estimada por el reloj, últimos 30 días">
+    <figure className="grafico" aria-label="Presión arterial, últimos 30 días">
       <p className="suave unidad-grafico">Valores en mmHg</p>
       <ResponsiveContainer width="100%" height={280}>
         <LineChart data={datos} margin={{ top: 12, right: 84, bottom: 0, left: 0 }}>
@@ -139,13 +147,13 @@ function TablaPresion({ lecturas }) {
     <details className="tabla-datos">
       <summary>Ver los datos como tabla</summary>
       <table className="tabla">
-        <caption className="solo-lector">Lecturas de presión del reloj</caption>
+        <caption className="solo-lector">Lecturas de presión</caption>
         <thead>
-          <tr><th scope="col">Fecha y hora</th><th scope="col">Sistólica (mmHg)</th><th scope="col">Diastólica (mmHg)</th></tr>
+          <tr><th scope="col">Fecha y hora</th><th scope="col">Sistólica (mmHg)</th><th scope="col">Diastólica (mmHg)</th><th scope="col">Origen</th></tr>
         </thead>
         <tbody>
           {lecturas.map((l) => (
-            <tr key={l.id}><td>{fechaHora(l.medido_en)}</td><td>{l.sistolica}</td><td>{l.diastolica}</td></tr>
+            <tr key={l.id}><td>{fechaHora(l.medido_en)}</td><td>{l.sistolica}</td><td>{l.diastolica}</td><td>{ORIGEN[l.fuente] ?? l.fuente}</td></tr>
           ))}
         </tbody>
       </table>
@@ -210,7 +218,7 @@ export function Salud() {
         <h2 id="titulo-presion">Presión arterial (últimos 30 días)</h2>
         <p className="leyenda-fija"><strong>{LEYENDA}</strong></p>
         {presion.lecturas.length === 0 ? (
-          <p>Todavía no llegaron lecturas del reloj.</p>
+          <p>Todavía no hay mediciones de presión cargadas.</p>
         ) : (
           <>
             <GraficoPresion

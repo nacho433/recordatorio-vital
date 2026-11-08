@@ -3,7 +3,7 @@
 **Proyecto:** Recordatorio Vital — Tesina Licenciatura en Sistemas de Información
 **Autor:** Ignacio Javier Nuñez
 **Fecha:** 2026-11-08
-**Estado:** Decisión tomada. 6R.0 implementada; 6R.1 a 6R.4 pendientes.
+**Estado:** Decisión tomada. 6R.0 y 6R.1a implementadas; 6R.1b a 6R.4 pendientes.
 
 > Este documento reemplaza la ruta Samsung Health Monitor + Health Connect de [`docs/fase-6-salud.md`](fase-6-salud.md). El resto de ese plan (servicio health, cifrado, caídas, panel) sigue vigente salvo lo indicado en la sección 11.
 
@@ -122,7 +122,14 @@ Esta decisión reemplaza esa ruta por una arquitectura **sin dependencia de Sams
 Las etapas llevan el prefijo **6R** (R de rediseño), porque los commits "Fase 6.0" a "Fase 6.4" ya existen en el historial (ver sección 11). Estilo de los planes anteriores: una etapa = un commit con tests en verde; proponer antes de construir; frenos donde conviene verificar.
 
 - **6R.0 — Modelo de datos.** ✅ Hecha. Vocabulario de `fuente`, `id_origen` y lecturas de solo pulso (sección 5). Tests de migración. Commit: `Fase 6R.0: fuente agnóstica en vital_readings`.
-- **6R.1 — Carga manual de presión (app + servicio).**
+- **6R.1 — Carga manual de presión (app + servicio).** Se divide en dos commits (aprobado el 2026-11-08), como la 6.3a/6.3b:
+  - **6R.1a — servidor y contrato.** ✅ Hecha:
+    - `POST /salud/lecturas` recibe `{id_origen (UUID), fuente, …}`; `fuente` solo `carga_manual`;
+    - la leyenda pasa a "Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica", y el panel muestra el origen de cada lectura;
+    - `@rv/client` suma `RANGOS_LECTURA`, `validarLecturaManual` y `lecturaManualDesdeFormulario`, y el contrato verifica contra el servidor real que los rangos coinciden;
+    - los textos de tendencia ya no mencionan el reloj;
+    - entre la 6R.1a y la 6R.1b, el código de Health Connect de la app queda **sin uso**: el servidor ya no acepta su contrato y la app lo retira en la 6R.1b.
+  - **6R.1b — la app.** La pantalla de carga, la cola `lecturas_pendientes` y el retiro de Health Connect, con las decisiones de abajo.
   - Pantalla de carga de sistólica y diastólica en el teléfono.
   - El servicio de salud la cifra (AES-GCM) y la guarda con `fuente = carga_manual`, validando rangos plausibles.
   - El contrato de la API pasa de `hc_record_id` a `id_origen`.
@@ -197,6 +204,27 @@ Revisado contra el historial de git. **Solo la 6.3b queda reemplazada por comple
 ---
 
 ## 12. Precisiones para las etapas siguientes (pedidas por Ignacio)
+
+**Decisiones de la 6R.1 (2026-11-08):**
+- **Cola local `lecturas_pendientes`** (migración local v5), con estas columnas:
+  ```sql
+  CREATE TABLE IF NOT EXISTS lecturas_pendientes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_origen TEXT NOT NULL UNIQUE,       -- UUID generado una sola vez
+    fuente TEXT NOT NULL CHECK (fuente IN ('carga_manual','reloj_wear_os')),
+    sistolica INTEGER, diastolica INTEGER, frecuencia_cardiaca INTEGER,
+    medido_en TEXT NOT NULL,
+    sincronizado INTEGER NOT NULL DEFAULT 0,
+    intentos_sync INTEGER NOT NULL DEFAULT 0,
+    ultimo_error TEXT,
+    creado_en TEXT NOT NULL,
+    CHECK ((sistolica IS NOT NULL AND diastolica IS NOT NULL) OR frecuencia_cardiaca IS NOT NULL)
+  );
+  ```
+- **Privacidad en el teléfono:** la fila se **borra apenas el servidor confirma**. Mientras espera la red queda sin cifrar en el SQLite de la app. Se declara como límite, con este encuadre: Android cifra en reposo el almacenamiento privado de la app. No se usa SQLCipher.
+- **Carga desde el panel:** diferida, fuera de la 6R.1.
+- **Retiro de Health Connect** en la 6R.1b, confirmando antes que nada más importe `healthConnect.js`; el recompile entra al checklist.
+- **Mensajes de validación** en estilo "revisá el número", nunca "valor anormal" (regla 7.1); un test lo verifica.
 
 1. **6R.1:** el UUID de idempotencia (`id_origen`) se genera **una sola vez**, al crear la lectura. Se guarda en la cola offline, y cada reintento reenvía el mismo UUID.
 2. **6R.2:** una lectura de solo pulso escribe **NULL SQL real** en `sistolica_enc` y `diastolica_enc`, nunca el cifrado de un valor vacío.
