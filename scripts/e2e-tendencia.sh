@@ -45,9 +45,14 @@ ALERTA=$(curl -s "$G/salud/users/$AID/alertas" -H "Authorization: Bearer $CT" | 
 afirmar "$ALERTA" "alto true true" "alerta tendencia_pa de nivel alto, avisada y con ventana (vista por el acompañante)"
 
 echo "== 4. El evento no lleva valores"
-EVENTO=$(docker compose exec -T redis redis-cli XREVRANGE rv:events:health.tendencia_pa_riesgo + - COUNT 1)
-case "$EVENTO" in *"$AID"*) ok "evento health.tendencia_pa_riesgo en el bus" ;; *) falla "no se encontró el evento" ;; esac
-case "$EVENTO" in *sistolica*|*diastolica*|*mmHg*|*14[0-9]*) falla "el evento lleva valores" ;; *) ok "sin valores de presión" ;; esac
+EVENTO=$(docker compose exec -T redis redis-cli XREVRANGE rv:events:health.tendencia_pa_riesgo + - COUNT 1 | grep '^{')
+afirmar "$(echo "$EVENTO" | js o.payload.user_id)" "$AID" "evento health.tendencia_pa_riesgo en el bus"
+# Se inspecciona el payload como JSON, campo por campo (no un substring del
+# texto, que podía coincidir por azar con dígitos de un UUID): exactamente los
+# campos acordados, todos texto, y ninguno con valores de presión o pulso.
+afirmar "$(echo "$EVENTO" | js 'Object.keys(o.payload).sort().join(",")')" "nivel_riesgo,user_id,ventana_fin,ventana_inicio" "el payload tiene solo los campos acordados"
+afirmar "$(echo "$EVENTO" | js 'Object.values(o.payload).every(v => typeof v === "string")')" "true" "sin valores numéricos en el payload"
+afirmar "$(echo "$EVENTO" | js '["sistolica","diastolica","frecuencia_cardiaca","mmHg"].some(k => k in o.payload || k in o)')" "false" "sin campos de presión ni pulso"
 
 echo "== 5. Aviso a la persona y a su acompañante"
 for quien in "$AID:$AT" "$CID:$CT"; do
