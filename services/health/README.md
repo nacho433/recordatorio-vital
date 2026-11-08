@@ -29,7 +29,7 @@ Todos requieren JWT. En las rutas `/salud/users/:userId/...` el gateway exige v�
 
 | Método y ruta | Quién | Qué hace |
 |---|---|---|
-| `POST /salud/lecturas` | adulto mayor (`user_id` del JWT) | Lote de 1 a 500 lecturas `{hc_record_id, sistolica, diastolica, frecuencia_cardiaca?, medido_en}`. Se cifran y se insertan con `ON CONFLICT DO NOTHING`. Responde `{recibidas, nuevas, repetidas}` |
+| `POST /salud/lecturas` | adulto mayor (`user_id` del JWT) | Lote de 1 a 500 lecturas `{hc_record_id, sistolica, diastolica, frecuencia_cardiaca?, medido_en}`. Se cifran y se insertan con `ON CONFLICT DO NOTHING` (desde la 6R.0, `hc_record_id` se guarda en la columna `id_origen`; el campo de la API pasa a `id_origen` en la 6R.1). Responde `{recibidas, nuevas, repetidas}` |
 | `GET /salud/users/:userId/lecturas?desde&hasta` | con vínculo de lectura | Lecturas descifradas (por defecto 30 días, máximo 92) con la leyenda "Estimación del reloj; no reemplaza un tensiómetro ni la consulta médica" |
 | `POST /salud/caidas` | adulto mayor | Botón de ayuda `{detectado_en, ubicacion?: {lat, lon}}`. 201 si es nueva, 200 si es un reintento del mismo instante. 503 si no se pudo avisar (la caída queda guardada; reintentar) |
 | `POST /salud/users/:userId/caidas/:id/resolver` | `gestion_completa` | La caída pasa a `resuelto` |

@@ -1,0 +1,206 @@
+# Decisión de arquitectura — Módulo de salud (rediseño 6R)
+
+**Proyecto:** Recordatorio Vital — Tesina Licenciatura en Sistemas de Información
+**Autor:** Ignacio Javier Nuñez
+**Fecha:** 2026-11-08
+**Estado:** Decisión tomada. 6R.0 implementada; 6R.1 a 6R.4 pendientes.
+
+> Este documento reemplaza la ruta Samsung Health Monitor + Health Connect de [`docs/fase-6-salud.md`](fase-6-salud.md). El resto de ese plan (servicio health, cifrado, caídas, panel) sigue vigente salvo lo indicado en la sección 11.
+
+---
+
+## 1. Contexto y motivo del cambio
+
+El plan original de la Fase 6 leía los signos vitales desde el **Galaxy Watch 4 a través de Samsung Health Monitor y Health Connect**. La presión arterial, el pulso y las caídas pasaban por la app certificada de Samsung antes de llegar a Recordatorio Vital.
+
+Al preparar la corrida en dispositivo surgió el problema de fondo: **esa ruta ata el proyecto al ecosistema Samsung.**
+- La presión arterial solo la produce Samsung Health Monitor, con su algoritmo regulado y una calibración con brazalete que vence cada 28 días.
+- Además, **no está expuesta a ninguna app de terceros**, ni siquiera para un trabajo académico. No es un permiso que se pueda pedir: es una API que no existe para terceros (ver sección 6).
+
+Esta decisión reemplaza esa ruta por una arquitectura **sin dependencia de Samsung Health Monitor ni de Health Connect**. Cada señal se obtiene por el camino más abierto y defendible disponible.
+
+---
+
+## 2. La decisión, en una línea
+
+- Las **caídas** y el **pulso** se obtienen de una **app propia instalada en el Galaxy Watch 4** (Wear OS), que lee los sensores directamente.
+- La **presión arterial** se obtiene por **carga manual** desde un tensiómetro de brazalete común. La entrada se diseña como **fuente agnóstica**, para poder automatizarla en el futuro sin rehacer nada.
+
+---
+
+## 3. Qué se construye, por señal
+
+### 3.1 Caídas — algoritmo propio en el reloj
+- APK propia de **Wear OS** (Android nativo, Kotlin y Jetpack Compose for Wear OS), instalada por sideload (`adb`) en el Galaxy Watch 4.
+- Lee el **acelerómetro** con el `SensorManager` estándar de Android. No requiere ningún SDK privilegiado de Samsung.
+  - El acelerómetro no requiere permiso; el permiso de sensores corporales solo hace falta para el pulso (ver sección 12).
+- **Algoritmo propio de detección de caídas** (explicable, ajustable, defendible), con un patrón clásico de tres fases:
+  1. **Caída libre:** la magnitud de aceleración total cae por debajo de un umbral bajo (~0,5 g) durante una ventana breve.
+  2. **Impacto:** pico de aceleración por encima de un umbral alto (~2,5–3 g) dentro de la ventana siguiente.
+  3. **Inmovilidad posterior:** quietud relativa durante unos segundos después del impacto.
+- **Guarda contra falsos positivos:** al detectar el patrón, el reloj muestra una confirmación con cuenta regresiva ("¿Estás bien?").
+  - Si la persona no responde o confirma la caída, se emite el evento.
+  - Si responde que está bien, se descarta.
+- Los umbrales de arriba son **valores de arranque**, a calibrar y validar en el checklist de dispositivo. No son constantes definitivas.
+
+### 3.2 Pulso — lectura directa
+- La misma app de Wear OS lee el **pulso cardíaco** (`Sensor.TYPE_HEART_RATE`).
+- Se almacena en el campo `frecuencia_cardiaca_enc` de `vital_readings`, como lectura **solo de pulso**: la presión va en NULL (ver sección 5).
+
+### 3.3 Presión arterial — carga manual con fuente agnóstica
+- El adulto mayor o el cuidador se mide la presión con un **tensiómetro de brazalete común** (oscilométrico, el que ya se tiene en casa) y **carga la sistólica y la diastólica a mano** en la app del teléfono.
+- La lectura entra a `vital_readings` **exactamente igual** que si viniera de un sensor:
+  - se cifra en el servicio de salud (AES-GCM, regla 7.4);
+  - alimenta la tendencia de presión de la Fase 7.5 sin cambios.
+- La entrada se diseña como **fuente agnóstica**: el campo `fuente` de `vital_readings` registra la procedencia (`carga_manual` hoy, `ble_estandar` en el futuro). El resto del sistema no depende de dónde vino el dato.
+
+---
+
+## 4. Comunicación reloj ↔ teléfono
+
+- El reloj no habla con el backend directamente. Envía los eventos de caída y las lecturas de pulso al teléfono mediante la **Wearable Data Layer API** de Wear OS.
+- El teléfono (app React Native) los recibe y los procesa con el flujo existente:
+  - los encola en SQLite local (`caidas_pendientes`);
+  - los sincroniza con el servicio de salud cuando hay conexión;
+  - el servicio de salud emite `caida_detectada` hacia notificaciones.
+- **El backend casi no cambia.** Ajustes acotados, en sus etapas:
+  - el endpoint de caídas hoy fija `origen = 'boton_ayuda'` y debe aceptar `automatico`;
+  - la cola local `caidas_pendientes` necesita su `origen` (migración local v5);
+  - para recibir la Data Layer, el teléfono necesita un módulo nativo.
+- **Buffer offline en el reloj:** si el reloj está fuera del alcance del teléfono, los eventos se guardan localmente en el reloj y se reenvían cuando la Data Layer se reconecta. Esto respeta la regla 7.2: las funciones críticas no dependen de la conexión en el momento.
+
+---
+
+## 5. Impacto en el modelo de datos (implementado en la 6R.0)
+
+`vital_readings` ya tenía un campo `fuente` (`VARCHAR(30)`, no cifrado porque no es un dato sensible), restringido a `health_connect_samsung`. La 6R.0 **amplía** el modelo; no agrega columnas ni toca datos. Migración: `services/health/migrations/1700000000010_health_fuente.sql`.
+
+- **Vocabulario de `fuente`:**
+  - `carga_manual`;
+  - `ble_estandar`;
+  - `reloj_wear_os`, para el pulso del reloj;
+  - `health_connect_samsung`, que queda como **valor histórico**: el código nuevo no lo produce.
+- **`hc_record_id` → `id_origen`:** es la clave de idempotencia, ahora agnóstica.
+  - El teléfono (o el reloj) genera un UUID por lectura.
+  - **El índice único `(user_id, id_origen, medido_en)` se conserva**; solo cambia su nombre a `idx_vital_id_origen`.
+- **Lecturas de solo pulso:**
+  - `sistolica_enc` y `diastolica_enc` pasan a admitir NULL;
+  - un CHECK impide filas vacías: `(sistolica_enc IS NOT NULL AND diastolica_enc IS NOT NULL) OR frecuencia_cardiaca_enc IS NOT NULL`.
+- **`fall_events` no cambia.** Ya tenía `origen` con los valores `boton_ayuda` | `automatico`, y ahora se usan los dos:
+  - `boton_ayuda`: el botón "Necesito ayuda" de la app;
+  - `automatico`: el algoritmo del reloj.
+
+---
+
+## 6. Alternativas evaluadas y descartadas (para la defensa)
+
+| Alternativa | Por qué se descartó |
+|---|---|
+| **Presión desde Samsung Health Monitor + Health Connect** (plan original) | Ata el proyecto al ecosistema Samsung; exige calibración con brazalete cada 28 días; solo Android/Samsung. |
+| **Leer o calcular la presión desde la app propia en el reloj** | Técnicamente imposible: Samsung no expone la presión a terceros. El acceso a señales crudas (PPG) requiere el **Samsung Privileged Health SDK**, que exige aprobación de Samsung como partner (no es un permiso que una tesina pueda pedir), y **aun así no entrega presión**, solo PPG. Habría que inventar y validar clínicamente un algoritmo de presión propio, inviable y no defendible. |
+| **Otro reloj con estimación de presión** (Huawei, Amazfit) | Cambia la dependencia de Samsung por otra (Huawei Health, Zepp), con la misma calibración y la misma app cerrada en el medio. No gana libertad. |
+| **Comprar un tensiómetro BLE ahora** | Innecesario para arrancar: la carga manual con el brazalete existente conserva la señal sin costo. Queda como mejora futura gracias a la fuente agnóstica. |
+
+**Fuentes técnicas:** [Samsung Privileged Health SDK](https://developer.samsung.com/health/privileged/overview.html) · [foro de desarrolladores de Samsung: "How to measure blood pressure"](https://forum.developer.samsung.com/t/how-to-measure-blood-pressure/34614) · [sensores accesibles en Wear OS en el Galaxy Watch](https://developer.samsung.com/sdp/blog/en/2022/05/25/check-which-sensor-you-can-use-in-galaxy-watch-running-wear-os-powered-by-samsung).
+
+---
+
+## 7. Reglas actualizadas (vigentes en CLAUDE.md)
+
+### Regla 7.5 — redacción nueva
+
+> **7.5 — Origen de los signos vitales.** El sistema no estima ni calcula la presión arterial: la presión proviene de una **medición oscilométrica real de un tensiómetro de brazalete**, ingresada por el usuario (carga manual) y almacenada con su procedencia. El pulso y las caídas se obtienen de una app propia en el Galaxy Watch (Wear OS), que lee el acelerómetro y el sensor de pulso con las APIs estándar de Android, **sin depender de Samsung Health Monitor ni de Health Connect**. La entrada de presión es de **fuente agnóstica**: puede automatizarse en el futuro con un tensiómetro Bluetooth que implemente el **perfil estándar de presión de Bluetooth SIG (Blood Pressure Service)**, sin cambiar el resto del sistema. El sistema nunca diagnostica (regla 7.1): solo registra, detecta tendencias y sugiere consultar a un profesional.
+
+### Regla 7.7 — ajuste
+
+> **7.7 — Alcance de plataforma.** Las funciones de **caídas y pulso** requieren el Galaxy Watch con Wear OS (Android). La **presión arterial es independiente de plataforma**: por carga manual funciona en cualquier teléfono, y la futura automatización usa un estándar abierto de Bluetooth, no un ecosistema de fabricante.
+
+---
+
+## 8. Etapas del rediseño (6R)
+
+Las etapas llevan el prefijo **6R** (R de rediseño), porque los commits "Fase 6.0" a "Fase 6.4" ya existen en el historial (ver sección 11). Estilo de los planes anteriores: una etapa = un commit con tests en verde; proponer antes de construir; frenos donde conviene verificar.
+
+- **6R.0 — Modelo de datos.** ✅ Hecha. Vocabulario de `fuente`, `id_origen` y lecturas de solo pulso (sección 5). Tests de migración. Commit: `Fase 6R.0: fuente agnóstica en vital_readings`.
+- **6R.1 — Carga manual de presión (app + servicio).**
+  - Pantalla de carga de sistólica y diastólica en el teléfono.
+  - El servicio de salud la cifra (AES-GCM) y la guarda con `fuente = carga_manual`, validando rangos plausibles.
+  - El contrato de la API pasa de `hc_record_id` a `id_origen`.
+  - Tests.
+  - 🚩 **Punto de freno:** con esto, la presión ya alimenta la tendencia de la Fase 7.5.
+  - Commit: `Fase 6R.1: carga manual de presión`.
+- **6R.2 — App de Wear OS: esqueleto y pulso.**
+  - Proyecto Wear OS nativo con lectura de pulso y envío al teléfono por la Data Layer.
+  - El teléfono lo guarda como lectura de solo pulso (`fuente = reloj_wear_os`).
+  - Tests de la Data Layer con evento sintético.
+  - Commit: `Fase 6R.2: reloj - pulso`.
+- **6R.3 — App de Wear OS: algoritmo de caídas.** 🚩 **Punto de freno y de diseño.**
+  - Detector de tres fases (caída libre → impacto → inmovilidad), con la confirmación con cuenta regresiva.
+  - Buffer offline en el reloj.
+  - Emisión de `fall_events` con `origen = automatico`.
+  - Tests del algoritmo con series de aceleración sintéticas: caída real, sentarse fuerte y dejar el reloj en la mesa.
+  - Commit: `Fase 6R.3: reloj - detección de caídas`.
+- **6R.4 — Integración con el flujo existente.**
+  - Conectar la Data Layer con `caidas_pendientes` (con `origen`, migración local v5) y con la sincronización existente.
+  - El endpoint de caídas acepta `origen`.
+  - Verificar que `caida_detectada` llega a notificaciones, con un test de extremo a extremo con evento sintético.
+  - Retirar el código de Health Connect de la app (`src/salud/healthConnect.js`, `lecturas.js`, la tarjeta `ConexionPresion` y el permiso en `app.config.js`), si no se hizo antes.
+  - Commit: `Fase 6R.4: integración salud`.
+- **Checklist de dispositivo (no es commit):**
+  - calibrar los umbrales de caída en el reloj real;
+  - probar el pulso y la carga manual de presión;
+  - verificar el buffer offline del reloj, fuera del alcance del teléfono.
+  - Entra al requisito de línea base de dispositivo previo a la Fase 9 ([`docs/requisito-fase-9-linea-base-dispositivo.md`](requisito-fase-9-linea-base-dispositivo.md)).
+
+---
+
+## 9. Límites a declarar en la tesina
+
+- **La presión no es de captura automática:** alguien tiene que medir con el brazalete y cargar el número. Es el costo de no depender de un ecosistema cerrado. Para el monitoreo domiciliario de adherencia y tendencias, una o dos tomas manuales por día es la práctica clínica normal.
+- **El algoritmo de caídas tiene falsos positivos y falsos negativos,** inherentes a la detección por acelerómetro.
+  - La confirmación con cuenta regresiva reduce los falsos positivos.
+  - El botón "Necesito ayuda" sigue siempre disponible y cubre los falsos negativos.
+  - Los umbrales se validan en dispositivo; no se dan por exactos.
+- **Consumo de batería:** el muestreo continuo del acelerómetro consume batería, y la detección continua necesita un servicio en primer plano en el reloj.
+  - Mitigación: frecuencia de muestreo moderada y procesamiento eficiente.
+  - Es una limitación a medir en el checklist de dispositivo.
+- **El reloj sigue siendo Wear OS (Android):** las caídas y el pulso dependen del Galaxy Watch. Solo la presión quedó libre de plataforma.
+
+---
+
+## 10. Instrucción original para Claude Code
+
+> Cambiamos la arquitectura del módulo de salud (Fase 6). Ya no se usa Samsung Health Monitor ni Health Connect. Caídas y pulso vienen de una app propia de Wear OS instalada en el Galaxy Watch 4 (acelerómetro + sensor de pulso por SensorManager estándar, permiso BODY_SENSORS), que envía los eventos al teléfono por la Wearable Data Layer API; el backend existente no cambia. La presión arterial entra por carga manual en el teléfono, con un campo nuevo `fuente` en `vital_readings` (`carga_manual` ahora, `ble_estandar` en el futuro), diseñada como fuente agnóstica. Las reglas 7.5 y 7.7 quedan redactadas como en este documento. Proponé el enfoque de la etapa 6.0 y esperá confirmación antes de escribir código, como siempre.
+
+Al implementar la 6R.0 se precisó lo siguiente (detalle en las secciones 4, 5 y 8):
+- `fuente` ya existía, así que se amplió su vocabulario en lugar de agregarla;
+- `hc_record_id` pasó a `id_origen`;
+- el pulso entra sin presión;
+- el backend necesita ajustes acotados para las caídas automáticas.
+
+---
+
+## 11. Commits de la Fase 6 original que afecta el rediseño 6R
+
+Revisado contra el historial de git. **Solo la 6.3b queda reemplazada por completo**; el resto se conserva o se ajusta.
+
+| Commit | Etapa original | Qué pasa con el rediseño 6R |
+| --- | --- | --- |
+| `cf41bd2` | 6.0: base del servicio health (JWT, errores, bus, cifrado AES-GCM) | **Se conserva** sin cambios |
+| `8d6846a` | 6.1: esquema health aislado | **Se modifica** en la 6R.0: vocabulario de `fuente`, `hc_record_id` → `id_origen` y presión nullable |
+| `fe583b1` | 6.2: endpoints de presión y caídas | **Se conserva**; se ajusta en la 6R.1 (contrato `id_origen`, carga manual) y en la 6R.4 (`origen` de la caída) |
+| `7e1691c`, `623e639` | 6.3a: botón de ayuda y cola de caídas offline | **Se conserva**; se suman las caídas automáticas del reloj (6R.4, cola local v5) |
+| `6c7ee90` | 6.3b: lecturas de presión desde Health Connect | **Reemplazada** por la carga manual (6R.1) y el pulso del reloj (6R.2); su código se retira en la 6R.4 |
+| `4ba7e97` | 6.4: panel de salud | **Se conserva**; se ajusta la leyenda "Estimación del reloj…" para la carga manual (6R.1) |
+| `334c020` | Cierre de la Fase 6 | Su estado se actualiza en CLAUDE.md; `scripts/e2e-salud.sh` se adapta en la 6R.1 |
+
+---
+
+## 12. Precisiones para las etapas siguientes (pedidas por Ignacio)
+
+1. **6R.1:** el UUID de idempotencia (`id_origen`) se genera **una sola vez**, al crear la lectura. Se guarda en la cola offline, y cada reintento reenvía el mismo UUID.
+2. **6R.2:** una lectura de solo pulso escribe **NULL SQL real** en `sistolica_enc` y `diastolica_enc`, nunca el cifrado de un valor vacío.
+   - El listado (`routers/lecturas.py`) y la tendencia (`trabajos.py`) deben ignorar las filas sin presión o devolverlas con la presión en `null`.
+3. **6R.2:** confirmar la versión de Wear OS del Watch 4 para elegir el permiso de pulso:
+   - `READ_HEART_RATE`, con los permisos de salud de Wear OS 5 o posterior;
+   - o `BODY_SENSORS`, hasta Wear OS 4.

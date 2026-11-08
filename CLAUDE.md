@@ -86,9 +86,9 @@ Estas reglas provienen del anteproyecto y de su defensa. Si alguna tarea las con
 2. **Los recordatorios funcionan offline.** Se programan como notificaciones locales en el dispositivo; nunca dependen de la conexión. Solo las funciones colaborativas y de análisis requieren internet.
 3. **Referencias entre servicios por ID, no por clave foránea que cruce esquemas.** La consistencia se resuelve por el bus de eventos.
 4. **Los datos de salud están aislados y cifrados** en su propio esquema, con acceso restringido y superficie mínima.
-5. **La presión del wearable no es de grado médico:** es una estimación por tendencias (Samsung Galaxy Watch vía Health Connect, solo Android). No leer presión por BLE directo.
+5. **Origen de los signos vitales.** El sistema no estima ni calcula la presión arterial: la presión proviene de una **medición oscilométrica real de un tensiómetro de brazalete**, ingresada por el usuario (carga manual) y almacenada con su procedencia. El pulso y las caídas se obtienen de una app propia en el Galaxy Watch (Wear OS), que lee el acelerómetro y el sensor de pulso con las APIs estándar de Android, **sin depender de Samsung Health Monitor ni de Health Connect**. La entrada de presión es de **fuente agnóstica**: puede automatizarse en el futuro con un tensiómetro Bluetooth que implemente el **perfil estándar de presión de Bluetooth SIG (Blood Pressure Service)**, sin cambiar el resto del sistema. El sistema nunca diagnostica (regla 7.1): solo registra, detecta tendencias y sugiere consultar a un profesional.
 6. **El motor de accesibilidad es por reglas explícitas, no un modelo opaco,** con tres niveles discretos (estandar, asistido, maximo), y nunca reubica elementos ni altera la estructura de la interfaz.
-7. **La app base es multiplataforma (iOS/Android), pero las funciones de salud del wearable son solo Android/Samsung** en esta fase.
+7. **Alcance de plataforma.** Las funciones de **caídas y pulso** requieren el Galaxy Watch con Wear OS (Android). La **presión arterial es independiente de plataforma**: por carga manual funciona en cualquier teléfono, y la futura automatización usa un estándar abierto de Bluetooth, no un ecosistema de fabricante.
 8. **Datos sintéticos para entrenar:** el modelo de adherencia se entrena con escenarios sintéticos (prueba de concepto), no con datos reales, dado el tamaño de muestra.
 
 ## 8. Convenciones de código
@@ -188,7 +188,7 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 
 **Pendiente en dispositivo:** los checklists de las fases 3 y 5 en `apps/mobile/README.md`. La voz requiere Android 13+ y recompilar la app.
 
-**Fase 6 (salud) completa en código, pendiente de prueba con el reloj.** El plan aprobado está en [`docs/fase-6-salud.md`](docs/fase-6-salud.md). Es la **fuente de verdad** de las tablas `vital_readings`, `fall_events` y `health_alerts`, del criterio de cifrado y de la tabla local `caidas_pendientes`: se usan esas columnas y ese criterio, sin inventar otras.
+**Fase 6 (salud): rediseño 6R en curso (decisión del 2026-11-08).** La ruta Samsung Health Monitor + Health Connect quedó reemplazada: la presión entra por **carga manual** (fuente agnóstica) y el pulso y las caídas vienen de una **app propia de Wear OS** en el Galaxy Watch 4. La decisión, las etapas 6R.0 a 6R.4 y qué commits de la Fase 6 original afecta están en [`docs/decision-fase6.md`](docs/decision-fase6.md), que manda sobre lo que sigue en esta sección. Lo demás de la Fase 6 original (servicio health, cifrado, botón de ayuda, panel) se conserva. El plan original está en [`docs/fase-6-salud.md`](docs/fase-6-salud.md). Es la **fuente de verdad** de las tablas `vital_readings`, `fall_events` y `health_alerts`, del criterio de cifrado y de la tabla local `caidas_pendientes`: se usan esas columnas y ese criterio, sin inventar otras.
 
 - Hecho: 6.0 (base del servicio `health`: JWT reverificado, errores uniformes, bus compatible con el Node, cifrado AES-256-GCM con versión de clave y contexto autenticado). Tests con `npm run test:health` (dentro de Docker; no hace falta Python local).
 
@@ -204,7 +204,7 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - el botón de ayuda queda solo en Android por el alcance del piloto; habilitarlo en iOS es trabajo futuro (una línea en `src/salud/plataforma.js`);
   - la integración con servicios de emergencia queda fuera de alcance.
 
-- Hecho: 6.3b (lecturas de presión desde Health Connect con `react-native-health-connect` 4.1.3, que registra solo el delegado de permisos, sin tocar `MainActivity`):
+- **Reemplazada por el rediseño 6R:** 6.3b (lecturas de presión desde Health Connect con `react-native-health-connect` 4.1.3, que registra solo el delegado de permisos, sin tocar `MainActivity`):
   - un solo permiso, `READ_BLOOD_PRESSURE`, con `minSdkVersion 26`;
   - solo origen Samsung Health, validadas en la app con las reglas del servidor;
   - lectura incremental: 30 días la primera vez, después se relee una ventana de 7 días y se envía solo lo agregado desde la marca, así entran las mediciones que llegan tarde;
@@ -230,10 +230,17 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - un único aviso al cuidador;
   - caída resuelta.
 
+- Hecho: 6R.0, modelo de datos del rediseño (migración `1700000000010_health_fuente.sql`):
+  - `fuente` admite `carga_manual`, `ble_estandar`, `reloj_wear_os` y `health_connect_samsung` (histórico);
+  - `hc_record_id` pasó a `id_origen`, conservando el índice único `(user_id, id_origen, medido_en)`; el campo de la API cambia en la 6R.1;
+  - la presión admite NULL para las lecturas de solo pulso, con un CHECK que impide filas vacías;
+  - la base de test registra las migraciones aplicadas en `health.pgmigrations`, como el job `migrate`.
+
 **Pendientes de la Fase 6 en dispositivo:**
-- los checklists 6.3a (botón de ayuda) y 6.3b (reloj) en `apps/mobile/README.md`;
-- verificar antes que Samsung Health Monitor esté disponible en Argentina para el modelo de reloj;
-- el checklist 6.4 del panel en `apps/web/README.md`.
+- el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;
+- el checklist 6.4 del panel en `apps/web/README.md`;
+- los checklists del reloj y de la carga manual, cuando existan sus etapas 6R.
+- El checklist 6.3b (Health Connect) y la verificación de Samsung Health Monitor quedaron reemplazados por el rediseño 6R.
 
 **Notas para la Fase 9:**
 - crear particiones de `vital_readings` para 2028 en adelante;
@@ -350,6 +357,6 @@ Decisiones:
 
 **Requisito previo a la Fase 9 (decisión del 2026-10-20):** correr **juntos, en un Android físico y en verde** los checklists de dispositivo de las fases 3, 5, 6, 7.6 y 8, idealmente en el Samsung con el Galaxy Watch. La lista, la preparación, el registro y el criterio de "en verde" están en [`docs/requisito-fase-9-linea-base-dispositivo.md`](docs/requisito-fase-9-linea-base-dispositivo.md). **La Fase 9 no se planifica ni se empieza hasta tener esa línea base.**
 
-**Próximo paso:** la corrida en dispositivo. Después, proponer el plan de la Fase 9.
+**Próximo paso:** etapa 6R.1 (carga manual de presión), empezando por proponer su enfoque. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

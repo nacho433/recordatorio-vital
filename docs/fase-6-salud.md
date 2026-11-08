@@ -1,5 +1,7 @@
 <!-- Plan aprobado de la Fase 6. Fuente de verdad de las tablas y del criterio de cifrado del esquema health. -->
 
+> **Rediseño 6R (2026-11-08):** la ruta Samsung Health Monitor + Health Connect de este plan (etapa 6.3b y la lectura de presión desde el reloj) quedó **reemplazada** por [`docs/decision-fase6.md`](decision-fase6.md): presión por carga manual con fuente agnóstica, y pulso y caídas desde una app propia de Wear OS. Las tablas de abajo cambiaron en la 6R.0: `fuente` amplió su vocabulario, `hc_record_id` pasó a `id_origen` y la presión admite NULL. Lo demás (servicio, cifrado, caídas y panel) sigue vigente.
+
 # Plan de la Fase 6: Módulo de salud (versión final, con tablas y cifrado definidos por Ignacio)
 
 ## Contexto

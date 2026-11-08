@@ -8,9 +8,9 @@
 - Correrlos **juntos** sobre la misma compilación da una sola línea base, coherente y fechada, para la tesina.
 
 ## Equipo
-- **Ideal:** un teléfono **Samsung** con Android 13 o superior y un **Galaxy Watch 4 o posterior** con Samsung Health Monitor calibrado en las últimas 4 semanas. Es la única combinación que cubre la 6.3b (regla 7.5).
-- **Mínimo, si no hay reloj:** un Android 13+. La 6.3b queda como **no ejecutada**, nunca como "en verde", y se anota el motivo.
-- **Antes que nada:** verificar que Samsung Health Monitor esté disponible en Argentina para ese modelo de reloj (paso 1 de la 6.3b).
+- **Ideal:** un teléfono Android 13 o superior y el **Galaxy Watch 4** con la app propia de Wear OS del rediseño 6R (pulso y caídas, regla 7.5), más un **tensiómetro de brazalete** para la carga manual de presión.
+- **Mínimo, si no hay reloj:** un Android 13+. Los checklists del reloj quedan como **no ejecutados**, nunca como "en verde", y se anota el motivo.
+- **Rediseño 6R (2026-11-08):** ya no hace falta Samsung Health Monitor ni calibrarlo. Ver [`docs/decision-fase6.md`](decision-fase6.md).
 
 ## Preparación (una sola vez)
 1. Entorno levantado (`docker compose up -d`) y la PC y el teléfono en la misma red.
@@ -27,8 +27,8 @@
 | 1 | Fase 3: app base, alarmas, sync, push | `apps/mobile/README.md` | Android | ☐ |
 | 2 | Fase 5: voz | `apps/mobile/README.md` | Android 13+ | ☐ |
 | 3 | Fase 6.3a: botón de ayuda | `apps/mobile/README.md` | Android | ☐ |
-| 4 | Fase 6.3b: presión del reloj | `apps/mobile/README.md` | Samsung + Galaxy Watch | ☐ |
-| 5 | Fase 6.4: salud en el panel (con datos reales del reloj) | `apps/web/README.md` | Navegador | ☐ |
+| 4 | ~~Fase 6.3b: presión del reloj~~ **Reemplazado** por el rediseño 6R; sus checklists (carga manual, pulso y caídas del reloj) se agregan acá cuando existan sus etapas | — | — | — |
+| 5 | Fase 6.4: salud en el panel (con lecturas reales cargadas a mano) | `apps/web/README.md` | Navegador | ☐ |
 | 6 | Fase 7.6: asistente con la clave real | `apps/mobile/README.md` | Android y la clave | ☐ |
 | 7 | Fase 8.1: tamaño y contraste | `apps/mobile/README.md` | Android | ☐ |
 | 8 | Fase 8.2b: sesión de estudio del piloto | `apps/mobile/README.md` | Android y el código del piloto | ☐ |

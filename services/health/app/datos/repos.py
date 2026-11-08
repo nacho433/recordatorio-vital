@@ -7,17 +7,17 @@ from datetime import datetime
 # --- vital_readings -------------------------------------------------------
 
 def insertar_lecturas(c, user_id: str, filas: list[dict]) -> int:
-    """Inserta en lote; un mismo registro de Health Connect no entra dos veces.
+    """Inserta en lote; una misma lectura (id_origen) no entra dos veces.
     Devuelve cuántas filas fueron nuevas."""
     nuevas = 0
     with c.cursor() as cur:
         for f in filas:
             cur.execute(
                 """INSERT INTO health.vital_readings
-                     (user_id, hc_record_id, sistolica_enc, diastolica_enc, frecuencia_cardiaca_enc, fuente, medido_en)
+                     (user_id, id_origen, sistolica_enc, diastolica_enc, frecuencia_cardiaca_enc, fuente, medido_en)
                    VALUES (%s, %s, %s, %s, %s, 'health_connect_samsung', %s)
-                   ON CONFLICT (user_id, hc_record_id, medido_en) DO NOTHING""",
-                (user_id, f["hc_record_id"], f["sistolica_enc"], f["diastolica_enc"], f["frecuencia_cardiaca_enc"], f["medido_en"]),
+                   ON CONFLICT (user_id, id_origen, medido_en) DO NOTHING""",
+                (user_id, f["id_origen"], f["sistolica_enc"], f["diastolica_enc"], f["frecuencia_cardiaca_enc"], f["medido_en"]),
             )
             nuevas += cur.rowcount
     return nuevas

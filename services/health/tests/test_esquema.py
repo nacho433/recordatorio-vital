@@ -1,4 +1,5 @@
-"""El esquema health es exactamente el definido en docs/fase-6-salud.md."""
+"""El esquema health es exactamente el definido en docs/fase-6-salud.md, con los
+cambios de la 6R.0 (docs/decision-fase6.md)."""
 import uuid
 from datetime import datetime, timezone
 
@@ -14,8 +15,8 @@ CUANDO = datetime(2026, 10, 15, 11, 30, tzinfo=timezone.utc)
 # Columnas y tipos de la tabla tal como figuran en el plan aprobado
 ESPERADO = {
     "vital_readings": [
-        ("id", "uuid", "NO"), ("user_id", "uuid", "NO"), ("hc_record_id", "character varying", "NO"),
-        ("sistolica_enc", "bytea", "NO"), ("diastolica_enc", "bytea", "NO"), ("frecuencia_cardiaca_enc", "bytea", "YES"),
+        ("id", "uuid", "NO"), ("user_id", "uuid", "NO"), ("id_origen", "character varying", "NO"),
+        ("sistolica_enc", "bytea", "YES"), ("diastolica_enc", "bytea", "YES"), ("frecuencia_cardiaca_enc", "bytea", "YES"),
         ("fuente", "character varying", "NO"), ("medido_en", "timestamp with time zone", "NO"),
         ("ingresado_en", "timestamp with time zone", "NO"),
     ],
@@ -51,24 +52,71 @@ def test_vital_readings_particionada_con_particiones_anuales(db):
     assert particiones == ["vital_readings_2026", "vital_readings_2027"]
 
 
-def _lectura(db, hc_id="hc-1", fuente="health_connect_samsung"):
+PRESION = (b"x" * 30, b"y" * 30)
+
+
+def _lectura(db, id_origen="lectura-1", fuente="carga_manual", presion=PRESION, pulso=None, cuando=CUANDO):
+    sis, dia = presion
     return db.execute(
-        """INSERT INTO health.vital_readings (user_id, hc_record_id, sistolica_enc, diastolica_enc, fuente, medido_en)
-           VALUES (%s, %s, %s, %s, %s, %s)
-           ON CONFLICT (user_id, hc_record_id, medido_en) DO NOTHING RETURNING id""",
-        (USER, hc_id, b"x" * 30, b"y" * 30, fuente, CUANDO),
+        """INSERT INTO health.vital_readings
+             (user_id, id_origen, sistolica_enc, diastolica_enc, frecuencia_cardiaca_enc, fuente, medido_en)
+           VALUES (%s, %s, %s, %s, %s, %s, %s)
+           ON CONFLICT (user_id, id_origen, medido_en) DO NOTHING RETURNING id""",
+        (USER, id_origen, sis, dia, pulso, fuente, cuando),
     ).fetchone()
 
 
-def test_ingesta_idempotente_por_registro_de_health_connect(db):
+def test_ingesta_idempotente_por_id_origen(db):
     assert _lectura(db) is not None
     assert _lectura(db) is None  # el mismo registro no entra dos veces
     assert db.execute("SELECT count(*) FROM health.vital_readings").fetchone()[0] == 1
 
 
-def test_fuente_solo_health_connect(db):
+@pytest.mark.parametrize("fuente", ["carga_manual", "ble_estandar", "reloj_wear_os", "health_connect_samsung"])
+def test_fuente_admite_el_vocabulario_de_la_6r(db, fuente):
+    # health_connect_samsung queda como valor histórico (regla 7.5, docs/decision-fase6.md)
+    assert _lectura(db, fuente=fuente) is not None
+
+
+def test_fuente_rechaza_valores_fuera_del_vocabulario(db):
     with pytest.raises(psycopg.errors.CheckViolation):
-        _lectura(db, fuente="ble_directo")  # regla 7.5
+        _lectura(db, fuente="samsung_health_monitor")
+
+
+def test_fuente_rige_en_las_dos_particiones(db):
+    for anio in (2026, 2027):
+        with pytest.raises(psycopg.errors.CheckViolation):
+            _lectura(db, id_origen=f"p-{anio}", fuente="otra", cuando=datetime(anio, 6, 1, tzinfo=timezone.utc))
+    assert _lectura(db, id_origen="p-2027", cuando=datetime(2027, 6, 1, tzinfo=timezone.utc)) is not None
+
+
+@pytest.mark.parametrize("presion, pulso", [
+    (PRESION, None),            # presión completa (carga manual)
+    ((None, None), b"p" * 30),  # solo pulso (reloj)
+    (PRESION, b"p" * 30),       # presión y pulso
+])
+def test_contenido_admitido(db, presion, pulso):
+    assert _lectura(db, presion=presion, pulso=pulso) is not None
+
+
+@pytest.mark.parametrize("presion, pulso", [
+    ((None, None), None),       # vacía
+    ((b"x" * 30, None), None),  # presión a medias, sin pulso
+    ((None, b"y" * 30), None),
+])
+def test_contenido_rechazado(db, presion, pulso):
+    with pytest.raises(psycopg.errors.CheckViolation):
+        _lectura(db, presion=presion, pulso=pulso)
+
+
+def test_el_indice_unico_se_conserva_sobre_id_origen(db):
+    definicion = db.execute(
+        "SELECT indexdef FROM pg_indexes WHERE schemaname = 'health' AND indexname = 'idx_vital_id_origen'",
+    ).fetchone()[0]
+    assert "UNIQUE INDEX" in definicion and "(user_id, id_origen, medido_en)" in definicion
+    assert db.execute(
+        "SELECT count(*) FROM pg_indexes WHERE schemaname = 'health' AND indexname = 'idx_vital_hc_record'",
+    ).fetchone()[0] == 0
 
 
 def test_caida_valores_por_defecto_y_restricciones(db):
@@ -99,8 +147,8 @@ def test_los_valores_cifrados_son_ilegibles_en_la_base(db):
     sis = cifrador.cifrar_numero(132, columna="sistolica_enc", user_id=USER)
     dia = cifrador.cifrar_numero(84, columna="diastolica_enc", user_id=USER)
     db.execute(
-        """INSERT INTO health.vital_readings (user_id, hc_record_id, sistolica_enc, diastolica_enc, fuente, medido_en)
-           VALUES (%s, 'hc-9', %s, %s, 'health_connect_samsung', %s)""",
+        """INSERT INTO health.vital_readings (user_id, id_origen, sistolica_enc, diastolica_enc, fuente, medido_en)
+           VALUES (%s, 'lectura-9', %s, %s, 'carga_manual', %s)""",
         (USER, sis, dia, CUANDO),
     )
     crudo_sis, crudo_dia = db.execute("SELECT sistolica_enc, diastolica_enc FROM health.vital_readings").fetchone()
