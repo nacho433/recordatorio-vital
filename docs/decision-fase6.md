@@ -3,7 +3,7 @@
 **Proyecto:** Recordatorio Vital — Tesina Licenciatura en Sistemas de Información
 **Autor:** Ignacio Javier Nuñez
 **Fecha:** 2026-11-08
-**Estado:** Decisión tomada. 6R.0, 6R.1 y 6R.2 implementadas; 6R.3 y 6R.4 pendientes.
+**Estado:** Decisión tomada. 6R.0, 6R.1, 6R.2 y 6R.3a implementadas; 6R.3b y 6R.4 pendientes.
 
 > Este documento reemplaza la ruta Samsung Health Monitor + Health Connect de [`docs/fase-6-salud.md`](fase-6-salud.md). El resto de ese plan (servicio health, cifrado, caídas, panel) sigue vigente salvo lo indicado en la sección 11.
 
@@ -172,7 +172,16 @@ Las etapas llevan el prefijo **6R** (R de rediseño), porque los commits "Fase 6
   - El teléfono lo guarda como lectura de solo pulso (`fuente = reloj_wear_os`).
   - Tests de la Data Layer con evento sintético.
   - Commit: `Fase 6R.2: reloj - pulso`.
-- **6R.3 — App de Wear OS: algoritmo de caídas.** 🚩 **Punto de freno y de diseño.**
+- **6R.3 — App de Wear OS: algoritmo de caídas.** 🚩 **Punto de freno y de diseño.** Aprobada (2026-11-09) con estas decisiones:
+  - se divide en **6R.3a** (el detector puro) y **6R.3b** (el servicio);
+  - **la detección es opcional, con consentimiento explícito.** El texto del consentimiento declara los límites: no es de grado médico, puede perder caídas o dar falsas alarmas, y el botón de ayuda es el respaldo. Se puede apagar en cualquier momento;
+  - **cuenta regresiva de 45 s**, documentada como parámetro calibrable;
+  - **contadores locales, solo en el reloj y nunca enviados:** detecciones, descartes ("Estoy bien"), "Necesito ayuda" y vencimientos sin respuesta;
+  - **50 Hz con lote por hardware.** En el dispositivo hay que verificar que la latencia del lote quede en pocos segundos y que el FIFO no pierda el pico del impacto;
+  - **límite declarado:** apunta a caídas duras y pierde los desmayos lentos y los deslizamientos; el botón de ayuda es el respaldo;
+  - del reloj **nunca sale el acelerómetro crudo**, solo el evento. "Estoy bien" no envía nada.
+  - **6R.3a — el detector.** ✅ Hecho: `apps/watch/.../caidas/DetectorDeCaidas.kt`, Kotlin puro, con `UmbralesCaida` calibrables. Tiene 20 tests sobre series sintéticas a 50 Hz, con la tabla de escenarios en `apps/watch/README.md`. Cada rechazo se verifica contra la fase que lo produce.
+  - **6R.3b — el servicio.** Pendiente: el servicio en primer plano de tipo `health` (verificar el permiso previo para la API 36), el sensor de muñeca, el consentimiento, la cuenta regresiva de 45 s, los contadores, el DataItem en `/rv/caida/<id_origen>` con su contrato y la reactivación al reiniciar.
   - Detector de tres fases (caída libre → impacto → inmovilidad), con la confirmación con cuenta regresiva.
   - Buffer offline en el reloj.
   - Emisión de `fall_events` con `origen = automatico`.

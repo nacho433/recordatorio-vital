@@ -261,6 +261,11 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - el motor recibe del reloj antes de todo, sin internet, y confirma solo después de guardar;
   - el servidor acepta `reloj_wear_os` solo con el pulso, con la presión en NULL SQL real; la tendencia lo ignora y el panel no lo muestra todavía.
 
+- Hecho: 6R.3a, detector de caídas (Kotlin puro, `apps/watch/.../caidas/`):
+  - tres fases (caída libre < 0,5 g ≥ 100 ms, golpe > 2,5 g en ≤ 1 s, quietud de 1 g ± 0,3 g durante 2 s), con umbrales calibrables;
+  - 20 tests sobre escenarios sintéticos a 50 Hz (tabla en `apps/watch/README.md`); cada rechazo se verifica contra su fase;
+  - límite declarado: apunta a caídas duras, pierde desmayos lentos y deslizamientos, y el reloj suelto lo filtra el servicio. Decisiones de la 6R.3b en `docs/decision-fase6.md`.
+
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;
 - el checklist 6.4 del panel en `apps/web/README.md`;
@@ -383,6 +388,6 @@ Decisiones:
 
 **Requisito previo a la Fase 9 (decisión del 2026-10-20):** correr **juntos, en un Android físico y en verde** los checklists de dispositivo de las fases 3, 5, 6, 7.6 y 8, idealmente en el Samsung con el Galaxy Watch. La lista, la preparación, el registro y el criterio de "en verde" están en [`docs/requisito-fase-9-linea-base-dispositivo.md`](docs/requisito-fase-9-linea-base-dispositivo.md). **La Fase 9 no se planifica ni se empieza hasta tener esa línea base.**
 
-**Próximo paso:** etapa 6R.3 (detección de caídas en el reloj), empezando por proponer su enfoque. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
+**Próximo paso:** etapa 6R.3b (servicio de detección en el reloj: consentimiento, servicio en primer plano, sensor de muñeca, cuenta regresiva de 45 s, contadores locales y DataItem de caída), con las decisiones ya aprobadas. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.
