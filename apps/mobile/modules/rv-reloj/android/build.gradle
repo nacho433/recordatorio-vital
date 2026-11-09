@@ -1,5 +1,5 @@
-// Módulo Expo local (Fase 6R.2b): lee los DataItem de pulso que deja la app del
-// reloj (apps/watch) en la Wearable Data Layer. Solo Android (regla 7.7).
+// Módulo Expo local: pulso (6R.2b) y caídas (6R.4b) del reloj por la Wearable
+// Data Layer. Solo Android (regla 7.7).
 plugins {
   id 'com.android.library'
   id 'expo-module-gradle-plugin'
@@ -18,4 +18,13 @@ android {
 
 dependencies {
   implementation "com.google.android.gms:play-services-wearable:20.0.1"
+  // Envío de la caída con la app cerrada. Misma versión que ya trae
+  // expo-background-task: no entra una segunda versión al APK.
+  implementation "androidx.work:work-runtime-ktx:2.9.1"
+  implementation "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0"
+
+  testImplementation "junit:junit:4.13.2"
+  // lee el contrato compartido con el reloj (contratos/datalayer/*.json); en la
+  // JVM de los tests no está el org.json de Android
+  testImplementation "org.json:json:20260814"
 }

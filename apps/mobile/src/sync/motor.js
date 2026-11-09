@@ -2,7 +2,8 @@
 // Cada corrida, en este orden de prioridad:
 //   0) recibe los pulsos medidos en el reloj (Data Layer → lecturas_pendientes);
 //      no necesita internet: reloj y teléfono se hablan por Bluetooth,
-//   1) sube los pedidos de ayuda (caidas_pendientes),
+//   1) sube los pedidos de ayuda (caidas_pendientes) y, como respaldo, las
+//      caídas que detectó el reloj (si el envío nativo todavía no las subió),
 //   2) sube la cola de confirmaciones,
 //   3) sube las métricas de voz,
 //   4) sube las lecturas (presión cargada a mano y pulso del reloj),
@@ -21,10 +22,14 @@ import * as colaRepo from '../db/colaRepo';
 import * as metaRepo from '../db/metaRepo';
 import * as metricasVozRepo from '../db/metricasVozRepo';
 import * as lecturasRepo from '../db/lecturasRepo';
-import { aFilaLocal, decodificarPulsoReloj, lecturaManualDesdeFormulario, validarLecturaManual } from '@rv/client';
+import {
+  aFilaLocal, decodificarCaidaReloj, decodificarPulsoReloj, lecturaManualDesdeFormulario, validarLecturaManual,
+} from '@rv/client';
 
 const HORIZONTE_H = 48;
 const RETENCION_H = 48; // lo anterior a esto se borra del teléfono
+// Token de caídas: 7 días de vigencia; se renueva cuando le quedan menos de 6
+const RENOVAR_TOKEN_CAIDAS_SI_QUEDAN_MS = 6 * 24 * 3600 * 1000;
 
 function inicioDelDia(d) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -32,9 +37,10 @@ function inicioDelDia(d) {
 
 // generarId: UUID para id_origen de cada lectura (expo-crypto en la app; se
 // inyecta para poder testear). Se llama UNA vez, al crear la lectura.
-// reloj: adaptador de la Data Layer (modules/rv-reloj) con pulsosPendientes() y
-// confirmarPulso(uri), o null donde no hay reloj (iOS) y en los tests que no lo usan.
-export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, reloj = null, ahora = () => new Date(), logger = console }) {
+// reloj: adaptador de la Data Layer y del lado nativo de las caídas
+// (modules/rv-reloj), o null donde no hay reloj (iOS) y en los tests que no lo usan.
+// apiUrl: el gateway, para el envío nativo de las caídas con la app cerrada.
+export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, reloj = null, apiUrl = null, ahora = () => new Date(), logger = console }) {
   let corriendo = null;
   const oyentes = new Set();
   const avisar = () => oyentes.forEach((fn) => fn());
@@ -82,6 +88,9 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, 
         .filter((v) => v.estado === 'activo' && v.cuidador_telefono)
         .map((v) => ({ nombre: v.cuidador_nombre, telefono: v.cuidador_telefono }));
       await metaRepo.escribir(db, metaRepo.CLAVES.ACOMPANANTES, JSON.stringify(lista));
+      // También al almacenamiento seguro nativo: el aviso de una caída del reloj con
+      // la app cerrada ofrece "Llamar a {acompañante}"
+      if (reloj) await reloj.guardarAcompanantes(lista).catch(() => {});
     } catch (err) {
       if (err.code === 'SESSION_EXPIRED') throw err;
       logger.warn?.('[sync] no se pudieron actualizar los acompañantes:', err.code || err.message);
@@ -150,6 +159,65 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, 
       }
     }
     return resultado;
+  }
+
+  // Caídas del reloj, RESPALDO de JavaScript (6R.4b). El camino principal es el
+  // envío nativo con la app cerrada (EnvioCaidaWorker). Si ese no pudo (sin token,
+  // por ejemplo), al abrir la app se suben acá. CRÍTICO: con el detectado_en del
+  // DataItem TAL CUAL, nunca la hora de llegada: si los dos caminos mandan la
+  // misma caída, la idempotencia del servidor (user_id, detectado_en) la une.
+  // El DataItem se borra recién cuando el servidor la tiene (o la rechaza para siempre).
+  async function subirCaidasDelReloj() {
+    const resultado = { subidas: 0, sinRed: false };
+    if (!reloj) return resultado;
+    let items;
+    try {
+      items = await reloj.caidasPendientes();
+    } catch (err) {
+      logger.warn?.('[sync] no se pudieron leer las caídas del reloj:', err.message);
+      return resultado;
+    }
+    for (const item of items) {
+      const caida = decodificarCaidaReloj(item.datos);
+      if (!caida) {
+        logger.warn?.('[sync] caída del reloj mal formada, se descarta:', item.uri);
+        await reloj.confirmarCaida(item.uri).catch(() => {});
+        continue;
+      }
+      try {
+        await endpoints.registrarCaida(caida.detectado_en, undefined, { origen: caida.origen });
+        resultado.subidas += 1;
+      } catch (err) {
+        if (err.code === 'SESSION_EXPIRED') throw err;
+        if (err.isNetwork) {
+          resultado.sinRed = true;
+          break;
+        }
+        if (!err.isPermanent) continue; // 503: se reintenta (el DataItem sigue ahí)
+        logger.warn?.('[sync] caída del reloj rechazada:', err.code);
+      }
+      await reloj.confirmarCaida(item.uri).catch(() => {});
+    }
+    return resultado;
+  }
+
+  // Token de caídas (6R.4a/b): el envío nativo lo necesita para subir una caída
+  // con la app cerrada. Se renueva en la sincronización, que también corre en
+  // segundo plano (expo-background-task, sobre WorkManager): se pide uno nuevo
+  // cuando el que hay tiene más de un día (le quedan menos de 6 de sus 7). Si el
+  // teléfono no sincroniza en 7 días, vence y el aviso remoto se pausa (límite
+  // declarado); el botón de ayuda y la llamada local siguen.
+  async function renovarTokenCaidas() {
+    if (!reloj || !apiUrl) return;
+    try {
+      const vence = await reloj.credencialVenceEn();
+      if (vence && Date.parse(vence) - ahora().getTime() > RENOVAR_TOKEN_CAIDAS_SI_QUEDAN_MS) return;
+      const { token, vence_en } = await endpoints.tokenCaidas();
+      await reloj.guardarCredencial(token, vence_en, apiUrl);
+    } catch (err) {
+      if (err.code === 'SESSION_EXPIRED') throw err;
+      logger.warn?.('[sync] no se pudo renovar el token de caídas:', err.code || err.message);
+    }
   }
 
   // Pulso del reloj (6R.2b): cada DataItem de /rv/pulso/ es una medición. Se
@@ -276,6 +344,9 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, 
       const caidas = await subirCaidas(db);
       res.caidas = caidas.subidas;
       if (caidas.sinRed) throw Object.assign(new Error('sin conexión'), { isNetwork: true });
+      const caidasReloj = await subirCaidasDelReloj();
+      res.caidasReloj = caidasReloj.subidas;
+      if (caidasReloj.sinRed) throw Object.assign(new Error('sin conexión'), { isNetwork: true });
       const cola = await subirCola(db, usuario);
       Object.assign(res, { subidas: cola.subidas, rechazadas: cola.rechazadas });
       if (cola.sinRed) throw Object.assign(new Error('sin conexión'), { isNetwork: true });
@@ -288,6 +359,7 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, 
       await bajarFeed(db, usuario);
       res.feedActualizado = true;
       await guardarAcompanantes(db);
+      await renovarTokenCaidas();
       await conciliarPerfil(db);
       await metaRepo.escribir(db, metaRepo.CLAVES.ULTIMA_SYNC_OK, ahora().toISOString());
     } catch (err) {
@@ -493,6 +565,8 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, 
         await metricasVozRepo.vaciar(db);
         await caidasRepo.vaciar(db);
         await lecturasRepo.vaciar(db);
+        // El token de caídas y los teléfonos, del almacenamiento seguro nativo
+        if (reloj) await reloj.borrarCredencial().catch(() => {});
       } finally {
         bloqueado = false;
       }

@@ -424,6 +424,49 @@ describe('contrato app ↔ backend', () => {
     expect(vistas.find((c) => c.id === registrada.id)).toMatchObject({ origen: 'automatico' });
   });
 
+  it('caída del reloj (6R.4b), respaldo de JS con el motor real: llega como automática con el detectado_en del reloj', async () => {
+    const contrato = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../../contratos/datalayer/caida-v1.json'), 'utf8'));
+    // El reloj la midió hace 2 minutos (con milisegundos propios); el teléfono la procesa ahora
+    const detectado_en = new Date(Date.now() - 120000 - 437).toISOString();
+    const reloj = {
+      caidas: [{ uri: `wear://reloj${contrato.ruta}`, datos: { ...contrato.datos, id_origen: crypto.randomUUID(), detectado_en } }],
+      confirmadas: [],
+      credencial: null,
+      async pulsosPendientes() { return []; },
+      async confirmarPulso() { return 1; },
+      async caidasPendientes() { return this.caidas; },
+      async confirmarCaida(uri) { this.confirmadas.push(uri); this.caidas = []; return 1; },
+      async credencialVenceEn() { return this.credencial?.venceEn ?? null; },
+      async guardarCredencial(token, venceEn, apiUrl) { this.credencial = { token, venceEn, apiUrl }; },
+      async guardarAcompanantes() {},
+      async borrarCredencial() { this.credencial = null; },
+    };
+    let db;
+    const motor = createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints: adulto.endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+      generarId: () => crypto.randomUUID(),
+      reloj,
+      apiUrl: BASE,
+    });
+    const res = await motor.sincronizar();
+    expect(res).toMatchObject({ caidasReloj: 1, error: null });
+    expect(reloj.confirmadas).toHaveLength(1);
+    // La sincronización también dejó un token de caídas real, que el envío nativo usaría
+    expect(reloj.credencial).toMatchObject({ apiUrl: BASE });
+    expect(Date.parse(reloj.credencial.venceEn) - Date.now()).toBeGreaterThan(6.9 * 86400000);
+
+    const vistas = await cuidador.endpoints.caidas(rosa.id);
+    const esta = vistas.find((c) => Date.parse(c.detectado_en) === Date.parse(detectado_en));
+    expect(esta).toMatchObject({ origen: 'automatico' }); // con el instante del reloj, no el de llegada
+
+    // Al cerrar sesión, el token se borra del almacenamiento seguro
+    await motor.borrarTodo();
+    expect(reloj.credencial).toBeNull();
+  });
+
   it('carga manual: los rangos de @rv/client son los mismos que valida el servidor', async () => {
     const medidoEn = new Date(Date.now() - 3600 * 1000).toISOString();
     const enviar = (form) => adulto.endpoints.registrarLecturas([

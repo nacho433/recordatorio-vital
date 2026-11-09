@@ -282,11 +282,19 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - los dos caminos de entrega con el mismo `detectado_en` dan una sola caída y un solo aviso;
   - límite declarado: sin sincronizar en 7 días, el aviso remoto se pausa (el botón de ayuda y la llamada local siguen).
 
+- Hecho: 6R.4b, la caída del reloj llega al servidor con la app del teléfono cerrada:
+  - `WearableListenerService` + WorkManager expedited, con HTTP nativo y el token de caídas leído del almacenamiento seguro (Android Keystore), que se borra al cerrar sesión;
+  - aviso local con "Llamar a {acompañante}" que no afirma el aviso hasta que el servidor lo confirma;
+  - dependencia declarada: sin `POST_NOTIFICATIONS` no hay aviso local, pero la caída igual sube;
+  - respaldo de JavaScript con el mismo `detectado_en`, y token renovado a diario en la sincronización de segundo plano.
+
+**Rediseño 6R completo en código.**
+
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;
 - el checklist 6.4 del panel en `apps/web/README.md`;
 - el checklist 6R.1 (carga manual de presión, con la app recompilada) en `apps/mobile/README.md`;
-- el checklist del reloj 6R.2a en `apps/watch/README.md` y el 6R.2b (pulso del reloj al servidor) en `apps/mobile/README.md`; el de caídas 6R.3b en `apps/watch/README.md`.
+- el checklist del reloj 6R.2a en `apps/watch/README.md` y el 6R.2b (pulso del reloj al servidor) en `apps/mobile/README.md`; el de caídas 6R.3b en `apps/watch/README.md` y el 6R.4b (caídas con la app cerrada) en `apps/mobile/README.md`.
 - El checklist 6.3b (Health Connect) y la verificación de Samsung Health Monitor quedaron reemplazados por el rediseño 6R.
 
 **Notas para la Fase 9:**
@@ -404,6 +412,6 @@ Decisiones:
 
 **Requisito previo a la Fase 9 (decisión del 2026-10-20):** correr **juntos, en un Android físico y en verde** los checklists de dispositivo de las fases 3, 5, 6, 7.6 y 8, idealmente en el Samsung con el Galaxy Watch. La lista, la preparación, el registro y el criterio de "en verde" están en [`docs/requisito-fase-9-linea-base-dispositivo.md`](docs/requisito-fase-9-linea-base-dispositivo.md). **La Fase 9 no se planifica ni se empieza hasta tener esa línea base.**
 
-**Próximo paso:** etapa 6R.4b (módulo nativo del teléfono: `WearableListenerService` para `/rv/caida/`, WorkManager expedited con el token de caídas, renovación diaria del token, notificación que no afirma el aviso hasta que el servidor confirma, y respaldo de JS con el mismo `detectado_en`), con las decisiones ya aprobadas. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9.
+**Próximo paso:** la corrida en dispositivo (requisito previo a la Fase 9), que ahora incluye los checklists del rediseño 6R: carga manual de presión, pulso, caídas en el reloj y caídas en el teléfono. Después, proponer el plan de la Fase 9.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

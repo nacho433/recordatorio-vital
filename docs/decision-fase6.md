@@ -3,7 +3,7 @@
 **Proyecto:** Recordatorio Vital — Tesina Licenciatura en Sistemas de Información
 **Autor:** Ignacio Javier Nuñez
 **Fecha:** 2026-11-08
-**Estado:** Decisión tomada. 6R.0 a 6R.3 y 6R.4a implementadas; 6R.4b pendiente.
+**Estado:** Decisión tomada. Rediseño 6R completo en código (6R.0 a 6R.4b); pendiente la prueba en dispositivo.
 
 > Este documento reemplaza la ruta Samsung Health Monitor + Health Connect de [`docs/fase-6-salud.md`](fase-6-salud.md). El resto de ese plan (servicio health, cifrado, caídas, panel) sigue vigente salvo lo indicado en la sección 11.
 
@@ -219,6 +219,16 @@ Las etapas llevan el prefijo **6R** (R de rediseño), porque los commits "Fase 6
       | Contrato (backend real) | Solo `POST /salud/caidas` responde OK; las lecturas, el perfil, el feed y la renovación, 403 | `contrato.integracion.js` |
 
     - **Los dos caminos de entrega, con el mismo `detectado_en`:** el servidor los une en **una** caída y avisa al cuidador **una sola vez**. Verificado en health y en el contrato con el backend real.
+  - **6R.4b — módulo nativo del teléfono.** ✅ Hecha (detalle y checklist en `apps/mobile/README.md`):
+    - **`ServicioEscuchaReloj`** (un `WearableListenerService`): reacciona a `/rv/caida/` con la app cerrada;
+    - **`EnvioCaidaWorker`** (WorkManager 2.9.1, la versión que ya trae Expo): expedited en el primer intento, condición de red y espera creciente solo en los reintentos (hasta 15). Sube por HTTP nativo con el token de caídas y el `detectado_en` del DataItem **tal cual**: el decodificador nativo lo conserva como texto, sin reformatear, y un test lo verifica con un ISO no canónico;
+    - **aviso local** en un canal de importancia alta, con "Llamar a {acompañante}". **No afirma el aviso hasta que el servidor lo confirma** (`estado = notificado`); un test revisa todos los textos previos;
+    - **dependencia declarada, `POST_NOTIFICATIONS`:** se verifica antes de avisar; si está denegado, no aparecen el aviso local ni la llamada, pero la caída igual se sube;
+    - **token en el almacenamiento seguro nativo:** AES-GCM con una clave del Android Keystore (`AlmacenSeguro`), sin `security-crypto`, que está discontinuado. Lo lee el trabajo nativo y se **borra al cerrar sesión**, junto con los teléfonos;
+    - **renovación diaria del token en segundo plano:** el motor lo renueva en cada sincronización cuando tiene más de un día, y la sincronización corre en segundo plano con `expo-background-task`, sobre WorkManager. Se hace en JavaScript porque pedir el token requiere la sesión normal (el refresh token está en el almacenamiento seguro de JavaScript);
+    - **respaldo de JavaScript** al sincronizar, con el mismo `detectado_en`;
+    - **tests:** 9 de Kotlin en el módulo (decodificador contra `caida-v1.json`, decisión por cada respuesta del servidor, textos), 12 de Jest (respaldo con el teléfono 3 h después de la caída, renovación, borrado al cerrar sesión) y 2 de contrato con el backend real. El APK compila con el módulo;
+    - **en Windows:** hay que compilar siempre desde la misma ruta (`R:`). Mezclar `C:` y `R:` rompe la caché incremental de Kotlin; si pasa, compilar con `-Pkotlin.incremental=false`.
   - Conectar la Data Layer con `caidas_pendientes` (con `origen`, migración local v5) y con la sincronización existente.
   - El endpoint de caídas acepta `origen`.
   - Verificar que `caida_detectada` llega a notificaciones, con un test de extremo a extremo con evento sintético.

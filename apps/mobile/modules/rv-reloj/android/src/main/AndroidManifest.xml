@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Módulo rv-reloj (Fase 6R.4b): caídas del reloj con la app cerrada. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Aviso local de la caída (en tiempo de ejecución desde Android 13). Si está
+         denegado, la caída igual se sube y el aviso remoto llega (dependencia declarada). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Solo si WorkManager corre el envío como servicio en primer plano (Android < 12) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <application>
+        <!-- Google Play services lo despierta cuando el reloj deja una caída -->
+        <service
+            android:name="expo.modules.rvreloj.ServicioEscuchaReloj"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/rv/caida/" />
+            </intent-filter>
+        </service>
+
+        <!-- El servicio en primer plano de WorkManager declara su tipo (Android 14+) -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+    </application>
+</manifest>

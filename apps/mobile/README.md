@@ -278,6 +278,23 @@ Requiere:
 | 7 | Con la app del teléfono en **modo avión** pero el Bluetooth prendido, medir y abrir la app | "Hoy" dice "1 medición de salud esperando conexión": se recibió del reloj sin internet y se sube al volver la red |
 | 8 | Instalar el reloj firmado con otra clave (por ejemplo, sin compilar antes el teléfono) | El pulso **no** llega: la Data Layer no conecta apps con distinta firma (requisito documentado) |
 
+## Prueba manual de las caídas del reloj en el teléfono (checklist de la Fase 6R.4b)
+
+Requiere el teléfono **recompilado** (el módulo `rv-reloj` suma un servicio, WorkManager y permisos), el reloj con la detección activada (`apps/watch/README.md`), una **cuenta de prueba** con un acompañante vinculado, y el panel abierto como ese acompañante. Las caídas se simulan sobre un colchón.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Abrir la app con red (sincroniza) | Se guarda el token de caídas: en el log de la app no aparece "no se pudo renovar el token de caídas" |
+| 2 | **Cerrar la app** (sacarla de recientes). Caerse con el reloj puesto y no responder en 45 s | En el **teléfono**: "El reloj detectó una posible caída", con "Enviando el aviso…" y "Llamar a {acompañante}". En segundos pasa a "Avisamos a tus acompañantes." |
+| 3 | En el panel del acompañante | Anuncio urgente de la caída, en vivo. En la base, `fall_events.origen = automatico` y `detectado_en` es el instante del golpe |
+| 4 | Tocar "Llamar a {acompañante}" | Se abre el marcador con el número |
+| 5 | **Teléfono en modo avión**, caída en el reloj | La notificación dice "Sin conexión: el aviso sale cuando vuelva la red…" y **no** dice "Avisamos" |
+| 6 | Quitar el modo avión (sin abrir la app) | La caída se sube sola y la notificación pasa a "Avisamos a tus acompañantes." Llega **un solo** aviso al acompañante |
+| 7 | Modo avión, caída, **reiniciar el teléfono** y después quitar el modo avión | Igual se sube (WorkManager sobrevive al reinicio) |
+| 8 | **Denegar las notificaciones** de la app (Ajustes → Apps → Recordatorio Vital) y provocar una caída | En el teléfono **no** aparece nada, pero el acompañante **igual** recibe el aviso remoto (dependencia declarada) |
+| 9 | Cerrar sesión en la app y provocar una caída | No se sube (el token se borró del almacenamiento seguro). Al volver a entrar y sincronizar, sale por el respaldo de JavaScript, con el mismo `detectado_en`, sin duplicarse |
+| 10 | Caída con la app **abierta** | Llega una sola vez aunque corran los dos caminos (el nativo y el respaldo de JavaScript) |
+
 ## Estructura
 
 La lógica que no depende de la plataforma vive en **`packages/client` (`@rv/client`)** y la comparte con el panel web: cliente API con refresh automático, endpoints, sesión, controlador de auth, validaciones, mapeo del feed y lógica del cuidador. La app la usa como dependencia `file:` y Metro vigila esa carpeta (`metro.config.js`).
@@ -324,6 +341,16 @@ src/
   - si el insert falla, no lo confirma, y la Data Layer lo vuelve a entregar. Una entrega repetida no duplica (`id_origen` es UNIQUE). Un ítem mal formado se descarta y se confirma;
   - la recepción es "a demanda": el teléfono levanta los pulsos al sincronizar (al abrir la app, al volver a primer plano o al recuperar la red). Alcanza para el pulso, que no es urgente;
   - el panel todavía no muestra el pulso: excluye esas lecturas del gráfico de presión.
+- **Caídas del reloj con la app cerrada (Fase 6R.4b, enfoque B):**
+  - **`ServicioEscuchaReloj`** (un `WearableListenerService` del módulo `rv-reloj`): Google Play services lo despierta cuando el reloj deja una caída en `/rv/caida/`, **aunque la app esté cerrada**;
+  - **aviso local** "El reloj detectó una posible caída", en un canal de **importancia alta**, con "Llamar a {acompañante}" (abre el marcador; funciona sin datos). Mientras se envía dice "Enviando el aviso…": **no afirma que se avisó hasta que el servidor lo confirma** (`estado = notificado`);
+  - **`EnvioCaidaWorker`** (WorkManager): **expedited** en el primer intento, con condición de red y espera creciente solo en los reintentos. Sube la caída por **HTTP nativo** con el **token de caídas** y el `detectado_en` del DataItem **tal cual**. Sobrevive al cierre de la app y a un reinicio del teléfono;
+  - el DataItem es la cola durable: se borra recién cuando el servidor la tiene, o la rechaza para siempre;
+  - **respaldo de JavaScript:** al sincronizar, el motor sube las caídas que sigan en el reloj, con el **mismo** `detectado_en`. Si llegan por los dos caminos, el servidor las une en una sola, con un solo aviso;
+  - **token de caídas en el almacenamiento seguro nativo:** cifrado con AES-GCM y una clave del Android Keystore (`AlmacenSeguro`). Lo lee el trabajo nativo. Se **renueva** en cada sincronización, también la de segundo plano (`expo-background-task`, sobre WorkManager), cuando tiene más de un día. **Se borra al cerrar sesión**, junto con los teléfonos de los acompañantes;
+  - **dependencia declarada, el permiso de notificaciones** (`POST_NOTIFICATIONS`, en tiempo de ejecución desde Android 13): si está **denegado**, el aviso local y el botón de llamar **no aparecen**, pero **la caída igual se sube** y los acompañantes reciben el **aviso remoto**;
+  - **límite declarado:** si el teléfono no sincroniza en 7 días, el token vence y el **aviso remoto se pausa**. El botón "Necesito ayuda" y la llamada local siguen funcionando;
+  - WorkManager es la misma versión que ya trae `expo-background-task` (2.9.1): no suma una segunda al APK.
 - **Carga manual de presión (límites declarados):**
   - la presión **no es de captura automática**: alguien se mide con el tensiómetro y carga el número (docs/decision-fase6.md, sección 9);
   - mientras espera la red, la medición queda sin cifrar en el almacenamiento privado de la app (Android lo cifra en reposo) y se borra apenas el servidor la confirma;
