@@ -149,6 +149,7 @@ Usar un colchón o un sillón para las caídas simuladas: **nunca una caída rea
 | 6 | "Estoy bien" | Se cierra; el contador "Estoy bien" suma 1; en el teléfono no llega nada |
 | 7 | Repetir la caída y tocar "Necesito ayuda" | El contador suma 1; el DataItem queda en el reloj (se verifica de punta a punta en la 6R.4) |
 | 8 | Repetir y no responder | A los 45 s se cierra sola; el contador "Sin respuesta" suma 1 |
+| 8b | **Vencimiento sin interacción, con la pantalla apagada y el reloj en reposo:** provocar la detección, no tocar nada, dejar que la pantalla se apague y el reloj quede quieto. Medir con un cronómetro | El aviso sale **a los 45 s y no más tarde**, sin abrir la app ni encender la pantalla: el contador "Sin respuesta" suma 1 y el DataItem queda guardado. El temporizador y el envío corren en el servicio, no en la pantalla de Compose |
 | 9 | Sacarse el reloj y dejarlo caer sobre el colchón | **No pregunta** (filtro de muñeca) |
 | 10 | Caminar, sentarse de golpe y aplaudir durante unos minutos | No pregunta (si pregunta, anotar el movimiento: es una falsa alarma para calibrar) |
 | 11 | Reiniciar el reloj | La detección vuelve a estar activa sola |
