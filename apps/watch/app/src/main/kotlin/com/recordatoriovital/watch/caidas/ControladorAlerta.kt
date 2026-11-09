@@ -27,6 +27,15 @@ interface Contadores {
     fun reiniciar()
 }
 
+// Mantiene el procesador despierto durante la cuenta regresiva y el envío: con
+// la pantalla apagada, un delay de corrutinas no avanza si el procesador se
+// duerme, y los 45 s podían volverse minutos. En el reloj es un WakeLock parcial
+// con tope (DespertadorWakeLock); en los tests, un doble.
+interface Despertador {
+    fun mantener(maxMs: Long)
+    fun soltar()
+}
+
 sealed interface EstadoAlerta {
     data object Vigilando : EstadoAlerta
     data class Preguntando(val impacto: Instant, val venceEn: Instant) : EstadoAlerta
@@ -45,6 +54,7 @@ class ControladorAlerta(
     private val contadores: Contadores,
     private val generarId: () -> String,
     private val ahora: () -> Instant,
+    private val despertador: Despertador,
     val cuentaRegresivaMs: Long = CUENTA_REGRESIVA_MS,
     private val reintentos: Int = 3,
     private val esperaReintentoMs: Long = 5_000,
@@ -57,6 +67,7 @@ class ControladorAlerta(
     fun alDetectar(impacto: Instant): Boolean {
         if (_estado.value is EstadoAlerta.Preguntando) return false
         contadores.sumar(Contador.DETECCIONES)
+        despertador.mantener(DESPIERTO_MAX_MS)
         _estado.value = EstadoAlerta.Preguntando(impacto, ahora().plusMillis(cuentaRegresivaMs))
         cuenta = scope.launch {
             delay(cuentaRegresivaMs)
@@ -77,7 +88,15 @@ class ControladorAlerta(
         contadores.sumar(contador)
         if (avisar) {
             val evento = EventoCaida(generarId(), pregunta.impacto)
-            scope.launch { enviarConReintentos(evento) }
+            scope.launch {
+                try {
+                    enviarConReintentos(evento)
+                } finally {
+                    despertador.soltar() // también si se agotaron los reintentos
+                }
+            }
+        } else {
+            despertador.soltar()
         }
     }
 
@@ -96,5 +115,8 @@ class ControladorAlerta(
 
     companion object {
         const val CUENTA_REGRESIVA_MS = 45_000L // calibrable (decisión 6R.3)
+        // Tope del WakeLock: cuenta regresiva (45 s) + reintentos de envío (2 × 5 s)
+        // entran holgados; si algo se colgara, Android lo suelta solo al tope
+        const val DESPIERTO_MAX_MS = 60_000L
     }
 }

@@ -25,6 +25,7 @@ object Grafo {
             contadores = almacen(context),
             generarId = { UUID.randomUUID().toString() },
             ahora = Instant::now,
+            despertador = DespertadorWakeLock(context.applicationContext),
         ).also { controlador = it }
     }
 }

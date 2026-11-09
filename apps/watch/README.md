@@ -79,6 +79,7 @@ Además, cada rechazo lo produce **la fase que corresponde**: si se afloja el um
   - El contrato está en `contratos/datalayer/caida-v1.json` y lo verifican los dos lados: `ContratoCaidaTest` en el reloj y `decodificarCaidaReloj` en `@rv/client`. Se comprobó que agregarle un campo al archivo hace fallar a los dos.
   - Si guardar el DataItem falla, se reintenta con el mismo evento.
   - Cómo reacciona el teléfono con la app cerrada es de la 6R.4.
+- **Procesador despierto durante la cuenta regresiva:** con la pantalla apagada, un temporizador no avanza si el procesador se duerme. Por eso el servicio toma un **WakeLock parcial** (`WAKE_LOCK`, que se otorga al instalar) solo durante la cuenta y el envío, con un **tope de 60 s**, y lo suelta al resolverse. Tiene conteo de referencias: el envío de una caída no suelta el de otra que empezó después. Lo verifica el paso 8b del checklist.
 - **Contadores para calibrar, solo en el reloj y nunca enviados:** detecciones, "Estoy bien", "Necesito ayuda" y sin respuesta, con "Reiniciar contadores".
 - **Diagnóstico para el checklist:** si el sensor despierta al procesador, el tamaño del FIFO (el lote de 3 s son 150 muestras), si hay sensor de muñeca y si se permite la pantalla completa.
 

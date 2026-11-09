@@ -29,20 +29,33 @@ class ControladorAlertaTest {
         override fun reiniciar() = valores.clear()
     }
 
-    private class EnviadorFalso(var fallas: Int = 0) : EnviadorCaida {
+    private class EnviadorFalso(var fallas: Int = 0, val demoraMs: Long = 0) : EnviadorCaida {
         val enviados = mutableListOf<EventoCaida>()
         override suspend fun enviar(evento: EventoCaida) {
+            if (demoraMs > 0) kotlinx.coroutines.delay(demoraMs)
             if (fallas > 0) { fallas--; error("Data Layer no disponible") }
             enviados += evento
         }
     }
 
+    // Cuenta las referencias tomadas y soltadas (como el WakeLock con conteo)
+    private class DespertadorFalso : Despertador {
+        var referencias = 0
+        var maximoPedido = 0L
+        val historial = mutableListOf<String>()
+        override fun mantener(maxMs: Long) { referencias++; maximoPedido = maxMs; historial += "mantener" }
+        override fun soltar() { referencias--; historial += "soltar" }
+        val despierto get() = referencias > 0
+    }
+
     private class Armado(scope: TestScope, val enviador: EnviadorFalso = EnviadorFalso()) {
         val contadores = ContadoresEnMemoria()
+        val despertador = DespertadorFalso()
         private var n = 0
         val controlador = ControladorAlerta(
             scope = scope.backgroundScope, enviador = enviador, contadores = contadores,
             generarId = { "caida-${++n}" }, ahora = { Instant.parse("2026-11-09T15:42:10Z") },
+            despertador = despertador,
         )
     }
 
@@ -129,6 +142,63 @@ class ControladorAlertaTest {
         a.controlador.necesitoAyuda()
         avanzarTodo()
         assertEquals(listOf(EventoCaida("caida-1", impacto)), a.enviador.enviados)
+    }
+
+    // --- WakeLock: el procesador despierto durante la cuenta y el envío ---------
+
+    @Test
+    fun `al detectar se mantiene despierto (con tope de 60 s) y al vencer y enviar se suelta`() = runTest {
+        val a = Armado(this)
+        a.controlador.alDetectar(impacto)
+        assertTrue(a.despertador.despierto)
+        assertEquals(60_000L, a.despertador.maximoPedido)
+        advanceTimeBy(44_000); runCurrent()
+        assertTrue("durante la cuenta sigue despierto", a.despertador.despierto)
+        avanzarTodo()
+        assertEquals(1, a.enviador.enviados.size)
+        assertEquals(listOf("mantener", "soltar"), a.despertador.historial)
+    }
+
+    @Test
+    fun `Estoy bien suelta enseguida`() = runTest {
+        val a = Armado(this)
+        a.controlador.alDetectar(impacto)
+        a.controlador.estoyBien()
+        assertEquals(0, a.despertador.referencias)
+    }
+
+    @Test
+    fun `si se agotan los reintentos de envio, igual se suelta`() = runTest {
+        val a = Armado(this, EnviadorFalso(fallas = 10))
+        a.controlador.alDetectar(impacto)
+        a.controlador.necesitoAyuda()
+        avanzarTodo()
+        assertEquals(emptyList<EventoCaida>(), a.enviador.enviados)
+        assertEquals(0, a.despertador.referencias)
+    }
+
+    @Test
+    fun `el envio de una caida no suelta el WakeLock de otra que empezo despues`() = runTest {
+        val a = Armado(this, EnviadorFalso(demoraMs = 2_000)) // el envío de A tarda
+        a.controlador.alDetectar(impacto)
+        a.controlador.necesitoAyuda() // A se envía (tarda 2 s)
+        runCurrent()
+        assertTrue(a.controlador.alDetectar(impacto.plusSeconds(1))) // B empieza mientras A se envía
+        advanceTimeBy(2_500); runCurrent() // A terminó de enviarse
+        assertEquals(1, a.enviador.enviados.size)
+        assertTrue("B sigue en su cuenta regresiva y necesita el procesador despierto", a.despertador.despierto)
+        avanzarTodo()
+        assertEquals(0, a.despertador.referencias) // todo balanceado al final
+    }
+
+    @Test
+    fun `una deteccion ignorada no toma otra referencia`() = runTest {
+        val a = Armado(this)
+        a.controlador.alDetectar(impacto)
+        a.controlador.alDetectar(impacto.plusSeconds(2)) // ignorada
+        assertEquals(1, a.despertador.referencias)
+        a.controlador.estoyBien()
+        assertEquals(0, a.despertador.referencias)
     }
 
     @Test

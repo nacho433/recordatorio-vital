@@ -22,6 +22,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Procesador despierto solo durante la cuenta regresiva y el envío (tope 60 s) -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Reactivar la detección al reiniciar el reloj, si estaba activada -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
