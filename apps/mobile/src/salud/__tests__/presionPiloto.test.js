@@ -1,6 +1,7 @@
 // Instrumentación del piloto en "Mi presión" (tarea cargar_presion,
 // docs/instrumento-piloto.md): empieza al abrir la pantalla, termina al
-// aceptar la confirmación y guardar; éxito si se guardó sin usar "Corregir".
+// aceptar la confirmación y guardar; éxito si se guardó sin usar "Corregir";
+// salir sin guardar es un fracaso.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import Presion from '../../app/(adulto)/presion';
 import { estudio } from '../../estudio';
@@ -41,15 +42,26 @@ it('guardar después de usar "Corregir" termina la tarea sin éxito', async () =
   await waitFor(() => expect(estudio.terminarTarea).toHaveBeenCalledWith('cargar_presion', 0));
 });
 
-it('salir sin guardar no registra la tarea (se descarta)', () => {
+it('salir sin guardar termina la tarea como fracaso (abandono)', () => {
   const { unmount } = render(<Presion />);
   cargar();
   unmount();
-  expect(estudio.descartarTarea).toHaveBeenCalledWith('cargar_presion');
-  expect(estudio.terminarTarea).not.toHaveBeenCalled();
+  expect(estudio.terminarTarea).toHaveBeenCalledWith('cargar_presion', 0);
+  expect(estudio.descartarTarea).not.toHaveBeenCalled();
 });
 
-it('si el motor rechaza el formulario, la tarea no termina', async () => {
+it('después de guardar, salir no agrega un fracaso: el servicio ignora la tarea ya terminada', async () => {
+  const { unmount } = render(<Presion />);
+  cargar();
+  fireEvent.press(screen.getByRole('button', { name: 'Sí, guardar' }));
+  await waitFor(() => expect(estudio.terminarTarea).toHaveBeenCalledWith('cargar_presion', 1));
+  unmount();
+  // la llamada de salida llega, pero el servicio real no registra una tarea que
+  // ya terminó (ver "una tarea no iniciada o descartada no se registra")
+  expect(estudio.terminarTarea.mock.calls).toEqual([['cargar_presion', 1], ['cargar_presion', 0]]);
+});
+
+it('si el motor rechaza el formulario, la tarea sigue abierta', async () => {
   motor.cargarPresion.mockResolvedValueOnce({ errores: { sistolica: 'Revisá el número de la máxima.' } });
   render(<Presion />);
   cargar();

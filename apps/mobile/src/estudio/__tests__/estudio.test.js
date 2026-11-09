@@ -115,6 +115,7 @@ describe('sesión de estudio', () => {
     estudio.iniciarTarea('cargar_presion');
     avanzar(41000);
     await estudio.terminarTarea('cargar_presion', 0); // guardó después de usar "Corregir"
+    await estudio.terminarTarea('cargar_presion', 0); // salir de la pantalla ya guardada: se ignora
     const ev = await estudioRepo.eventosDe(await getDb(), s.id);
     expect(ev.map((e) => [e.tarea, e.duracion_ms, e.exito])).toEqual([['cargar_presion', 18000, 1], ['cargar_presion', 41000, 0]]);
   });

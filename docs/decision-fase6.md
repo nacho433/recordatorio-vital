@@ -238,7 +238,7 @@ Revisado contra el historial de git. **Solo la 6.3b queda reemplazada por comple
 - **Retiro de Health Connect** en la 6R.1b, confirmando antes que nada más importe `healthConnect.js`; el recompile entra al checklist.
 - **Mensajes de validación** en estilo "revisá el número", nunca "valor anormal" (regla 7.1); un test lo verifica.
 - **La hora de la medición es la del momento de guardar.** Queda como límite declarado (aprobado).
-- **Tarea del piloto `cargar_presion`** (aprobada; el piloto todavía no corrió). Empieza al abrir "Mi presión" y termina al aceptar la confirmación y guardar. Hay éxito si se guardó sin usar "Corregir". Si se sale sin guardar, no se registra. Está descripta en `docs/instrumento-piloto.md`.
+- **Tarea del piloto `cargar_presion`** (aprobada; el piloto todavía no corrió). Empieza al abrir "Mi presión" y termina al aceptar la confirmación y guardar. Hay éxito si se guardó sin usar "Corregir". Salir sin guardar es un fracaso (abandono), como en `cargar_remedio` (ajuste acordado con Ignacio). Está descripta en `docs/instrumento-piloto.md`.
 
 1. **6R.1:** el UUID de idempotencia (`id_origen`) se genera **una sola vez**, al crear la lectura. Se guarda en la cola offline, y cada reintento reenvía el mismo UUID.
 2. **6R.2:** una lectura de solo pulso escribe **NULL SQL real** en `sistolica_enc` y `diastolica_enc`, nunca el cifrado de un valor vacío.

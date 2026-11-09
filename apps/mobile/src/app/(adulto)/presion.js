@@ -13,10 +13,11 @@ export default function Presion() {
 
   // Instrumentación del piloto (6R.1, docs/instrumento-piloto.md): empieza al
   // abrir la pantalla y termina al aceptar la confirmación y guardar; éxito si
-  // se guardó sin usar "Corregir". Si se sale sin guardar, no se registra.
+  // se guardó sin usar "Corregir". Salir sin guardar es un fracaso (como en
+  // cargar_remedio): si ya se guardó, la tarea terminó y esto no hace nada.
   useEffect(() => {
     estudio.iniciarTarea('cargar_presion');
-    return () => { estudio.descartarTarea('cargar_presion'); };
+    return () => { estudio.terminarTarea('cargar_presion', 0); };
   }, []);
 
   async function guardar(form, { corrigio }) {
