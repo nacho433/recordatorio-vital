@@ -3,7 +3,7 @@
 **Proyecto:** Recordatorio Vital — Tesina Licenciatura en Sistemas de Información
 **Autor:** Ignacio Javier Nuñez
 **Fecha:** 2026-11-08
-**Estado:** Decisión tomada. 6R.0, 6R.1, 6R.2 y 6R.3a implementadas; 6R.3b y 6R.4 pendientes.
+**Estado:** Decisión tomada. 6R.0 a 6R.3 implementadas; 6R.4 pendiente.
 
 > Este documento reemplaza la ruta Samsung Health Monitor + Health Connect de [`docs/fase-6-salud.md`](fase-6-salud.md). El resto de ese plan (servicio health, cifrado, caídas, panel) sigue vigente salvo lo indicado en la sección 11.
 
@@ -181,7 +181,15 @@ Las etapas llevan el prefijo **6R** (R de rediseño), porque los commits "Fase 6
   - **límite declarado:** apunta a caídas duras y pierde los desmayos lentos y los deslizamientos; el botón de ayuda es el respaldo;
   - del reloj **nunca sale el acelerómetro crudo**, solo el evento. "Estoy bien" no envía nada.
   - **6R.3a — el detector.** ✅ Hecho: `apps/watch/.../caidas/DetectorDeCaidas.kt`, Kotlin puro, con `UmbralesCaida` calibrables. Tiene 20 tests sobre series sintéticas a 50 Hz, con la tabla de escenarios en `apps/watch/README.md`. Cada rechazo se verifica contra la fase que lo produce.
-  - **6R.3b — el servicio.** Pendiente: el servicio en primer plano de tipo `health` (verificar el permiso previo para la API 36), el sensor de muñeca, el consentimiento, la cuenta regresiva de 45 s, los contadores, el DataItem en `/rv/caida/<id_origen>` con su contrato y la reactivación al reiniciar.
+  - **6R.3b — el servicio.** ✅ Hecho (detalle en `apps/watch/README.md`):
+    - servicio en primer plano de tipo `health`, con `HIGH_SAMPLING_RATE_SENSORS` como requisito previo, que se otorga al instalar;
+    - acelerómetro a 50 Hz con lote por hardware de hasta 3 s, y cada muestra con su `event.timestamp`;
+    - filtro de muñeca: es lo que separa el reloj suelto de una caída real;
+    - consentimiento que declara los límites, cuenta regresiva de 45 s y los 4 contadores locales;
+    - DataItem `/rv/caida/<id_origen>` con su contrato `caida-v1.json`, verificado por los dos lados;
+    - reactivación al reiniciar el reloj;
+    - el único permiso de salud sigue siendo `READ_HEART_RATE`.
+    - **En el dispositivo hay que verificar:** la latencia del lote y el FIFO (que no pierda el golpe), la pantalla completa, la reactivación al reiniciar y la batería.
   - Detector de tres fases (caída libre → impacto → inmovilidad), con la confirmación con cuenta regresiva.
   - Buffer offline en el reloj.
   - Emisión de `fall_events` con `origen = automatico`.

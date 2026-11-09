@@ -30,6 +30,7 @@
 | 4 | Fase 6R.1: carga manual de presión (reemplaza al 6.3b de Health Connect). Los checklists del reloj (pulso y caídas, 6R.2 y 6R.3) se agregan acá cuando existan sus etapas | `apps/mobile/README.md` | Android, tensiómetro y app recompilada | ☐ |
 | 4b | Fase 6R.2a: pulso en el reloj (Wear OS 6) | `apps/watch/README.md` | Galaxy Watch 4 con Wear OS 6 | ☐ |
 | 4c | Fase 6R.2b: pulso del reloj al servidor | `apps/mobile/README.md` | Reloj, teléfono recompilado y cuenta de prueba | ☐ |
+| 4d | Fase 6R.3b: detección de caídas en el reloj (calibración) | `apps/watch/README.md` | Galaxy Watch 4 y un colchón | ☐ |
 | 5 | Fase 6.4: salud en el panel (con lecturas reales cargadas a mano) | `apps/web/README.md` | Navegador | ☐ |
 | 6 | Fase 7.6: asistente con la clave real | `apps/mobile/README.md` | Android y la clave | ☐ |
 | 7 | Fase 8.1: tamaño y contraste | `apps/mobile/README.md` | Android | ☐ |

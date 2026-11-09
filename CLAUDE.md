@@ -266,11 +266,19 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - 20 tests sobre escenarios sintéticos a 50 Hz (tabla en `apps/watch/README.md`); cada rechazo se verifica contra su fase;
   - límite declarado: apunta a caídas duras, pierde desmayos lentos y deslizamientos, y el reloj suelto lo filtra el servicio. Decisiones de la 6R.3b en `docs/decision-fase6.md`.
 
+- Hecho: 6R.3b, servicio de detección de caídas en el reloj:
+  - opcional, con un consentimiento que declara los límites;
+  - servicio en primer plano de tipo `health`, con el acelerómetro a 50 Hz, lote por hardware y la marca de tiempo propia de cada muestra;
+  - filtro de muñeca, que separa el reloj suelto de una caída real;
+  - cuenta regresiva de 45 s con "Estoy bien" (no envía nada) y "Necesito ayuda", y 4 contadores locales;
+  - solo sale el evento (`/rv/caida/<id_origen>`, contrato `contratos/datalayer/caida-v1.json`, verificado por los dos lados);
+  - checklist de caídas en `apps/watch/README.md`.
+
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;
 - el checklist 6.4 del panel en `apps/web/README.md`;
 - el checklist 6R.1 (carga manual de presión, con la app recompilada) en `apps/mobile/README.md`;
-- el checklist del reloj 6R.2a en `apps/watch/README.md` y el 6R.2b (pulso del reloj al servidor) en `apps/mobile/README.md`; el de la 6R.3 cuando exista.
+- el checklist del reloj 6R.2a en `apps/watch/README.md` y el 6R.2b (pulso del reloj al servidor) en `apps/mobile/README.md`; el de caídas 6R.3b en `apps/watch/README.md`.
 - El checklist 6.3b (Health Connect) y la verificación de Samsung Health Monitor quedaron reemplazados por el rediseño 6R.
 
 **Notas para la Fase 9:**
@@ -388,6 +396,6 @@ Decisiones:
 
 **Requisito previo a la Fase 9 (decisión del 2026-10-20):** correr **juntos, en un Android físico y en verde** los checklists de dispositivo de las fases 3, 5, 6, 7.6 y 8, idealmente en el Samsung con el Galaxy Watch. La lista, la preparación, el registro y el criterio de "en verde" están en [`docs/requisito-fase-9-linea-base-dispositivo.md`](docs/requisito-fase-9-linea-base-dispositivo.md). **La Fase 9 no se planifica ni se empieza hasta tener esa línea base.**
 
-**Próximo paso:** etapa 6R.3b (servicio de detección en el reloj: consentimiento, servicio en primer plano, sensor de muñeca, cuenta regresiva de 45 s, contadores locales y DataItem de caída), con las decisiones ya aprobadas. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
+**Próximo paso:** etapa 6R.4 (integración: que el teléfono reaccione a la caída del reloj con la app cerrada y la suba al servidor con `origen = automatico`), empezando por proponer su enfoque. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

@@ -8,7 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,9 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import com.recordatoriovital.watch.caidas.SeccionCaidas
 import com.recordatoriovital.watch.enlace.EnvioDataLayer
 import com.recordatoriovital.watch.pulso.ControladorMedicion
 import com.recordatoriovital.watch.pulso.MedidorHealthServices
@@ -37,7 +39,16 @@ const val PERMISO_PULSO = "android.permission.health.READ_HEART_RATE"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { PantallaPulso() } }
+        setContent {
+            MaterialTheme {
+                // Lista desplazable: en pantalla redonda no entra todo (el
+                // consentimiento de caídas es largo)
+                ScalingLazyColumn(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    item { PantallaPulso() }
+                    item { SeccionCaidas() }
+                }
+            }
+        }
     }
 }
 
@@ -63,8 +74,8 @@ fun PantallaPulso() {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(Textos.TITULO, style = MaterialTheme.typography.titleMedium)

@@ -4,7 +4,7 @@ App nativa para el **Galaxy Watch 4 con Wear OS 6** (rediseño 6R, [`docs/decisi
 
 - **6R.2a (esta etapa):** pulso **a demanda**.
 - **6R.3a (hecha):** el detector de caídas, Kotlin puro y probado con escenarios sintéticos.
-- **6R.3b:** el servicio en segundo plano, la cuenta regresiva "¿Estás bien?" y el envío al teléfono.
+- **6R.3b (hecha):** el servicio en segundo plano, la cuenta regresiva "¿Estás bien?" y el envío al teléfono.
 
 ## Qué hace (6R.2a)
 - Un botón **"Medir mi pulso"**. El sensor se enciende solo mientras mide, con Health Services en modo medición (`MeasureClient`), y se apaga al terminar o al cancelar. **No hay pulso continuo ni lectura en segundo plano** (decisión 6R.2, minimización de datos).
@@ -53,6 +53,35 @@ Los umbrales están en `UmbralesCaida`: son **valores de arranque, a calibrar en
 
 Además, cada rechazo lo produce **la fase que corresponde**: si se afloja el umbral de esa fase, el mismo escenario pasa a alertar. Así los "no alerta" no pasan por casualidad. Los umbrales se pueden calibrar, por ejemplo exigiendo 4 g de impacto.
 
+## Servicio de detección de caídas (6R.3b)
+- **Opcional, con consentimiento explícito.** En la pantalla principal, "Detección de caídas" explica qué hace y **declara los límites**:
+  - no es un dispositivo médico;
+  - puede no detectar una caída, sobre todo si es lenta, o avisar sin que haya una;
+  - el botón "Necesito ayuda" del teléfono sigue siempre disponible;
+  - el movimiento no sale del reloj;
+  - gasta más batería.
+
+  La persona elige "Activar" o "Ahora no", y puede apagarla cuando quiera. Para activarla hace falta el permiso de notificaciones: sin él no se puede preguntar "¿Estás bien?".
+- **Servicio en primer plano de tipo `health`** (`ServicioCaidas`), con el aviso permanente "Detección de caídas activa". Se vuelve a activar al reiniciar el reloj, si estaba activado.
+- **Sensores:**
+  - el **acelerómetro estándar** a **50 Hz** con **lote por hardware** de hasta 3 s. Se prefiere la versión que despierta al procesador;
+  - cada muestra entra al detector con **su propia marca de tiempo** (`event.timestamp`), no con la llegada del lote, así el lote no distorsiona las ventanas de las fases;
+  - el **sensor de muñeca** (`TYPE_LOW_LATENCY_OFFBODY_DETECT`): con el reloj sacado no se alerta, y es lo que separa el reloj suelto que se cae de una caída real. Si el reloj no tuviera ese sensor, no se podría filtrar (límite declarado).
+- **Permisos:**
+  - `FOREGROUND_SERVICE_HEALTH`, más `HIGH_SAMPLING_RATE_SENSORS` como requisito previo del tipo `health`. Se otorga al instalar y así la detección no depende del permiso de pulso; el muestreo real es de 50 Hz;
+  - `POST_NOTIFICATIONS`, `USE_FULL_SCREEN_INTENT`, `VIBRATE` y `RECEIVE_BOOT_COMPLETED`;
+  - **el acelerómetro no requiere permiso de salud**: el único sigue siendo `READ_HEART_RATE`.
+- **"¿Estás bien?":** vibra y pregunta, con **dos botones** ("Estoy bien" y "Necesito ayuda") en la notificación y en la pantalla, más una **cuenta regresiva de 45 s** (`ControladorAlerta.CUENTA_REGRESIVA_MS`, calibrable). La pantalla completa depende de que Wear OS la conceda; si no, queda la notificación con los botones.
+  - "Estoy bien": se descarta y **no sale nada del reloj**;
+  - "Necesito ayuda", o 45 s sin respuesta: se avisa;
+  - una detección durante la cuenta se ignora.
+- **Qué sale del reloj:** solo el evento, como DataItem urgente en `/rv/caida/<id_origen>` con `{id_origen, detectado_en, v: 1}`, donde `detectado_en` es el instante del golpe. **Nunca el acelerómetro crudo.**
+  - El contrato está en `contratos/datalayer/caida-v1.json` y lo verifican los dos lados: `ContratoCaidaTest` en el reloj y `decodificarCaidaReloj` en `@rv/client`. Se comprobó que agregarle un campo al archivo hace fallar a los dos.
+  - Si guardar el DataItem falla, se reintenta con el mismo evento.
+  - Cómo reacciona el teléfono con la app cerrada es de la 6R.4.
+- **Contadores para calibrar, solo en el reloj y nunca enviados:** detecciones, "Estoy bien", "Necesito ayuda" y sin respuesta, con "Reiniciar contadores".
+- **Diagnóstico para el checklist:** si el sensor despierta al procesador, el tamaño del FIFO (el lote de 3 s son 150 muestras), si hay sensor de muñeca y si se permite la pantalla completa.
+
 ## Firma: igual que el teléfono
 La Data Layer solo comunica el reloj con el teléfono si las dos apps tienen el **mismo `applicationId`** (`com.recordatoriovital.app`) y la **misma firma**.
 - En desarrollo, el reloj se firma con `apps/mobile/android/app/debug.keystore`, que se genera al compilar la app del teléfono (`npx expo run:android`). **Compilá primero el teléfono.**
@@ -88,6 +117,10 @@ cd apps/watch
 | `TextosTest` | Ningún texto juzga el valor (regla 7.1); una lectura fuera de rango no se puede crear |
 | `ContratoPulsoTest` | El DataItem de pulso coincide con el contrato compartido con el teléfono (`contratos/datalayer/pulso-v1.json`) |
 | `DetectorDeCaidasTest` | Los 13 escenarios de la tabla del detector, más que cada rechazo lo produce su fase y que los umbrales se pueden calibrar (20 tests) |
+| `VigilanteDeCaidasTest` | El filtro de muñeca: el reloj suelto que se cae no alerta; sacarse el reloj a mitad del patrón lo reinicia; sin sensor de muñeca no se puede filtrar (límite) |
+| `ControladorAlertaTest` | Cuenta regresiva de 45 s: sin respuesta avisa una vez, con el instante del golpe; "Estoy bien" no envía nada; "Necesito ayuda" avisa enseguida; una detección durante la cuenta se ignora; reintento con el mismo evento; los contadores (con tiempo virtual) |
+| `ContratoCaidaTest` | El DataItem de caída coincide con el contrato compartido y no lleva datos del acelerómetro |
+| `RelojSensorYTextosTest` | La marca de cada muestra pasa a hora de pared; los textos no juzgan; el consentimiento declara todos los límites acordados |
 
 El reparto real reloj ↔ teléfono **solo se verifica en dispositivo**. El lado del teléfono, con DataItem sintéticos, se testea en la 6R.2b.
 
@@ -102,3 +135,23 @@ El reparto real reloj ↔ teléfono **solo se verifica en dispositivo**. El lado
 | 6 | Mirar los textos | Muestran el número; nunca dicen "alto", "bajo" ni "normal" |
 | 7 | (6R.2b) Con el teléfono vinculado, "Enviar un pulso de prueba" | Se verifica en el checklist 6R.2b de `apps/mobile/README.md`: la lectura llega a `vital_readings` como solo pulso |
 | 8 | Batería: varias mediciones en un día | El consumo no cambia de forma notable. Como no hay medición continua, se espera un impacto bajo |
+
+## Checklist de detección de caídas (6R.3b)
+Usar un colchón o un sillón para las caídas simuladas: **nunca una caída real**.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Abrir la app → "Detección de caídas" | Se ve el consentimiento con todos los límites. "Activar" pide el permiso de notificaciones |
+| 2 | Denegar las notificaciones | "Sin permiso de notificaciones…" y la detección no se activa |
+| 3 | Activarla | Aparece el aviso permanente "Detección de caídas activa" |
+| 4 | Mirar el **diagnóstico** | Anotar si el sensor despierta al procesador, el FIFO (tiene que ser ≥ 150 para no perder el golpe en un lote de 3 s), si hay sensor de muñeca y si hay pantalla completa |
+| 5 | Con el reloj puesto y la pantalla apagada, dejarse caer sobre el colchón y quedarse quieto | En pocos segundos vibra y pregunta "¿Estás bien?". **Anotar la demora** (golpe → vibración): es la latencia del lote |
+| 6 | "Estoy bien" | Se cierra; el contador "Estoy bien" suma 1; en el teléfono no llega nada |
+| 7 | Repetir la caída y tocar "Necesito ayuda" | El contador suma 1; el DataItem queda en el reloj (se verifica de punta a punta en la 6R.4) |
+| 8 | Repetir y no responder | A los 45 s se cierra sola; el contador "Sin respuesta" suma 1 |
+| 9 | Sacarse el reloj y dejarlo caer sobre el colchón | **No pregunta** (filtro de muñeca) |
+| 10 | Caminar, sentarse de golpe y aplaudir durante unos minutos | No pregunta (si pregunta, anotar el movimiento: es una falsa alarma para calibrar) |
+| 11 | Reiniciar el reloj | La detección vuelve a estar activa sola |
+| 12 | "Apagar" | Desaparece el aviso permanente y no vuelve a preguntar |
+| 13 | Batería: un día completo con la detección activa | Anotar el consumo comparado con un día sin la detección |
+| 14 | Calibración | Con los contadores y las anotaciones de los pasos 5 y 10, decidir si ajustar `UmbralesCaida` o la cuenta regresiva |

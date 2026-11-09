@@ -13,6 +13,7 @@ export { formatearFechaCita, tituloDe, aFilaLocal, rangoDelDia, puedeConfirmarse
 export { resumenDelDia } from './feed/resumen.js';
 export { RANGOS_LECTURA, validarLecturaManual, lecturaManualDesdeFormulario } from './salud/lecturaManual.js';
 export { decodificarPulsoReloj, VERSION_PULSO_RELOJ } from './salud/pulsoReloj.js';
+export { decodificarCaidaReloj, VERSION_CAIDA_RELOJ } from './salud/caidaReloj.js';
 export { separarVinculos, describirAviso } from './cuidador/cuidador.js';
 export {
   medicamentoDesdeFormulario, formularioDeMedicamento, citaDesdeFormulario, formularioDeCita, isoAFechaYHoraLocal,

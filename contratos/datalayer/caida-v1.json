@@ -1,0 +1,14 @@
+{
+  "descripcion": "Contrato del DataItem de caída entre el reloj (apps/watch, CodecCaida) y el teléfono (@rv/client, decodificarCaidaReloj). Solo el evento: nunca el acelerómetro crudo. detectado_en es el instante del golpe. Lo verifican los tests de los dos lados. Fase 6R.3b.",
+  "ruta": "/rv/caida/9b2e7c41-3f5a-4d8e-a1b6-7c0d2e4f6a81",
+  "datos": {
+    "id_origen": "9b2e7c41-3f5a-4d8e-a1b6-7c0d2e4f6a81",
+    "detectado_en": "2026-11-09T15:42:07.318Z",
+    "v": 1
+  },
+  "caida": {
+    "id_origen": "9b2e7c41-3f5a-4d8e-a1b6-7c0d2e4f6a81",
+    "origen": "automatico",
+    "detectado_en": "2026-11-09T15:42:07.318Z"
+  }
+}

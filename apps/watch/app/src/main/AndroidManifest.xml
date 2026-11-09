@@ -1,12 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App del reloj (Fase 6R.2a). Pulso A DEMANDA: la persona toca "Medir mi
-     pulso" (decisión 6R.2, minimización de datos). Un solo permiso de salud,
-     READ_HEART_RATE (Wear OS 6), pedido en tiempo de ejecución. Sin lectura en
-     segundo plano (no READ_HEALTH_DATA_IN_BACKGROUND). -->
+<!-- App del reloj (rediseño 6R, docs/decision-fase6.md).
+     6R.2a: pulso A DEMANDA ("Medir mi pulso"), con un solo permiso de salud,
+     READ_HEART_RATE, pedido en tiempo de ejecución. Sin lectura en segundo plano.
+     6R.3b: detección de caídas OPCIONAL (con consentimiento), con un servicio en
+     primer plano que lee el acelerómetro. El acelerómetro no necesita permiso
+     de salud, y no sale del reloj: solo se envía el evento de la caída. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-feature android:name="android.hardware.type.watch" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+
+    <!-- Detección de caídas (6R.3b) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <!-- Requisito previo del servicio de tipo health (Android 14+): declarar este
+         permiso, o tener uno de READ_HEART_RATE/ACTIVITY_RECOGNITION. Se otorga al
+         instalar, sin pedirle nada a la persona, y así la detección no depende del
+         permiso de pulso. El muestreo real es de 50 Hz, no alta frecuencia. -->
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+    <!-- Para preguntar "¿Estás bien?" (pedido al activar la detección) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Reactivar la detección al reiniciar el reloj, si estaba activada -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Health Services vive en otra app del reloj (visibilidad de paquetes) -->
     <queries>
@@ -32,5 +49,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- "¿Estás bien?" (se abre desde la notificación de la alerta) -->
+        <activity
+            android:name=".caidas.AlertaActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true" />
+
+        <service
+            android:name=".caidas.ServicioCaidas"
+            android:exported="false"
+            android:foregroundServiceType="health" />
+
+        <receiver
+            android:name=".caidas.ReceptorArranque"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".caidas.Notificaciones$ReceptorRespuesta"
+            android:exported="false" />
     </application>
 </manifest>
