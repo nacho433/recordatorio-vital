@@ -58,6 +58,9 @@
     },
     "setupFiles": [
       "<rootDir>/src/testing/jest.setup.js"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/src/testing/jest.timeout.js"
     ]
   }
 }
