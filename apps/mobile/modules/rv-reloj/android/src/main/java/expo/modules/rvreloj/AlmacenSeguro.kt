@@ -14,8 +14,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 // Almacenamiento SEGURO del lado nativo (Fase 6R.4b): el token de caídas y los
-// teléfonos de los acompañantes, cifrados con AES-GCM y una clave del Android
-// Keystore, que no se puede extraer del dispositivo. (No se usa
+// teléfonos de los acompañantes, cifrados con AES-GCM DE LA PLATAFORMA
+// (javax.crypto, el proveedor criptográfico de Android) con una clave del
+// Android Keystore, que no se puede extraer del dispositivo. No hay criptografía
+// propia: solo se usan las primitivas del sistema. (No se usa
 // androidx.security:security-crypto, discontinuado por Google.)
 //
 // El token lo deja la app en cada sincronización (también la de segundo plano) y

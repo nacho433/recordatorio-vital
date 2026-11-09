@@ -283,7 +283,7 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - límite declarado: sin sincronizar en 7 días, el aviso remoto se pausa (el botón de ayuda y la llamada local siguen).
 
 - Hecho: 6R.4b, la caída del reloj llega al servidor con la app del teléfono cerrada:
-  - `WearableListenerService` + WorkManager expedited, con HTTP nativo y el token de caídas leído del almacenamiento seguro (Android Keystore), que se borra al cerrar sesión;
+  - `WearableListenerService` + WorkManager expedited, con HTTP nativo y el token de caídas leído del almacenamiento seguro (AES-GCM de la plataforma con clave del Android Keystore), que se borra al cerrar sesión;
   - aviso local con "Llamar a {acompañante}" que no afirma el aviso hasta que el servidor lo confirma;
   - dependencia declarada: sin `POST_NOTIFICATIONS` no hay aviso local, pero la caída igual sube;
   - respaldo de JavaScript con el mismo `detectado_en`, y token renovado a diario en la sincronización de segundo plano.

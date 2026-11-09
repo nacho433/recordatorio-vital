@@ -58,6 +58,12 @@ android {
     }
 }
 
+// Los tests corren SIEMPRE: Gradle no los saltea por caché ("UP-TO-DATE"),
+// así un resultado verde es de esta corrida y no de una anterior
+tasks.withType<Test>().configureEach {
+    outputs.upToDateWhen { false }
+}
+
 dependencies {
     implementation(libs.health.services.client)
     implementation(libs.play.services.wearable)

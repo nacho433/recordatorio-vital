@@ -37,7 +37,9 @@
     "ios": "expo run:ios",
     "test": "jest",
     "doctor": "expo-doctor",
-    "test:contrato": "jest --testMatch \"**/*.integracion.js\" --runInBand"
+    "test:contrato": "jest --testMatch \"**/*.integracion.js\" --runInBand",
+    "android:compilar": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android.ps1 run",
+    "android:test-nativo": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android.ps1 test"
   },
   "private": true,
   "devDependencies": {
