@@ -1,4 +1,5 @@
-"""Lecturas de presión arterial (carga manual desde un tensiómetro, regla 7.5).
+"""Lecturas de salud (regla 7.5): presión cargada a mano desde un tensiómetro
+(6R.1) y pulso medido a demanda en el reloj (6R.2b).
 Se guardan cifradas y se devuelven como dato, sin interpretación clínica (regla 7.1)."""
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
@@ -23,15 +24,17 @@ def registrar_lecturas(lote: LoteLecturas, usuario: Usuario = Depends(requiere_r
                        c=Depends(conexion), cif=Depends(cifrador)):
     # El user_id sale del JWT: nadie registra lecturas de otra persona
     uid = usuario.id
+
+    def cifrar(valor, columna):
+        # Un dato ausente queda en NULL SQL real: nunca se cifra un vacío
+        return cif.cifrar_numero(valor, columna=columna, user_id=uid) if valor is not None else None
+
     filas = [{
         "id_origen": str(l.id_origen),
         "fuente": l.fuente,
-        "sistolica_enc": cif.cifrar_numero(l.sistolica, columna="sistolica_enc", user_id=uid),
-        "diastolica_enc": cif.cifrar_numero(l.diastolica, columna="diastolica_enc", user_id=uid),
-        "frecuencia_cardiaca_enc": (
-            cif.cifrar_numero(l.frecuencia_cardiaca, columna="frecuencia_cardiaca_enc", user_id=uid)
-            if l.frecuencia_cardiaca is not None else None
-        ),
+        "sistolica_enc": cifrar(l.sistolica, "sistolica_enc"),
+        "diastolica_enc": cifrar(l.diastolica, "diastolica_enc"),
+        "frecuencia_cardiaca_enc": cifrar(l.frecuencia_cardiaca, "frecuencia_cardiaca_enc"),
         "medido_en": l.medido_en,
     } for l in lote.lecturas]
     nuevas = repos.insertar_lecturas(c, uid, filas)
@@ -51,16 +54,19 @@ def listar_lecturas(user_id: UUID, desde: datetime | None = Query(default=None),
         raise AppError("VALIDATION_ERROR", "Rango inválido (máximo 92 días)", 400)
 
     uid = str(user_id)
+
+    def descifrar(valor, columna):
+        return int(cif.descifrar_numero(bytes(valor), columna=columna, user_id=uid)) if valor is not None else None
+
     lecturas = []
     for id_, sis, dia, fc, fuente, medido_en in repos.listar_lecturas(c, uid, desde, hasta):
         lecturas.append({
             "id": str(id_),
             "medido_en": instante_iso(medido_en),
-            "sistolica": int(cif.descifrar_numero(bytes(sis), columna="sistolica_enc", user_id=uid)),
-            "diastolica": int(cif.descifrar_numero(bytes(dia), columna="diastolica_enc", user_id=uid)),
-            "frecuencia_cardiaca": (
-                int(cif.descifrar_numero(bytes(fc), columna="frecuencia_cardiaca_enc", user_id=uid)) if fc else None
-            ),
+            # en una lectura de solo pulso (reloj) la presión es null
+            "sistolica": descifrar(sis, "sistolica_enc"),
+            "diastolica": descifrar(dia, "diastolica_enc"),
+            "frecuencia_cardiaca": descifrar(fc, "frecuencia_cardiaca_enc"),
             "fuente": fuente,
         })
     return {"leyenda": LEYENDA, "desde": instante_iso(desde), "hasta": instante_iso(hasta), "lecturas": lecturas}

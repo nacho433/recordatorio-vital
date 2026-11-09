@@ -5,6 +5,7 @@ import { getDb } from '../db/database';
 import { endpoints, session } from '../services';
 import { createAlarmas } from './alarmas';
 import { createMotor } from './motor';
+import { reloj } from '../../modules/rv-reloj';
 
 export const alarmas = createAlarmas(Notifications);
 
@@ -15,6 +16,8 @@ export const motor = createMotor({
   getUsuario: () => session.getStoredUser(),
   // id_origen de cada lectura de presión: UUID del generador seguro del sistema
   generarId: () => Crypto.randomUUID(),
+  // pulsos medidos en el reloj (Data Layer); null en iOS
+  reloj,
 });
 
 // Con la app abierta, las notificaciones también se muestran y suenan

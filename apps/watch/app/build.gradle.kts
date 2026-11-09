@@ -75,4 +75,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
+    // lee el contrato compartido con el teléfono (contratos/datalayer/*.json)
+    testImplementation(libs.org.json)
 }

@@ -206,6 +206,9 @@ export function Salud() {
   if (!datos?.rel) return <Mensaje>No tenés acceso a esta persona.</Mensaje>;
 
   const { rel, presion, caidas, alertas } = datos;
+  // Solo las lecturas con presión: las de solo pulso del reloj (6R.2b) llegan
+  // con la presión en null y el panel todavía no muestra el pulso
+  const lecturasPresion = presion.lecturas.filter((l) => l.sistolica != null && l.diastolica != null);
   const gestiona = puedeGestionar(rel);
   return (
     <>
@@ -217,12 +220,12 @@ export function Salud() {
       <section aria-labelledby="titulo-presion" className="tarjeta">
         <h2 id="titulo-presion">Presión arterial (últimos 30 días)</h2>
         <p className="leyenda-fija"><strong>{LEYENDA}</strong></p>
-        {presion.lecturas.length === 0 ? (
+        {lecturasPresion.length === 0 ? (
           <p>Todavía no hay mediciones de presión cargadas.</p>
         ) : (
           <>
             <GraficoPresion
-              lecturas={presion.lecturas}
+              lecturas={lecturasPresion}
               desde={presion.desde}
               hasta={presion.hasta}
               ventanas={alertas.filter((a) => a.tipo === 'tendencia_pa' && a.ventana_inicio && a.ventana_fin)}
@@ -230,7 +233,7 @@ export function Salud() {
             {alertas.some((a) => a.tipo === 'tendencia_pa') ? (
               <p className="suave">La zona sombreada marca los días en que se notó un cambio sostenido respecto de sus propias mediciones. Conviene comentarlo con su médico.</p>
             ) : null}
-            <TablaPresion lecturas={presion.lecturas} />
+            <TablaPresion lecturas={lecturasPresion} />
           </>
         )}
       </section>

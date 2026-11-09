@@ -50,10 +50,10 @@ describe('aviso de sincronización', () => {
     expect(textoEstadoSync({ ultimaSyncOk: null, pendientes: 0 }, ahora).texto).toMatch(/Todavía no se pudo sincronizar/);
   });
 
-  it('avisa las mediciones de presión que esperan conexión (6R.1b)', () => {
+  it('avisa las mediciones de salud que esperan conexión (presión o pulso)', () => {
     expect(textoEstadoSync({ ultimaSyncOk: '2026-10-10T11:00:00Z', pendientes: 0, lecturasPendientes: 1 }, ahora).texto)
-      .toMatch(/1 medición de presión esperando conexión./);
+      .toMatch(/1 medición de salud esperando conexión./);
     expect(textoEstadoSync({ ultimaSyncOk: '2026-10-10T11:00:00Z', pendientes: 0, lecturasPendientes: 2 }, ahora).texto)
-      .toMatch(/2 mediciones de presión esperando conexión./);
+      .toMatch(/2 mediciones de salud esperando conexión./);
   });
 });

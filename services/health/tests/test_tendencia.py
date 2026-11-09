@@ -141,6 +141,21 @@ def test_job_registra_la_alerta_y_publica_sin_valores(db, cif):
     assert filas == [(sube, "tendencia_pa", "alto", True)]
 
 
+def test_las_lecturas_de_solo_pulso_no_entran_en_la_tendencia(db, cif):
+    uid = str(uuid.uuid4())
+    cargar(db, cif, uid, serie(semilla=3))
+    # muchas lecturas de solo pulso (reloj) en la última semana: no son presión
+    repos.insertar_lecturas(db, uid, [{
+        "id_origen": f"pulso-{i}", "fuente": "reloj_wear_os", "sistolica_enc": None, "diastolica_enc": None,
+        "frecuencia_cardiaca_enc": cif.cifrar_numero(120, columna="frecuencia_cardiaca_enc", user_id=uid),
+        "medido_en": AHORA - timedelta(hours=i + 1),
+    } for i in range(30)])
+    lecturas = trabajos.lecturas_descifradas(db, cif, uid, AHORA - timedelta(days=60), AHORA)
+    assert len(lecturas) == len(serie(semilla=3))  # solo las de presión
+    res = trabajos.ciclo_tendencia(db, cif, BusFalso(), AHORA)
+    assert res["alertas"] == 0  # la serie de presión es estable: el pulso no la altera
+
+
 def test_no_se_repite_dentro_de_7_dias(db, cif):
     uid = str(uuid.uuid4())
     cargar(db, cif, uid, serie(cambio_sis=20))

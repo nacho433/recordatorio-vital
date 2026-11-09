@@ -3,7 +3,7 @@
 **Proyecto:** Recordatorio Vital — Tesina Licenciatura en Sistemas de Información
 **Autor:** Ignacio Javier Nuñez
 **Fecha:** 2026-11-08
-**Estado:** Decisión tomada. 6R.0, 6R.1 y 6R.2a implementadas; 6R.2b a 6R.4 pendientes.
+**Estado:** Decisión tomada. 6R.0, 6R.1 y 6R.2 implementadas; 6R.3 y 6R.4 pendientes.
 
 > Este documento reemplaza la ruta Samsung Health Monitor + Health Connect de [`docs/fase-6-salud.md`](fase-6-salud.md). El resto de ese plan (servicio health, cifrado, caídas, panel) sigue vigente salvo lo indicado en la sección 11.
 
@@ -162,7 +162,12 @@ Las etapas llevan el prefijo **6R** (R de rediseño), porque los commits "Fase 6
     - **Compilación:** con el JDK 25; el plan B del JDK 21 no hizo falta.
     - **Pruebas:** 17 tests en la JVM. Un botón de pulso de prueba, solo en debug, sirve para el checklist.
     - **Manifest final:** `READ_HEART_RATE` es el único permiso de salud.
-  - **6R.2b — el teléfono y el servidor.** Pendiente: el módulo Expo local que lee y borra los DataItem, el paso "recibir del reloj" en el motor y el servidor aceptando `reloj_wear_os` con la presión en NULL SQL real.
+  - **6R.2b — el teléfono y el servidor.** ✅ Hecha:
+    - **Contrato del DataItem:** un único archivo, `contratos/datalayer/pulso-v1.json`, verificado por los dos lados. `ContratoPulsoTest`, en Kotlin, comprueba lo que produce el reloj, y `pulsoReloj.test.js` comprueba lo que decodifica el teléfono. Si uno cambia sin el otro, falla un test, y se probó alterando el archivo.
+    - **Módulo Expo local `apps/mobile/modules/rv-reloj`** (Kotlin): delgado, solo lee y borra DataItem.
+    - **Paso "recibir del reloj" en el motor:** corre primero, no necesita internet y confirma solo después de guardar. Una entrega repetida no duplica, un ítem mal formado se descarta y se confirma, y un insert fallido no se confirma.
+    - **Servidor:** `reloj_wear_os` entra solo con el pulso, y la presión queda en **NULL SQL real**, verificado en la base. La tendencia ignora esas filas y el panel las excluye del gráfico de presión.
+    - **Contrato con el backend real:** el DataItem del contrato llega como solo pulso.
   - Proyecto Wear OS nativo con lectura de pulso y envío al teléfono por la Data Layer.
   - El teléfono lo guarda como lectura de solo pulso (`fuente = reloj_wear_os`).
   - Tests de la Data Layer con evento sintético.

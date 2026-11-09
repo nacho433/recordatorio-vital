@@ -35,11 +35,13 @@ class LecturaEntrada(Estricto):
     # UUID que genera el cliente UNA vez, al crear la lectura; los reintentos de
     # la cola offline reenvían el mismo (idempotencia, docs/decision-fase6.md)
     id_origen: UUID
-    # Procedencia (regla 7.5). Desde el cliente solo la carga manual en la 6R.1;
-    # la 6R.2 suma reloj_wear_os. health_connect_samsung es histórico: nadie lo escribe.
-    fuente: Literal["carga_manual"]
-    sistolica: int = Field(ge=40, le=300)
-    diastolica: int = Field(ge=20, le=200)
+    # Procedencia (regla 7.5): carga manual (6R.1) o pulso del reloj (6R.2b).
+    # health_connect_samsung es histórico: ningún cliente lo escribe.
+    fuente: Literal["carga_manual", "reloj_wear_os"]
+    # La carga manual trae la presión completa; el reloj, solo el pulso (la
+    # presión queda en NULL SQL real, nunca el cifrado de un vacío)
+    sistolica: int | None = Field(default=None, ge=40, le=300)
+    diastolica: int | None = Field(default=None, ge=20, le=200)
     frecuencia_cardiaca: int | None = Field(default=None, ge=20, le=250)
     medido_en: datetime
 
@@ -53,8 +55,16 @@ class LecturaEntrada(Estricto):
 
     @model_validator(mode="after")
     def _coherencia(self):
-        if self.sistolica <= self.diastolica:
-            raise ValueError("la sistólica debe ser mayor que la diastólica")
+        if self.fuente == "carga_manual":
+            if self.sistolica is None or self.diastolica is None:
+                raise ValueError("la carga manual requiere la sistólica y la diastólica")
+            if self.sistolica <= self.diastolica:
+                raise ValueError("la sistólica debe ser mayor que la diastólica")
+        else:  # reloj_wear_os: el reloj no mide presión (regla 7.5)
+            if self.sistolica is not None or self.diastolica is not None:
+                raise ValueError("el reloj no envía presión")
+            if self.frecuencia_cardiaca is None:
+                raise ValueError("una lectura del reloj requiere el pulso")
         return self
 
 

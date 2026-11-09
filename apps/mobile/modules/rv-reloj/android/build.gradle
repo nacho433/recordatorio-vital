@@ -1,0 +1,21 @@
+// Módulo Expo local (Fase 6R.2b): lee los DataItem de pulso que deja la app del
+// reloj (apps/watch) en la Wearable Data Layer. Solo Android (regla 7.7).
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.recordatoriovital'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.rvreloj"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  implementation "com.google.android.gms:play-services-wearable:20.0.1"
+}

@@ -64,5 +64,5 @@ El reparto real reloj ↔ teléfono **solo se verifica en dispositivo**. El lado
 | 4 | "Medir mi pulso" con el reloj sobre la mesa | "No se detecta el reloj en la muñeca…" o "No se pudo medir…", nunca un número |
 | 5 | Empezar a medir y tocar "Cancelar" | Vuelve al botón y el sensor se apaga (la luz verde de abajo del reloj se apaga) |
 | 6 | Mirar los textos | Muestran el número; nunca dicen "alto", "bajo" ni "normal" |
-| 7 | (6R.2b) Con el teléfono vinculado, "Enviar un pulso de prueba" | Se verifica en el checklist de la 6R.2b: la lectura llega a `vital_readings` |
+| 7 | (6R.2b) Con el teléfono vinculado, "Enviar un pulso de prueba" | Se verifica en el checklist 6R.2b de `apps/mobile/README.md`: la lectura llega a `vital_readings` como solo pulso |
 | 8 | Batería: varias mediciones en un día | El consumo no cambia de forma notable. Como no hay medición continua, se espera un impacto bajo |

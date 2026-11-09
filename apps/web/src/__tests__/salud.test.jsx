@@ -64,6 +64,20 @@ describe('salud: presión', { timeout: 20000 }, () => {
     expect(filas.map((f) => within(f).getAllByRole('cell').slice(1).map((c) => c.textContent))).toEqual([['132', '84', 'Carga manual'], ['127', '81', 'Reloj (anterior)']]);
   });
 
+  it('las lecturas de solo pulso del reloj no entran en la presión (el panel no muestra pulso todavía)', async () => {
+    const pulso = { id: 'p1', medido_en: '2026-10-12T10:00:00.000Z', sistolica: null, diastolica: null, frecuencia_cardiaca: 70, fuente: 'reloj_wear_os' };
+    await abrir({ presion: { ...PRESION, lecturas: [...PRESION.lecturas, pulso] } });
+    const tabla = screen.getByRole('table', { name: 'Lecturas de presión' });
+    expect(within(tabla).getAllByRole('row').slice(1)).toHaveLength(2);
+    expect(within(tabla).queryByText('Reloj')).not.toBeInTheDocument();
+  });
+
+  it('con solo lecturas de pulso, dice que no hay mediciones de presión', async () => {
+    const pulso = { id: 'p1', medido_en: '2026-10-12T10:00:00.000Z', sistolica: null, diastolica: null, frecuencia_cardiaca: 70, fuente: 'reloj_wear_os' };
+    await abrir({ presion: { ...PRESION, lecturas: [pulso] } });
+    expect(screen.getByText('Todavía no hay mediciones de presión cargadas.')).toBeInTheDocument();
+  });
+
   it('sin lecturas lo dice en lenguaje simple', async () => {
     await abrir({ presion: { ...PRESION, lecturas: [] } });
     expect(screen.getByText('Todavía no hay mediciones de presión cargadas.')).toBeInTheDocument();

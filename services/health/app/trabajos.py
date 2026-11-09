@@ -33,6 +33,7 @@ def lecturas_descifradas(c, cif, user_id: str, desde: datetime, hasta: datetime)
             diastolica=int(cif.descifrar_numero(bytes(dia), columna="diastolica_enc", user_id=user_id)),
         )
         for _id, sis, dia, _fc, _fuente, medido_en in repos.listar_lecturas(c, user_id, desde, hasta)
+        if sis is not None and dia is not None  # la tendencia es de presión: las de solo pulso no cuentan
     ]
 
 

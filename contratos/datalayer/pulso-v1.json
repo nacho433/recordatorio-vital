@@ -1,0 +1,16 @@
+{
+  "descripcion": "Contrato del DataItem de pulso entre el reloj (apps/watch, CodecPulso) y el teléfono (@rv/client, decodificarPulsoReloj). Lo verifican los tests de los dos lados: si uno cambia el formato sin el otro, falla un test. Fase 6R.2b.",
+  "ruta": "/rv/pulso/4f1c2b0e-8a8f-4a63-9f7e-2b1d3c4e5f60",
+  "datos": {
+    "id_origen": "4f1c2b0e-8a8f-4a63-9f7e-2b1d3c4e5f60",
+    "frecuencia_cardiaca": 72,
+    "medido_en": "2026-11-08T12:30:15.123Z",
+    "v": 1
+  },
+  "lectura": {
+    "id_origen": "4f1c2b0e-8a8f-4a63-9f7e-2b1d3c4e5f60",
+    "fuente": "reloj_wear_os",
+    "frecuencia_cardiaca": 72,
+    "medido_en": "2026-11-08T12:30:15.123Z"
+  }
+}

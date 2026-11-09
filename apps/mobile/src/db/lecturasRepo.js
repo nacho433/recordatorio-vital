@@ -15,6 +15,19 @@ export async function encolar(db, { id_origen, fuente, sistolica, diastolica, fr
   return r.lastInsertRowId;
 }
 
+// Pulso del reloj (6R.2b): la Data Layer puede entregar el mismo DataItem más
+// de una vez (por ejemplo, si no se llegó a confirmar). id_origen es UNIQUE, así
+// que una entrega repetida no duplica. Devuelve true si la fila es nueva.
+export async function encolarSiNoExiste(db, { id_origen, fuente, sistolica, diastolica, frecuencia_cardiaca, medido_en, creado_en }) {
+  const r = await db.runAsync(
+    `INSERT OR IGNORE INTO lecturas_pendientes
+       (id_origen, fuente, sistolica, diastolica, frecuencia_cardiaca, medido_en, creado_en)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [id_origen, fuente, sistolica ?? null, diastolica ?? null, frecuencia_cardiaca ?? null, medido_en, creado_en],
+  );
+  return r.changes > 0;
+}
+
 export function pendientes(db) {
   return db.getAllAsync(
     `SELECT id, id_origen, fuente, sistolica, diastolica, frecuencia_cardiaca, medido_en, intentos_sync, ultimo_error

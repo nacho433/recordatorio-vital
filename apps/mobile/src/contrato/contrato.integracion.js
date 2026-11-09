@@ -352,6 +352,35 @@ describe('contrato app ↔ backend', () => {
     expect(await db.getAllAsync('SELECT * FROM lecturas_pendientes')).toEqual([]); // borrada del teléfono
   });
 
+  it('pulso del reloj (6R.2b): el DataItem del contrato llega al servidor como solo pulso', async () => {
+    const contrato = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../../contratos/datalayer/pulso-v1.json'), 'utf8'));
+    // medido_en reciente (el del contrato es fijo): el resto, el formato exacto del reloj
+    const medido_en = new Date(Date.now() - 600000).toISOString();
+    const reloj = {
+      pendientes: [{ uri: `wear://reloj${contrato.ruta}`, datos: { ...contrato.datos, id_origen: crypto.randomUUID(), medido_en } }],
+      confirmados: [],
+      async pulsosPendientes() { return this.pendientes; },
+      async confirmarPulso(uri) { this.confirmados.push(uri); this.pendientes = []; return 1; },
+    };
+    let db;
+    const motor = createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints: adulto.endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+      generarId: () => crypto.randomUUID(),
+      reloj,
+    });
+    const res = await motor.sincronizar();
+    expect(res).toMatchObject({ pulsosReloj: 1, error: null });
+    expect(reloj.confirmados).toHaveLength(1);
+
+    const { lecturas } = await cuidador.endpoints.lecturasPresion(rosa.id);
+    const delReloj = lecturas.filter((l) => l.fuente === 'reloj_wear_os');
+    expect(delReloj).toEqual([expect.objectContaining({ sistolica: null, diastolica: null, frecuencia_cardiaca: contrato.datos.frecuencia_cardiaca })]);
+    expect(await db.getAllAsync('SELECT * FROM lecturas_pendientes')).toEqual([]);
+  });
+
   it('carga manual: los rangos de @rv/client son los mismos que valida el servidor', async () => {
     const medidoEn = new Date(Date.now() - 3600 * 1000).toISOString();
     const enviar = (form) => adulto.endpoints.registrarLecturas([

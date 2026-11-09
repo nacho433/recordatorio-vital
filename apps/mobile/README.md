@@ -40,6 +40,10 @@ npm start                # en adelante, alcanza con levantar el bundler
 - **Teléfono:** tiene que estar en la misma red Wi-Fi que la PC.
 - **Firewall de Windows:** si bloquea el puerto 3000, el teléfono no llega al gateway.
 - **Cuándo recompilar:** solo hace falta volver a correr `npm run android` al agregar módulos nativos o cambiar `app.config.js`.
+- **Compilar en Windows: dos problemas conocidos de entorno** (encontrados al compilar la 6R.2b):
+  - **JDK 21, no 25.** Con el JDK 25 que trae Android Studio, la configuración del código C++ de React Native (CMake) falla con *"A restricted method in java.lang.System has been called"*. Hay que compilar con un JDK 21 (por ejemplo, Eclipse Temurin 21), indicándolo **solo para esa compilación**: `$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot"`. La app del reloj sí compila con el 25.
+  - **Rutas de más de 260 caracteres.** La compilación de C++ genera archivos con la ruta del proyecto repetida y supera el límite de Windows (*"Filename longer than 260 characters"*). Hay que compilar desde una unidad corta creada con `subst R: C:\ProyectoTesina\recordatorio-vital` y entrar por `R:\apps\mobile`. Se deshace con `subst R: /d`, y no toca el repositorio.
+  - Para ir más rápido en desarrollo se pueden compilar solo las arquitecturas que se usan: el teléfono (`arm64-v8a`) y el emulador (`x86_64`), con `-PreactNativeArchitectures=arm64-v8a,x86_64`.
 
 ### Activar el push real (FCM)
 1. `google-services.json` en `apps/mobile/` y volver a compilar (`npm run android`).
@@ -249,10 +253,30 @@ Reemplaza al checklist 6.3b (Health Connect), retirado en el rediseño 6R. Requi
 | 3 | "Corregir", cambiar un número y volver a "Seguir" | La confirmación muestra el número corregido |
 | 4 | "Sí, guardar" | "Listo, quedó guardada…". En el panel, el acompañante la ve con origen "Carga manual" y la leyenda "Medición cargada a mano desde un tensiómetro…" |
 | 5 | Cargar la mínima mayor que la máxima | "Revisá los números: la máxima tiene que ser mayor que la mínima." No dice si el valor es alto o bajo |
-| 6 | Con **modo avión**, cargar una medición | Se guarda igual. "Hoy" dice "1 medición de presión esperando conexión." |
+| 6 | Con **modo avión**, cargar una medición | Se guarda igual. "Hoy" dice "1 medición de salud esperando conexión." |
 | 7 | Quitar el modo avión | Se sube sola, **una sola vez**: el panel la muestra una vez, con la hora en que se cargó |
-| 8 | Con una medición pendiente (modo avión), tocar "Salir" | Advierte que hay "1 medición de presión" sin enviar |
+| 8 | Con una medición pendiente (modo avión), tocar "Salir" | Advierte que hay "1 medición de salud" sin enviar |
 | 9 | En los 3 niveles de "Tamaño y contraste" | La pantalla se ve completa, con el teclado numérico, y sin elementos movidos |
+
+## Prueba manual del pulso del reloj (checklist de la Fase 6R.2b)
+
+Requiere:
+- **recompilar la app del teléfono**, que suma el módulo nativo `rv-reloj`;
+- instalar la app del reloj **después** (`apps/watch/README.md`), firmada con la `debug.keystore` que genera esa compilación;
+- una **cuenta de prueba**, porque el pulso de prueba llega como una lectura más.
+
+**El panel no muestra el pulso:** la llegada se verifica en el servicio de salud o en la base.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Reloj vinculado al teléfono; en el reloj, "Enviar un pulso de prueba" | El reloj dice "Guardado…" |
+| 2 | Abrir la app del teléfono (sincroniza) | En la base: `SELECT fuente, sistolica_enc IS NULL, diastolica_enc IS NULL, frecuencia_cardiaca_enc IS NOT NULL FROM health.vital_readings WHERE fuente = 'reloj_wear_os' ORDER BY ingresado_en DESC LIMIT 1;` devuelve `reloj_wear_os`, `t`, `t`, `t` |
+| 3 | Lo mismo por el servicio: `GET /salud/users/<id>/lecturas` con el token de la persona | La lectura aparece con `sistolica: null`, `diastolica: null`, `frecuencia_cardiaca: 60` y `fuente: reloj_wear_os` |
+| 4 | Volver a abrir la app | No se duplica: sigue habiendo una sola lectura de ese pulso |
+| 5 | **Bluetooth del teléfono apagado:** medir el pulso real en el reloj ("Medir mi pulso") | El reloj la guarda igual |
+| 6 | Prender el Bluetooth y abrir la app del teléfono | La medición llega **una vez**, con la hora en que se midió en el reloj (buffer offline) |
+| 7 | Con la app del teléfono en **modo avión** pero el Bluetooth prendido, medir y abrir la app | "Hoy" dice "1 medición de salud esperando conexión": se recibió del reloj sin internet y se sube al volver la red |
+| 8 | Instalar el reloj firmado con otra clave (por ejemplo, sin compilar antes el teléfono) | El pulso **no** llega: la Data Layer no conecta apps con distinta firma (requisito documentado) |
 
 ## Estructura
 
@@ -293,6 +317,13 @@ src/
   - si el reloj del teléfono estuviera adelantado más de 5 min, el servidor rechaza el instante como futuro: el pedido queda rechazado y la pantalla igual ofrece la llamada (los teléfonos Android toman la hora de la red, así que es poco probable);
   - en iOS no se muestra, por el alcance del piloto (todo se valida en Android). El botón no depende del reloj ni de Health Connect; habilitarlo en iOS es **trabajo futuro**: cambiar `BOTON_AYUDA_DISPONIBLE` en `src/salud/plataforma.js` y validarlo en un iPhone;
   - no llama a servicios de emergencia (107 / 911): esa integración queda **fuera de alcance**, como trabajo futuro. El botón avisa a los acompañantes y, sin red, ofrece llamarlos.
+- **Pulso del reloj (Fase 6R.2b):**
+  - el reloj (`apps/watch`) deja cada medición como un DataItem de la Wearable Data Layer en `/rv/pulso/<id_origen>`. El formato está fijado en `contratos/datalayer/pulso-v1.json`, que verifican los tests de los dos lados;
+  - el módulo Expo local `modules/rv-reloj` (Kotlin, solo Android) los **lee y los borra**, sin interpretarlos. Decodificar y validar es tarea de `decodificarPulsoReloj` de `@rv/client`;
+  - el motor, **antes de todo y sin necesitar internet** (reloj y teléfono se hablan por Bluetooth), guarda cada pulso en `lecturas_pendientes` como **solo pulso** (`fuente = reloj_wear_os`, presión en NULL) y **recién después** lo confirma, borrando el DataItem;
+  - si el insert falla, no lo confirma, y la Data Layer lo vuelve a entregar. Una entrega repetida no duplica (`id_origen` es UNIQUE). Un ítem mal formado se descarta y se confirma;
+  - la recepción es "a demanda": el teléfono levanta los pulsos al sincronizar (al abrir la app, al volver a primer plano o al recuperar la red). Alcanza para el pulso, que no es urgente;
+  - el panel todavía no muestra el pulso: excluye esas lecturas del gráfico de presión.
 - **Carga manual de presión (límites declarados):**
   - la presión **no es de captura automática**: alguien se mide con el tensiómetro y carga el número (docs/decision-fase6.md, sección 9);
   - mientras espera la red, la medición queda sin cifrar en el almacenamiento privado de la app (Android lo cifra en reposo) y se borra apenas el servidor la confirma;

@@ -83,6 +83,37 @@ def test_lecturas_se_guardan_cifradas_y_se_leen_descifradas(cliente, db):
         (128, 82, 70, "carga_manual"), (135, 88, None, "carga_manual")]
 
 
+def pulso(id_origen=None, fc=72, minutos=30):
+    return {"id_origen": id_origen or str(uuid.uuid4()), "fuente": "reloj_wear_os", "frecuencia_cardiaca": fc,
+            "medido_en": hace(minutos)}
+
+
+def test_pulso_del_reloj_guarda_null_sql_real_en_la_presion(cliente, db):
+    uid = str(uuid.uuid4())
+    r = cliente.post("/salud/lecturas", json={"lecturas": [pulso(fc=68)]}, headers=auth(uid))
+    assert r.status_code == 201 and r.json()["nuevas"] == 1
+
+    fila = db.execute(
+        """SELECT sistolica_enc IS NULL, diastolica_enc IS NULL, frecuencia_cardiaca_enc IS NOT NULL, fuente,
+                  octet_length(frecuencia_cardiaca_enc)
+             FROM health.vital_readings""").fetchone()
+    # NULL de verdad en la presión (no el cifrado de un vacío, que ocuparía bytes)
+    assert fila[:4] == (True, True, True, "reloj_wear_os")
+    pulso_crudo = db.execute("SELECT frecuencia_cardiaca_enc FROM health.vital_readings").fetchone()[0]
+    assert es_ilegible(bytes(pulso_crudo), "68")  # el pulso sí va cifrado
+
+    leidas = cliente.get(f"/salud/users/{uid}/lecturas", headers=auth(uid)).json()["lecturas"]
+    assert [(l["sistolica"], l["diastolica"], l["frecuencia_cardiaca"], l["fuente"]) for l in leidas] == [
+        (None, None, 68, "reloj_wear_os")]
+
+
+def test_pulso_del_reloj_es_idempotente_por_id_origen(cliente, db):
+    uid, lectura = str(uuid.uuid4()), pulso()
+    cliente.post("/salud/lecturas", json={"lecturas": [lectura]}, headers=auth(uid))
+    assert cliente.post("/salud/lecturas", json={"lecturas": [lectura]}, headers=auth(uid)).json()["repetidas"] == 1
+    assert db.execute("SELECT count(*) FROM health.vital_readings").fetchone()[0] == 1
+
+
 def test_lecturas_son_idempotentes(cliente, db):
     # El reintento de la cola offline reenvía el MISMO id_origen: no se duplica
     uid = str(uuid.uuid4())
@@ -120,8 +151,11 @@ def test_sin_token_401(cliente):
     {"extra": 1},                            # campo no previsto
     {"id_origen": "hc-1"},                   # id_origen no es un UUID
     {"fuente": "health_connect_samsung"},    # histórico: ningún cliente lo escribe
-    {"fuente": "reloj_wear_os"},             # todavía no (6R.2)
     {"fuente": None},                        # la procedencia es obligatoria
+    {"sistolica": None},                     # la carga manual exige la presión completa
+    {"fuente": "reloj_wear_os"},             # el reloj no envía presión (regla 7.5)
+    {"fuente": "reloj_wear_os", "sistolica": None, "diastolica": None, "frecuencia_cardiaca": None},  # sin pulso
+    {"fuente": "reloj_wear_os", "sistolica": None, "diastolica": None, "frecuencia_cardiaca": 300},   # rango técnico
 ])
 def test_lecturas_invalidas_400_sin_eco_de_valores(cliente, cambio):
     l = {**lectura(), **cambio}

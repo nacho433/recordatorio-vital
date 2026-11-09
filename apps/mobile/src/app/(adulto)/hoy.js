@@ -66,7 +66,7 @@ export default function Hoy() {
     const partes = [];
     if (caidasPendientes) partes.push(`${caidasPendientes} ${caidasPendientes === 1 ? 'pedido de ayuda' : 'pedidos de ayuda'}`);
     if (pendientes) partes.push(`${pendientes} ${pendientes === 1 ? 'confirmación' : 'confirmaciones'}`);
-    if (lecturasPendientes) partes.push(`${lecturasPendientes} ${lecturasPendientes === 1 ? 'medición de presión' : 'mediciones de presión'}`);
+    if (lecturasPendientes) partes.push(`${lecturasPendientes} ${lecturasPendientes === 1 ? 'medición de salud' : 'mediciones de salud'}`);
     Alert.alert(
       'Hay datos sin enviar',
       `${partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0]} todavía no ${pendientes + caidasPendientes + lecturasPendientes === 1 ? 'llegó' : 'llegaron'} al servidor. Si salís ahora se pierden. Conectate a internet y esperá un momento.`,

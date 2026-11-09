@@ -1,9 +1,11 @@
 // Motor de sincronización offline-first.
 // Cada corrida, en este orden de prioridad:
+//   0) recibe los pulsos medidos en el reloj (Data Layer → lecturas_pendientes);
+//      no necesita internet: reloj y teléfono se hablan por Bluetooth,
 //   1) sube los pedidos de ayuda (caidas_pendientes),
 //   2) sube la cola de confirmaciones,
 //   3) sube las métricas de voz,
-//   4) sube las lecturas de presión cargadas a mano (lecturas_pendientes),
+//   4) sube las lecturas (presión cargada a mano y pulso del reloj),
 //   5) baja el feed de la ventana (hoy + 48 h) y los teléfonos de los acompañantes,
 //   6) reprograma las alarmas locales con lo que haya en el teléfono.
 // El paso 6 se hace siempre, aun sin conexión.
@@ -19,7 +21,7 @@ import * as colaRepo from '../db/colaRepo';
 import * as metaRepo from '../db/metaRepo';
 import * as metricasVozRepo from '../db/metricasVozRepo';
 import * as lecturasRepo from '../db/lecturasRepo';
-import { aFilaLocal, lecturaManualDesdeFormulario, validarLecturaManual } from '@rv/client';
+import { aFilaLocal, decodificarPulsoReloj, lecturaManualDesdeFormulario, validarLecturaManual } from '@rv/client';
 
 const HORIZONTE_H = 48;
 const RETENCION_H = 48; // lo anterior a esto se borra del teléfono
@@ -30,7 +32,9 @@ function inicioDelDia(d) {
 
 // generarId: UUID para id_origen de cada lectura (expo-crypto en la app; se
 // inyecta para poder testear). Se llama UNA vez, al crear la lectura.
-export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, ahora = () => new Date(), logger = console }) {
+// reloj: adaptador de la Data Layer (modules/rv-reloj) con pulsosPendientes() y
+// confirmarPulso(uri), o null donde no hay reloj (iOS) y en los tests que no lo usan.
+export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, reloj = null, ahora = () => new Date(), logger = console }) {
   let corriendo = null;
   const oyentes = new Set();
   const avisar = () => oyentes.forEach((fn) => fn());
@@ -148,6 +152,45 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, 
     return resultado;
   }
 
+  // Pulso del reloj (6R.2b): cada DataItem de /rv/pulso/ es una medición. Se
+  // guarda en la cola local y RECIÉN DESPUÉS se confirma (se borra el DataItem,
+  // y el borrado llega al reloj). Si el insert falla, no se confirma: la Data
+  // Layer lo vuelve a entregar. Una entrega repetida no duplica (id_origen
+  // UNIQUE). Un ítem mal formado se descarta y se confirma, para no traer
+  // siempre lo mismo. Nunca bloquea el resto del sync.
+  async function recibirDelReloj(db) {
+    const resultado = { recibidas: 0, repetidas: 0, descartadas: 0 };
+    if (!reloj) return resultado;
+    let items;
+    try {
+      items = await reloj.pulsosPendientes();
+    } catch (err) {
+      logger.warn?.('[sync] no se pudo leer el reloj:', err.message);
+      return resultado;
+    }
+    for (const item of items) {
+      const lectura = decodificarPulsoReloj(item.datos);
+      if (!lectura) {
+        logger.warn?.('[sync] pulso del reloj mal formado, se descarta:', item.uri);
+        resultado.descartadas += 1;
+        await reloj.confirmarPulso(item.uri).catch(() => {});
+        continue;
+      }
+      try {
+        const nueva = await lecturasRepo.encolarSiNoExiste(db, { ...lectura, creado_en: ahora().toISOString() });
+        resultado[nueva ? 'recibidas' : 'repetidas'] += 1;
+      } catch (err) {
+        logger.warn?.('[sync] no se pudo guardar un pulso del reloj, se reintenta:', err.message);
+        continue; // sin confirmar: la Data Layer lo vuelve a entregar
+      }
+      await reloj.confirmarPulso(item.uri).catch((err) => {
+        logger.warn?.('[sync] no se pudo confirmar un pulso del reloj:', err.message); // vuelve y no duplica
+      });
+    }
+    if (resultado.recibidas) avisar();
+    return resultado;
+  }
+
   // Lecturas de presión cargadas a mano (6R.1b): después de las otras colas
   // (son las menos urgentes). Siempre se reenvía el MISMO id_origen, así que un
   // reintento no duplica. La fila se borra apenas el servidor la tiene, o si la
@@ -226,6 +269,8 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, 
       return { omitido: true };
     }
     const res = { caidas: 0, subidas: 0, rechazadas: 0, feedActualizado: false, alarmas: 0, error: null };
+    // Antes que nada y sin depender de internet: lo que midió el reloj
+    res.pulsosReloj = (await recibirDelReloj(db)).recibidas;
 
     try {
       const caidas = await subirCaidas(db);
