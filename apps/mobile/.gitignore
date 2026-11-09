@@ -46,3 +46,7 @@ GoogleService-Info.plist
 
 # Variables locales
 .env
+
+# Caché y salidas de Gradle de los módulos nativos locales
+/modules/*/android/.gradle
+/modules/*/android/build
