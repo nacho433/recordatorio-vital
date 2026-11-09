@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App del reloj (Fase 6R.2a). Pulso A DEMANDA: la persona toca "Medir mi
+     pulso" (decisión 6R.2, minimización de datos). Un solo permiso de salud,
+     READ_HEART_RATE (Wear OS 6), pedido en tiempo de ejecución. Sin lectura en
+     segundo plano (no READ_HEALTH_DATA_IN_BACKGROUND). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.type.watch" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+
+    <!-- Health Services vive en otra app del reloj (visibilidad de paquetes) -->
+    <queries>
+        <package android:name="com.google.android.wearable.healthservices" />
+    </queries>
+
+    <application
+        android:label="Recordatorio Vital"
+        android:icon="@android:drawable/ic_menu_info_details"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.DeviceDefault">
+
+        <!-- No es independiente: las mediciones viajan por el teléfono (regla 7.5) -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

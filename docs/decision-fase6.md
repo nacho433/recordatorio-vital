@@ -3,7 +3,7 @@
 **Proyecto:** Recordatorio Vital — Tesina Licenciatura en Sistemas de Información
 **Autor:** Ignacio Javier Nuñez
 **Fecha:** 2026-11-08
-**Estado:** Decisión tomada. 6R.0 y 6R.1 implementadas; 6R.2 a 6R.4 pendientes.
+**Estado:** Decisión tomada. 6R.0, 6R.1 y 6R.2a implementadas; 6R.2b a 6R.4 pendientes.
 
 > Este documento reemplaza la ruta Samsung Health Monitor + Health Connect de [`docs/fase-6-salud.md`](fase-6-salud.md). El resto de ese plan (servicio health, cifrado, caídas, panel) sigue vigente salvo lo indicado en la sección 11.
 
@@ -148,7 +148,21 @@ Las etapas llevan el prefijo **6R** (R de rediseño), porque los commits "Fase 6
   - Tests.
   - 🚩 **Punto de freno:** con esto, la presión ya alimenta la tendencia de la Fase 7.5.
   - Commit: `Fase 6R.1: carga manual de presión`.
-- **6R.2 — App de Wear OS: esqueleto y pulso.**
+- **6R.2 — App de Wear OS: esqueleto y pulso.** Aprobada (2026-11-08) con estas decisiones:
+  - se divide en **6R.2a** (el reloj) y **6R.2b** (el teléfono y el servidor), y la 6R.2b va antes de la 6R.3;
+  - pulso **a demanda**, con `MeasureClient` y el botón "Medir mi pulso", en lugar de pasivo. Es minimización de datos: ninguna función consume pulso continuo;
+  - un solo permiso, `READ_HEART_RATE`, sin `READ_HEALTH_DATA_IN_BACKGROUND`;
+  - **cada medición es una lectura**, sin ventana de agregación;
+  - `minSdk` 36 (Wear OS 6), sin la compatibilidad con `BODY_SENSORS`. Ignacio pidió "la mínima donde aplica READ_HEART_RATE": ese permiso es el modelo del sensor desde Wear OS 6 (API 36), no desde Wear OS 5 (API 34), que todavía usa `BODY_SENSORS`;
+  - el panel no muestra el pulso todavía, y el checklist verifica la llegada a `vital_readings`.
+  - **6R.2a — el reloj.** ✅ Hecha: `apps/watch` (AGP 9.5.1, Gradle 9.9.0, Kotlin 2.4.21, Health Services 1.1.0, play-services-wearable 20.0.1).
+    - **Medición:** mediana de 5 muestras confiables, con un límite de 45 s. Si no alcanza, no inventa un valor.
+    - **Guardado:** un DataItem por lectura en `/rv/pulso/<id_origen>`. Es el buffer offline, y el borrado desde el teléfono es la confirmación.
+    - **Firma:** con la `debug.keystore` del teléfono, y el mismo `applicationId`.
+    - **Compilación:** con el JDK 25; el plan B del JDK 21 no hizo falta.
+    - **Pruebas:** 17 tests en la JVM. Un botón de pulso de prueba, solo en debug, sirve para el checklist.
+    - **Manifest final:** `READ_HEART_RATE` es el único permiso de salud.
+  - **6R.2b — el teléfono y el servidor.** Pendiente: el módulo Expo local que lee y borra los DataItem, el paso "recibir del reloj" en el motor y el servidor aceptando `reloj_wear_os` con la presión en NULL SQL real.
   - Proyecto Wear OS nativo con lectura de pulso y envío al teléfono por la Data Layer.
   - El teléfono lo guarda como lectura de solo pulso (`fuente = reloj_wear_os`).
   - Tests de la Data Layer con evento sintético.

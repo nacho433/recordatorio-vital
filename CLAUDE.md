@@ -248,11 +248,18 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - Health Connect retirado de la app: `react-native-health-connect`, el permiso `READ_BLOOD_PRESSURE` y su código. Hay que recompilar;
   - el contrato con el motor real verifica que el reintento usa el mismo `id_origen` y no duplica.
 
+- Hecho: 6R.2a, app del reloj (`apps/watch`, Kotlin + Compose for Wear OS, proyecto Gradle propio):
+  - pulso **a demanda** ("Medir mi pulso", Health Services `MeasureClient`), con un solo permiso, `READ_HEART_RATE`, y `minSdk` 36 (Wear OS 6);
+  - mediana de 5 muestras confiables, un límite de 45 s y nunca un valor inventado;
+  - un DataItem por lectura en `/rv/pulso/<id_origen>` (buffer offline);
+  - firmada con la `debug.keystore` del teléfono y con el mismo `applicationId`;
+  - 17 tests en la JVM (`./gradlew :app:testDebugUnitTest`).
+
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;
 - el checklist 6.4 del panel en `apps/web/README.md`;
 - el checklist 6R.1 (carga manual de presión, con la app recompilada) en `apps/mobile/README.md`;
-- los checklists del reloj, cuando existan las etapas 6R.2 y 6R.3.
+- el checklist del reloj 6R.2a en `apps/watch/README.md`, y los de la 6R.2b y la 6R.3 cuando existan.
 - El checklist 6.3b (Health Connect) y la verificación de Samsung Health Monitor quedaron reemplazados por el rediseño 6R.
 
 **Notas para la Fase 9:**
@@ -370,6 +377,6 @@ Decisiones:
 
 **Requisito previo a la Fase 9 (decisión del 2026-10-20):** correr **juntos, en un Android físico y en verde** los checklists de dispositivo de las fases 3, 5, 6, 7.6 y 8, idealmente en el Samsung con el Galaxy Watch. La lista, la preparación, el registro y el criterio de "en verde" están en [`docs/requisito-fase-9-linea-base-dispositivo.md`](docs/requisito-fase-9-linea-base-dispositivo.md). **La Fase 9 no se planifica ni se empieza hasta tener esa línea base.**
 
-**Próximo paso:** etapa 6R.2 (app de Wear OS: esqueleto y pulso), empezando por proponer su enfoque y confirmar la versión de Wear OS del Watch 4 (permiso de pulso). La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
+**Próximo paso:** etapa 6R.2b (teléfono y servidor: módulo Expo local que lee los DataItem del reloj, paso "recibir del reloj" en el motor y aceptación de `reloj_wear_os` en health), con el enfoque ya aprobado. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.
