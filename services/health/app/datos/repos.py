@@ -53,14 +53,15 @@ def buscar_caida(c, user_id: str, detectado_en: datetime):
     ).fetchone()
 
 
-def insertar_caida_con_alerta(c, user_id: str, detectado_en: datetime, ubicacion_enc: bytes | None):
+def insertar_caida_con_alerta(c, user_id: str, detectado_en: datetime, ubicacion_enc: bytes | None,
+                              origen: str = "boton_ayuda"):
     """Caída + alerta en la misma transacción. Como now() es el instante de la
     transacción, ingresado_en de la caída == generado_en de su alerta: así se
     vinculan sin una columna extra."""
     caida = c.execute(
         f"""INSERT INTO health.fall_events (user_id, origen, ubicacion_enc, detectado_en)
-            VALUES (%s, 'boton_ayuda', %s, %s) RETURNING {COLUMNAS_CAIDA}""",
-        (user_id, ubicacion_enc, detectado_en),
+            VALUES (%s, %s, %s, %s) RETURNING {COLUMNAS_CAIDA}""",
+        (user_id, origen, ubicacion_enc, detectado_en),
     ).fetchone()
     c.execute(
         "INSERT INTO health.health_alerts (user_id, tipo, nivel_riesgo) VALUES (%s, 'caida', 'alto')",

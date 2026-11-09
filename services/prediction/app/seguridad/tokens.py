@@ -19,6 +19,9 @@ class Usuario:
 
 def verificar_token(token: str, secreto: str) -> Usuario:
     claims = jwt.decode(token, secreto, algorithms=[ALGORITMO], issuer=EMISOR, options={"require": ["sub", "exp"]})
+    # Un token de alcance limitado (el de caídas, Fase 6R.4a) no sirve en prediction
+    if claims.get("alcance") is not None:
+        raise AppError("FORBIDDEN", "Este token no sirve para esta operación", 403)
     return Usuario(id=claims["sub"], rol=claims.get("rol"))
 
 

@@ -236,3 +236,44 @@ test('accessibility-profile: ver el de otra persona exige vínculo; cambiarlo, g
   const propio = await request(app).get('/accessibility-profile').set(as(ADULTO, 'adulto_mayor'));
   assert.equal(propio.body.url, '/accessibility-profile');
 });
+
+// --- Token de caídas (Fase 6R.4a): COMPUERTA de alcance en el gateway ----------
+// Lista blanca: SOLO POST /salud/caidas. Se prueba un pedido por cada prefijo que
+// el gateway enruta, con los dos métodos, incluidas las lecturas de salud.
+const tokenCaidas = (sub) => ({
+  Authorization: `Bearer ${jwt.sign({ rol: 'adulto_mayor', alcance: 'caidas' }, process.env.JWT_SECRET, { issuer: JWT_ISSUER, subject: sub, expiresIn: '7d' })}`,
+});
+
+test('token de caídas: pasa solo en POST /salud/caidas', async () => {
+  const r = await request(app).post('/salud/caidas').set(tokenCaidas(ADULTO)).send({ detectado_en: new Date().toISOString(), origen: 'automatico' });
+  assert.equal(r.status, 200); // el eco del servicio
+  assert.equal(r.body.url, '/salud/caidas');
+});
+
+test('token de caídas: rechazado (403) en todo lo demás, incluidas las lecturas', async () => {
+  const otras = [
+    ['get', `/salud/users/${ADULTO}/lecturas`], ['post', '/salud/lecturas'], ['get', `/salud/users/${ADULTO}/caidas`],
+    ['post', `/salud/users/${ADULTO}/caidas/${crypto.randomUUID()}/resolver`], ['get', `/salud/users/${ADULTO}/alertas`],
+    ['get', '/salud/caidas'], // la misma ruta con otro método
+    ['post', '/auth/token-caidas'], ['get', '/users/me'], ['get', '/relationships'], ['get', '/accessibility-profile'],
+    ['get', `/reminders/users/${ADULTO}/feed`], ['post', `/reminders/users/${ADULTO}/medications`],
+    ['get', `/notifications/users/${ADULTO}/log`], ['get', `/reports/users/${ADULTO}/adherencia`],
+    ['post', '/voice/asistente'], ['post', '/voice/interactions'],
+  ];
+  for (const [metodo, url] of otras) {
+    const r = await request(app)[metodo](url).set(tokenCaidas(ADULTO)).send({});
+    assert.equal(r.status, 403, `${metodo.toUpperCase()} ${url} respondió ${r.status} con el token de caídas`);
+  }
+});
+
+test('token de caídas: variantes de la ruta permitida no entran por la lista blanca', async () => {
+  for (const url of ['/salud/caidas/', '/SALUD/caidas', '/salud/caidas/x']) {
+    const r = await request(app).post(url).set(tokenCaidas(ADULTO)).send({});
+    assert.equal(r.status, 403, `POST ${url} respondió ${r.status}`);
+  }
+});
+
+test('el token normal sigue funcionando en POST /salud/caidas (botón de ayuda)', async () => {
+  const r = await request(app).post('/salud/caidas').set(as(ADULTO, 'adulto_mayor')).send({ detectado_en: new Date().toISOString() });
+  assert.equal(r.body.url, '/salud/caidas');
+});

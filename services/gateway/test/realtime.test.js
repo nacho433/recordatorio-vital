@@ -69,6 +69,11 @@ test('sin token o con token inválido no se conecta', async () => {
   await assert.rejects(conectado(cliente({ token: 'basura' })), /UNAUTHORIZED/);
 });
 
+test('el token de caídas (6R.4a) no sirve para conectarse al tiempo real', async () => {
+  const deCaidas = jwt.sign({ rol: 'adulto_mayor', alcance: 'caidas' }, process.env.JWT_SECRET, { issuer: JWT_ISSUER, subject: crypto.randomUUID(), expiresIn: '7d' });
+  await assert.rejects(conectado(cliente({ token: deCaidas })), /UNAUTHORIZED/);
+});
+
 test('el cuidador recibe los eventos de la persona que acompaña, con datos mínimos', async () => {
   const c = cliente({ token: token(CUIDADOR) });
   await conectado(c);

@@ -80,6 +80,9 @@ class Ubicacion(Estricto):
 class CaidaEntrada(Estricto):
     detectado_en: datetime
     ubicacion: Ubicacion | None = None
+    # boton_ayuda: el botón "Necesito ayuda" del teléfono; automatico: la caída
+    # que detectó el reloj (6R.4). La columna fall_events.origen ya lo preveía.
+    origen: Literal["boton_ayuda", "automatico"] = "boton_ayuda"
 
     @field_validator("detectado_en")
     @classmethod

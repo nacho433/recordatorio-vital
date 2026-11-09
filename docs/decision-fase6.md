@@ -3,7 +3,7 @@
 **Proyecto:** Recordatorio Vital — Tesina Licenciatura en Sistemas de Información
 **Autor:** Ignacio Javier Nuñez
 **Fecha:** 2026-11-08
-**Estado:** Decisión tomada. 6R.0 a 6R.3 implementadas; 6R.4 pendiente.
+**Estado:** Decisión tomada. 6R.0 a 6R.3 y 6R.4a implementadas; 6R.4b pendiente.
 
 > Este documento reemplaza la ruta Samsung Health Monitor + Health Connect de [`docs/fase-6-salud.md`](fase-6-salud.md). El resto de ese plan (servicio health, cifrado, caídas, panel) sigue vigente salvo lo indicado en la sección 11.
 
@@ -195,7 +195,30 @@ Las etapas llevan el prefijo **6R** (R de rediseño), porque los commits "Fase 6
   - Emisión de `fall_events` con `origen = automatico`.
   - Tests del algoritmo con series de aceleración sintéticas: caída real, sentarse fuerte y dejar el reloj en la mesa.
   - Commit: `Fase 6R.3: reloj - detección de caídas`.
-- **6R.4 — Integración con el flujo existente.**
+- **6R.4 — Integración con el flujo existente.** Aprobada (2026-11-09) con el **enfoque B**: el teléfono sube la caída con un **envío nativo** y una **credencial acotada**, sin depender de JavaScript en segundo plano. Se divide en 6R.4a (servidor) y 6R.4b (módulo nativo). Condiciones de Ignacio:
+  - el token de caídas se renueva en una **sincronización periódica en segundo plano** (WorkManager, diaria), no solo al abrir la app;
+  - el alcance es una **lista blanca** (solo `POST /salud/caidas`), rechazado en todo lo demás, incluidas las lecturas, y se hace cumplir en el gateway **y** en los servicios;
+  - **límite declarado:** si el teléfono no sincroniza en 7 días, el token vence y **el aviso remoto de caídas se pausa**. El botón de ayuda y la llamada local siguen funcionando;
+  - la notificación del teléfono **no afirma que se avisó al cuidador hasta que el servidor confirma**;
+  - WorkManager con trabajo **expedited** en el primer intento, y espera creciente solo en los reintentos;
+  - el alcance del token se revisa en la 6R.4a como **compuerta**;
+  - **crítico:** los dos caminos de entrega (el trabajo nativo y el respaldo de JS al abrir la app) usan el `detectado_en` del DataItem **tal cual**, nunca la hora de llegada, para que la idempotencia `(user_id, detectado_en)` no se rompa.
+  - **6R.4a — servidor.** ✅ Hecha:
+    - `POST /auth/token-caidas` emite un JWT con `alcance: "caidas"` que vence a los 7 días, solo para el adulto mayor y con un token normal;
+    - `POST /salud/caidas` acepta `origen` (`automatico`), y `fall_events.origen` ya existía, así que no hubo migración;
+    - `@rv/client` suma `tokenCaidas` y el `origen` en `registrarCaida`.
+    - **Compuerta del alcance:** el criterio es denegar por defecto. Cualquier verificación de JWT rechaza un token con `alcance`, salvo la ruta que lo acepta de forma explícita.
+
+      | Dónde | Cómo se hace cumplir | Verificado por |
+      |---|---|---|
+      | gateway (HTTP) | `RUTAS_TOKEN_CAIDAS` = {`POST /salud/caidas`}; el resto, `requireAuth` (403) | 16 rutas de todos los servicios, la misma ruta con otro método y 3 variantes de la permitida |
+      | gateway (Socket.IO) | `verifyAccessToken` sin alcances | No se conecta |
+      | auth, reminders, notifications, voice y reports | `requireAuth` de `@rv/shared`, que deniega por defecto | Test de auth; consulta directa a cada contenedor, salteando el gateway: 403 |
+      | health | `usuario_actual` y `requiere_rol` deniegan por defecto; solo `POST /salud/caidas` declara `alcances=("caidas",)` | Test que recorre **todas** las rutas de la app (desde su OpenAPI). Se comprobó que abrir la compuerta a propósito lo hace fallar |
+      | prediction | `verificar_token` rechaza cualquier token con `alcance` | Test |
+      | Contrato (backend real) | Solo `POST /salud/caidas` responde OK; las lecturas, el perfil, el feed y la renovación, 403 | `contrato.integracion.js` |
+
+    - **Los dos caminos de entrega, con el mismo `detectado_en`:** el servidor los une en **una** caída y avisa al cuidador **una sola vez**. Verificado en health y en el contrato con el backend real.
   - Conectar la Data Layer con `caidas_pendientes` (con `origen`, migración local v5) y con la sincronización existente.
   - El endpoint de caídas acepta `origen`.
   - Verificar que `caida_detectada` llega a notificaciones, con un test de extremo a extremo con evento sintético.

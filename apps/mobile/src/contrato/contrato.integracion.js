@@ -381,6 +381,49 @@ describe('contrato app ↔ backend', () => {
     expect(await db.getAllAsync('SELECT * FROM lecturas_pendientes')).toEqual([]);
   });
 
+  it('token de caídas (6R.4a): solo sirve para avisar una caída, que llega como automática y avisa al cuidador', async () => {
+    const contrato = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../../contratos/datalayer/caida-v1.json'), 'utf8'));
+    const { token, vence_en } = await adulto.endpoints.tokenCaidas();
+    const dias = (Date.parse(vence_en) - Date.now()) / 86400000;
+    expect(dias).toBeGreaterThan(6.9);
+    expect(dias).toBeLessThanOrEqual(7);
+    const conToken = (metodo, ruta, cuerpo) => fetchReal(`${BASE}${ruta}`, {
+      method: metodo,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    });
+
+    // La compuerta: nada más que POST /salud/caidas, incluidas las lecturas
+    expect((await conToken('GET', `/salud/users/${rosa.id}/lecturas`)).status).toBe(403);
+    expect((await conToken('POST', '/salud/lecturas', { lecturas: [] })).status).toBe(403);
+    expect((await conToken('GET', '/users/me')).status).toBe(403);
+    expect((await conToken('POST', '/auth/token-caidas', {})).status).toBe(403);
+    expect((await conToken('GET', `/reminders/users/${rosa.id}/feed`)).status).toBe(403);
+
+    // El DataItem del contrato, con el detectado_en TAL CUAL (reciente, para que
+    // el servidor lo acepte), como lo mandaría el trabajo nativo de la 6R.4b
+    const avisosDeCaida = async () => (await cuidador.endpoints.notificationLog(juan.id)).filter((e) => e.reminder_instance_id === null);
+    const previos = (await avisosDeCaida()).length;
+    const detectado_en = new Date(Date.now() - 5000).toISOString();
+    const caida = { ...contrato.caida, detectado_en };
+    const r = await conToken('POST', '/salud/caidas', { detectado_en: caida.detectado_en, origen: caida.origen });
+    expect(r.status).toBe(201);
+    const registrada = await r.json();
+
+    // El respaldo de JS (token normal) con el MISMO detectado_en no duplica
+    const respaldo = await adulto.endpoints.registrarCaida(detectado_en, undefined, { origen: 'automatico' });
+    expect(respaldo.id).toBe(registrada.id);
+
+    let nuevos = [];
+    for (let i = 0; i < 40 && nuevos.length <= previos; i += 1) {
+      nuevos = await avisosDeCaida();
+      if (nuevos.length <= previos) await new Promise((res) => setTimeout(res, 250));
+    }
+    expect(nuevos.length).toBe(previos + 1); // un solo aviso al cuidador, por los dos caminos
+    const vistas = await cuidador.endpoints.caidas(rosa.id);
+    expect(vistas.find((c) => c.id === registrada.id)).toMatchObject({ origen: 'automatico' });
+  });
+
   it('carga manual: los rangos de @rv/client son los mismos que valida el servidor', async () => {
     const medidoEn = new Date(Date.now() - 3600 * 1000).toISOString();
     const enviar = (form) => adulto.endpoints.registrarLecturas([

@@ -274,6 +274,14 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - solo sale el evento (`/rv/caida/<id_origen>`, contrato `contratos/datalayer/caida-v1.json`, verificado por los dos lados);
   - checklist de caídas en `apps/watch/README.md`.
 
+- Hecho: WakeLock parcial en el reloj durante la cuenta regresiva y el envío (tope de 60 s, con conteo de referencias), para que los 45 s no se demoren con la pantalla apagada.
+- Hecho: 6R.4a, servidor de la integración (enfoque B: envío nativo con una credencial acotada):
+  - `POST /auth/token-caidas`: JWT con `alcance: "caidas"` y 7 días de vigencia, solo para el adulto mayor;
+  - **compuerta de alcance que deniega por defecto:** el token solo vale en `POST /salud/caidas` y se rechaza en todo lo demás (gateway, Socket.IO y cada servicio, incluso consultado directamente);
+  - `POST /salud/caidas` acepta `origen = automatico`;
+  - los dos caminos de entrega con el mismo `detectado_en` dan una sola caída y un solo aviso;
+  - límite declarado: sin sincronizar en 7 días, el aviso remoto se pausa (el botón de ayuda y la llamada local siguen).
+
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;
 - el checklist 6.4 del panel en `apps/web/README.md`;
@@ -396,6 +404,6 @@ Decisiones:
 
 **Requisito previo a la Fase 9 (decisión del 2026-10-20):** correr **juntos, en un Android físico y en verde** los checklists de dispositivo de las fases 3, 5, 6, 7.6 y 8, idealmente en el Samsung con el Galaxy Watch. La lista, la preparación, el registro y el criterio de "en verde" están en [`docs/requisito-fase-9-linea-base-dispositivo.md`](docs/requisito-fase-9-linea-base-dispositivo.md). **La Fase 9 no se planifica ni se empieza hasta tener esa línea base.**
 
-**Próximo paso:** etapa 6R.4 (integración: que el teléfono reaccione a la caída del reloj con la app cerrada y la suba al servidor con `origen = automatico`), empezando por proponer su enfoque. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9, y ahora incluye los checklists de las etapas 6R.
+**Próximo paso:** etapa 6R.4b (módulo nativo del teléfono: `WearableListenerService` para `/rv/caida/`, WorkManager expedited con el token de caídas, renovación diaria del token, notificación que no afirma el aviso hasta que el servidor confirma, y respaldo de JS con el mismo `detectado_en`), con las decisiones ya aprobadas. La corrida en dispositivo sigue siendo el requisito previo a la Fase 9.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.

@@ -62,3 +62,9 @@ def test_sin_documentacion_publica(config):
     c = cliente(config)
     assert c.get("/docs").status_code == 404
     assert c.get("/openapi.json").status_code == 404
+
+
+def test_un_token_de_alcance_limitado_no_sirve_en_prediction(config):
+    # El token de caídas (6R.4a) solo vale en POST /salud/caidas
+    r = cliente(config).get("/privado", headers={"Authorization": f"Bearer {firmar(sub='u1', alcance='caidas')}"})
+    assert r.status_code == 403

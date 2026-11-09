@@ -1,5 +1,5 @@
 // Middlewares de seguridad y control de acceso del gateway
-const { AppError, notFound, forbidden, requireAuth, asyncHandler } = require('@rv/shared');
+const { AppError, notFound, forbidden, requireAuth, authWith, ALCANCE_CAIDAS, asyncHandler } = require('@rv/shared');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -17,8 +17,16 @@ function blockInternal(req, res, next) {
   next();
 }
 
+// Lista blanca del token de caídas (Fase 6R.4a): SOLO registrar una caída. En
+// cualquier otra ruta, incluidas las lecturas, ese token se rechaza (403). health
+// lo vuelve a verificar por su cuenta.
+const RUTAS_TOKEN_CAIDAS = new Set(['POST /salud/caidas']);
+const authTokenCaidas = authWith({ alcances: [ALCANCE_CAIDAS] });
+
 function authUnlessPublic(req, res, next) {
-  if (PUBLIC_ROUTES.has(`${req.method} ${req.path}`)) return next();
+  const ruta = `${req.method} ${req.path}`;
+  if (PUBLIC_ROUTES.has(ruta)) return next();
+  if (RUTAS_TOKEN_CAIDAS.has(ruta)) return authTokenCaidas(req, res, next);
   return requireAuth(req, res, next);
 }
 
@@ -54,4 +62,4 @@ function rateLimit({ redis, max, windowS, name }) {
   });
 }
 
-module.exports = { blockInternal, authUnlessPublic, accessControl, rateLimit, PUBLIC_ROUTES };
+module.exports = { blockInternal, authUnlessPublic, accessControl, rateLimit, PUBLIC_ROUTES, RUTAS_TOKEN_CAIDAS };

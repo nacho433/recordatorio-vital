@@ -78,8 +78,13 @@ export function createEndpoints(api) {
       const qs = q.toString();
       return api.get(`/salud/users/${userId}/lecturas${qs ? `?${qs}` : ''}`);
     },
-    registrarCaida: (detectado_en, ubicacion) =>
-      api.post('/salud/caidas', ubicacion ? { detectado_en, ubicacion } : { detectado_en }),
+    // origen: 'automatico' para la caída que detectó el reloj (6R.4); sin él, el
+    // servidor la toma como botón de ayuda. detectado_en va TAL CUAL lo midió el
+    // reloj (nunca la hora de llegada): la idempotencia es por (user_id, detectado_en)
+    registrarCaida: (detectado_en, ubicacion, { origen } = {}) =>
+      api.post('/salud/caidas', { detectado_en, ...(ubicacion && { ubicacion }), ...(origen && { origen }) }),
+    // Token de caídas (6R.4a): alcance limitado, solo POST /salud/caidas; 7 días
+    tokenCaidas: () => api.post('/auth/token-caidas', {}),
     resolverCaida: (userId, id) => api.post(`/salud/users/${userId}/caidas/${id}/resolver`, {}),
     caidas: (userId) => api.get(`/salud/users/${userId}/caidas`),
     alertasSalud: (userId) => api.get(`/salud/users/${userId}/alertas`),

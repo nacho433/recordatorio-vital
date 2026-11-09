@@ -1,6 +1,6 @@
 // Rutas del servicio auth.
 // Públicas: /auth/register, /auth/login, /auth/refresh, /auth/logout
-// Autenticadas: /users/me, /accessibility-profile, /relationships
+// Autenticadas: /auth/token-caidas (solo adulto mayor), /users/me, /accessibility-profile, /relationships
 // Internas (X-Internal-Token, bloqueadas en el gateway): /internal/*
 const express = require('express');
 const { validate, requireAuth, requireRole, requireInternal, ROLES } = require('@rv/shared');
@@ -15,6 +15,7 @@ router.post('/auth/register', validate({ body: s.register }), auth.register);
 router.post('/auth/login', validate({ body: s.login }), auth.login);
 router.post('/auth/refresh', validate({ body: s.refresh }), auth.refresh);
 router.post('/auth/logout', validate({ body: s.refresh }), auth.logout);
+router.post('/auth/token-caidas', requireAuth, requireRole(ROLES.ADULTO_MAYOR), auth.tokenCaidas);
 
 router.get('/users/me', requireAuth, user.getMe);
 router.patch('/users/me', requireAuth, validate({ body: s.updateMe }), user.updateMe);

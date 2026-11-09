@@ -30,10 +30,13 @@ def cliente_redis(config):
     c.close()
 
 
-def firmar(sub=None, rol="adulto_mayor", emisor="rv-auth", secreto=SECRETO, vence_en=300):
-    """Token como los que emite auth (Node, jsonwebtoken, HS256)."""
+def firmar(sub=None, rol="adulto_mayor", emisor="rv-auth", secreto=SECRETO, vence_en=300, alcance=None):
+    """Token como los que emite auth (Node, jsonwebtoken, HS256). alcance: el
+    token de caídas de la 6R.4a lleva alcance="caidas"."""
     ahora = datetime.now(timezone.utc)
     claims = {"sub": sub or str(uuid.uuid4()), "rol": rol, "iss": emisor, "iat": ahora, "exp": ahora + timedelta(seconds=vence_en)}
+    if alcance is not None:
+        claims["alcance"] = alcance
     return jwt.encode(claims, secreto, algorithm="HS256")
 
 

@@ -18,6 +18,8 @@ describe('endpoints de salud', () => {
     await e.lecturasPresion(u, { desde: '2026-10-01T00:00:00.000Z', hasta: '2026-10-15T00:00:00.000Z' });
     await e.registrarCaida('2026-10-15T10:00:00.000Z');
     await e.registrarCaida('2026-10-15T10:00:00.000Z', { lat: -34.6, lon: -58.4 });
+    await e.registrarCaida('2026-10-15T10:00:00.000Z', undefined, { origen: 'automatico' });
+    await e.tokenCaidas();
     await e.resolverCaida(u, 'c1');
     await e.caidas(u);
     await e.alertasSalud(u);
@@ -27,6 +29,8 @@ describe('endpoints de salud', () => {
       { method: 'GET', path: `/salud/users/${u}/lecturas?desde=2026-10-01T00%3A00%3A00.000Z&hasta=2026-10-15T00%3A00%3A00.000Z`, body: undefined },
       { method: 'POST', path: '/salud/caidas', body: { detectado_en: '2026-10-15T10:00:00.000Z' } },
       { method: 'POST', path: '/salud/caidas', body: { detectado_en: '2026-10-15T10:00:00.000Z', ubicacion: { lat: -34.6, lon: -58.4 } } },
+      { method: 'POST', path: '/salud/caidas', body: { detectado_en: '2026-10-15T10:00:00.000Z', origen: 'automatico' } },
+      { method: 'POST', path: '/auth/token-caidas', body: {} },
       { method: 'POST', path: `/salud/users/${u}/caidas/c1/resolver`, body: {} },
       { method: 'GET', path: `/salud/users/${u}/caidas`, body: undefined },
       { method: 'GET', path: `/salud/users/${u}/alertas`, body: undefined },

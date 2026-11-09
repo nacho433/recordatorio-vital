@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const {
-  AppError, unauthorized, conflict, withTransaction, PG_UNIQUE_VIOLATION, JWT_ALGORITHM, JWT_ISSUER,
+  AppError, unauthorized, conflict, withTransaction, PG_UNIQUE_VIOLATION, JWT_ALGORITHM, JWT_ISSUER, ALCANCE_CAIDAS, ROLES,
 } = require('@rv/shared');
 const users = require('../data/users');
 const sessions = require('../data/sessions');
@@ -28,6 +28,26 @@ function signAccessToken(user) {
     subject: user.id,
     expiresIn: ACCESS_TTL,
   });
+}
+
+// Token de caídas (Fase 6R.4a): JWT de ALCANCE LIMITADO para que el teléfono
+// avise una caída del reloj con la app cerrada (envío nativo, sin JavaScript).
+// Solo sirve para POST /salud/caidas de esa persona: gateway y servicios lo
+// rechazan en cualquier otra ruta (lista blanca). Vence a los 7 días y la app
+// lo renueva en cada sincronización (también la periódica en segundo plano).
+// Límite: la verificación es sin estado, así que no se revoca antes de vencer;
+// al cerrar sesión, el teléfono lo borra.
+const TOKEN_CAIDAS_DIAS = 7;
+
+function signTokenCaidas(userId) {
+  const token = jwt.sign({ rol: ROLES.ADULTO_MAYOR, alcance: ALCANCE_CAIDAS }, process.env.JWT_SECRET, {
+    algorithm: JWT_ALGORITHM,
+    issuer: JWT_ISSUER,
+    subject: userId,
+    expiresIn: `${TOKEN_CAIDAS_DIAS}d`,
+  });
+  const { exp } = jwt.decode(token);
+  return { token, vence_en: new Date(exp * 1000).toISOString() };
 }
 
 async function issueTokens(client, user) {
@@ -73,4 +93,4 @@ async function logout(refreshToken) {
   await sessions.deleteSession(hashToken(refreshToken));
 }
 
-module.exports = { register, login, refresh, logout, signAccessToken };
+module.exports = { register, login, refresh, logout, signAccessToken, signTokenCaidas, TOKEN_CAIDAS_DIAS };

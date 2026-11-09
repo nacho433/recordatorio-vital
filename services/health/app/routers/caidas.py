@@ -21,7 +21,7 @@ from app.datos import repos
 from app.dependencias import bus, cifrador, conexion
 from app.errores import AppError
 from app.models.esquemas import CaidaEntrada
-from app.seguridad.tokens import Usuario, requiere_rol, usuario_actual
+from app.seguridad.tokens import ALCANCE_CAIDAS, Usuario, requiere_rol, usuario_actual
 
 router = APIRouter()
 log = logging.getLogger("health")
@@ -44,8 +44,13 @@ def _caida_a_json(fila, cif) -> dict:
     }
 
 
+# Única ruta que acepta el token de caídas (lista blanca, Fase 6R.4a): el
+# teléfono avisa una caída del reloj con la app cerrada, sin JavaScript.
+# detectado_en llega TAL CUAL lo midió el reloj (instante del golpe), por los dos
+# caminos de entrega: así la idempotencia (user_id, detectado_en) no se rompe.
 @router.post("/salud/caidas", status_code=201)
-def registrar_caida(entrada: CaidaEntrada, response: Response, usuario: Usuario = Depends(requiere_rol("adulto_mayor")),
+def registrar_caida(entrada: CaidaEntrada, response: Response,
+                    usuario: Usuario = Depends(requiere_rol("adulto_mayor", alcances=(ALCANCE_CAIDAS,))),
                     c=Depends(conexion), cif=Depends(cifrador), b=Depends(bus)):
     uid = usuario.id
     repos.bloquear_caidas_de(c, uid)
@@ -54,7 +59,7 @@ def registrar_caida(entrada: CaidaEntrada, response: Response, usuario: Usuario 
         ubicacion_enc = None
         if entrada.ubicacion:
             ubicacion_enc = cif.cifrar(json.dumps([entrada.ubicacion.lat, entrada.ubicacion.lon]), columna="ubicacion_enc", user_id=uid)
-        caida = repos.insertar_caida_con_alerta(c, uid, entrada.detectado_en, ubicacion_enc)
+        caida = repos.insertar_caida_con_alerta(c, uid, entrada.detectado_en, ubicacion_enc, entrada.origen)
     else:
         response.status_code = 200
     c.commit()  # la caída queda registrada aunque el aviso falle (y libera el lock)
