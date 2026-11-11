@@ -14,10 +14,11 @@
 
 ## Preparación (una sola vez)
 1. Entorno levantado (`docker compose up -d`) y la PC y el teléfono en la misma red.
-2. **Una sola compilación** con `npm run android` en `apps/mobile`, con:
+2. **Una sola compilación** con `npm run android:compilar` en `apps/mobile` (Gradle desde `R:` con el JDK 21, Metro desde `C:` y túnel `adb reverse`; ver "Compilar en Windows" en `apps/mobile/README.md`), con:
    - `EXPO_PUBLIC_CODIGO_PILOTO` en `apps/mobile/.env`, fuera del repo;
-   - FCM configurado (`PUSH_PROVIDER=fcm`) para el push real;
-   - `ANTHROPIC_API_KEY` solo en el entorno de `voice`, para la 7.6.
+   - FCM configurado para el push real: `google-services.json` en `apps/mobile/`, la cuenta de servicio en `secrets/firebase-service-account.json` y `PUSH_PROVIDER=fcm` en el `.env` de la raíz (el compose lo toma de ahí; el `.env.example` versionado no se toca);
+   - `ANTHROPIC_API_KEY` solo en el entorno de `voice` (el `.env` de la raíz), para la 7.6;
+   - `EXPO_PUBLIC_API_URL` con la IP de la PC en la red local. En Windows, la red Wi-Fi tiene que estar como **Privada**: en una red Pública, el firewall bloquea Docker Desktop y el teléfono no llega al gateway (se verifica abriendo `http://<IP>:3000/health` en el navegador del teléfono).
 3. El español descargado para el reconocimiento de voz.
 4. Una persona y un acompañante de prueba vinculados, con remedios cargados.
 
@@ -42,9 +43,9 @@
 La 6.4 y la 8.3 se corren en el navegador, pero entran acá porque dependen de datos que genera el teléfono.
 
 ## Registro de la corrida (completar)
-- **Fecha:**
-- **Teléfono (modelo y versión de Android):**
-- **Reloj (modelo y versión de Samsung Health Monitor):**
+- **Fecha:** 2026-11-11 (inicio)
+- **Teléfono (modelo y versión de Android):** Samsung Galaxy A55 5G (SM-A556E), Android 16 (API 36), conectado por depuración inalámbrica
+- **Reloj (modelo y versión de Wear OS):**
 - **Commit de la compilación:**
 - **Fallas encontradas:** cada una con su checklist y su número de paso. Se corrige en un commit que la referencie y **se vuelve a correr el checklist completo** afectado.
 - **Capturas para el anexo:** "Hoy" en los 3 niveles (cierre de la Fase 8).

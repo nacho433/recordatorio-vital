@@ -73,6 +73,10 @@ services:
       dockerfile: services/notifications/Dockerfile
     ports: ["3003:3003"]
     env_file: ./services/notifications/.env.example
+    # PUSH_PROVIDER se elige desde el .env de la raíz (ignorado por git), sin tocar
+    # el .env.example versionado; por defecto, el push simulado
+    environment:
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-stub}
     # Credenciales de Firebase para PUSH_PROVIDER=fcm (carpeta fuera del repo)
     volumes:
       - ./secrets:/run/secrets:ro

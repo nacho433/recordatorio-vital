@@ -39,7 +39,8 @@
     "doctor": "expo-doctor",
     "test:contrato": "jest --testMatch \"**/*.integracion.js\" --runInBand",
     "android:compilar": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android.ps1 run",
-    "android:test-nativo": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android.ps1 test"
+    "android:test-nativo": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android.ps1 test",
+    "android:metro": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android.ps1 metro"
   },
   "private": true,
   "devDependencies": {
