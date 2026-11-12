@@ -33,6 +33,8 @@
 | 4c | Fase 6R.2b: pulso del reloj al servidor | `apps/mobile/README.md` | Reloj, teléfono recompilado y cuenta de prueba | ☐ |
 | 4d | Fase 6R.3b: detección de caídas en el reloj (calibración) | `apps/watch/README.md` | Galaxy Watch 4 y un colchón | ☐ |
 | 4e | Fase 6R.4b: caídas del reloj con la app del teléfono cerrada | `apps/mobile/README.md` | Reloj, teléfono recompilado, cuenta de prueba y el panel abierto | ☐ |
+| 4f | Fase 6R.5: presión automática desde el reloj (Samsung Health Data SDK) | `apps/mobile/README.md` | A52, Galaxy Watch 4 calibrado y modo desarrollador de lectura | ☐ |
+| 4g | Fase 6R.6: recordatorio de medición de presión | `apps/mobile/README.md` | Android | ☐ |
 | 5 | Fase 6.4: salud en el panel (con lecturas reales cargadas a mano) | `apps/web/README.md` | Navegador | ☐ |
 | 6 | Fase 7.6: asistente con la clave real | `apps/mobile/README.md` | Android y la clave | ☐ |
 | 7 | Fase 8.1: tamaño y contraste | `apps/mobile/README.md` | Android | ☐ |
@@ -44,7 +46,7 @@ La 6.4 y la 8.3 se corren en el navegador, pero entran acá porque dependen de d
 
 ## Registro de la corrida (completar)
 - **Fecha:** 2026-11-11 (inicio)
-- **Teléfono (modelo y versión de Android):** Samsung Galaxy A55 5G (SM-A556E), Android 16 (API 36), conectado por depuración inalámbrica
+- **Teléfono (modelo y versión de Android):** Samsung Galaxy A52 (SM-A525M), Android 13, por depuración inalámbrica. El 2026-11-12 reemplazó al Galaxy A55 5G (SM-A556E, Android 16): en el A55, la presión del reloj no llegaba a Samsung Health (ver `docs/decision-fase6.md` §13).
 - **Reloj (modelo y versión de Wear OS):**
 - **Commit de la compilación:**
 - **Fallas encontradas:** cada una con su checklist y su número de paso. Se corrige en un commit que la referencie y **se vuelve a correr el checklist completo** afectado.

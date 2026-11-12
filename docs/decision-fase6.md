@@ -7,6 +7,8 @@
 
 > Este documento reemplaza la ruta Samsung Health Monitor + Health Connect de [`docs/fase-6-salud.md`](fase-6-salud.md). El resto de ese plan (servicio health, cifrado, caídas, panel) sigue vigente salvo lo indicado en la sección 11.
 
+> **Evolución del 2026-11-12 (sección 13):** se suma la **presión automática** por el Samsung Health Data SDK, como agregado en los Samsung compatibles. La carga manual sigue siendo la base garantizada. Las secciones 1 a 12 se conservan tal como se decidieron el 2026-11-08, como historial. Donde la sección 13 las modifica, manda la sección 13.
+
 ---
 
 ## 1. Contexto y motivo del cambio
@@ -105,7 +107,9 @@ Esta decisión reemplaza esa ruta por una arquitectura **sin dependencia de Sams
 
 ---
 
-## 7. Reglas actualizadas (vigentes en CLAUDE.md)
+## 7. Reglas actualizadas el 2026-11-08
+
+> La redacción **vigente** de las reglas 7.5 y 7.7 es la de la sección 13.3 (2026-11-12). La de esta sección queda como historial.
 
 ### Regla 7.5 — redacción nueva
 
@@ -315,3 +319,85 @@ Revisado contra el historial de git. **Solo la 6.3b queda reemplazada por comple
 3. **6R.2:** confirmar la versión de Wear OS del Watch 4 para elegir el permiso de pulso:
    - `READ_HEART_RATE`, con los permisos de salud de Wear OS 5 o posterior;
    - o `BODY_SENSORS`, hasta Wear OS 4.
+
+---
+
+## 13. Evolución del 2026-11-12: presión automática por el Samsung Health Data SDK
+
+**Decisión de Ignacio (2026-11-12).** Plan de las etapas en [`docs/fase-6r5-presion-reloj.md`](fase-6r5-presion-reloj.md).
+
+### 13.1 Qué se probó
+La carga manual de la 6R.1 resolvía la presión, pero no permitía obtenerla desde los dispositivos. Con una app de prueba descartable, fuera del repositorio, se verificó el camino completo:
+
+| Capa | Qué se verificó | Resultado |
+|---|---|---|
+| 1. Medición | El Galaxy Watch 4 mide con Samsung Health Monitor, calibrado con brazalete | ✅ |
+| 2. Sincronización de Samsung | La medición pasa del reloj a Samsung Health en el teléfono | ✅ casi al instante en el **Galaxy A52 (SM-A525M, Android 13)**; ❌ en el **Galaxy A55** no llegaba |
+| 3. Lectura por el SDK | Una app propia la lee con el **Samsung Health Data SDK v1.1.0**, en modo desarrollador de lectura | ✅ 5 mediciones leídas; la de las 14:55 se leyó a las 14:56 |
+
+**La falla del A55 está en la capa 2, no en la 3.** La medición nunca llegó a Samsung Health por un problema de sincronización de Samsung Health Monitor en ese teléfono, antes de que interviniera el SDK. Es una capa distinta de la lectura, y por eso el equipo probado y declarado es el **A52**. El mismo síntoma explica por qué la ruta original (6.3b, con Health Connect) "andaba mal": en el A55 el dato no llegaba a ninguna parte.
+
+**Qué entrega el SDK por cada lectura:**
+- sistólica y diastólica en mmHg, y el pulso, opcional;
+- `startTime` con su `zoneOffset`;
+- un `uid` estable;
+- la app de origen `com.samsung.android.shealthmonitor`.
+
+La presión media llega en 0. El dispositivo figura como el teléfono, porque quien escribe el dato es la app de Samsung Health Monitor del teléfono, así que se filtra por la **app de origen** y no por el tipo de dispositivo. Según Ignacio, los valores de brazalete que se cargan al calibrar **no quedan guardados** como mediciones.
+
+### 13.2 Dos fuentes de presión: una base y un agregado
+| | Carga manual (6R.1) | Presión automática por SDK (6R.5) |
+|---|---|---|
+| Rol | **Base garantizada:** la usa todo participante | **Agregado** en los Samsung compatibles |
+| Equipo | Cualquier teléfono y un tensiómetro de brazalete | Teléfono Samsung Galaxy con Samsung Health y Galaxy Watch con Samsung Health Monitor |
+| Puesta en marcha | Ninguna | Calibración mensual con brazalete, permiso de lectura y modo desarrollador en el piloto (13.4) |
+| `fuente` | `carga_manual` | `samsung_health_monitor` |
+
+Las dos entran a `vital_readings` con su procedencia y por el mismo endpoint. El resto del sistema (cifrado, panel, tendencia) no distingue cómo llegó el dato, salvo en la tendencia, que nunca mezcla fuentes (13.5, D2).
+
+### 13.3 Reglas vigentes (reemplazan las de la sección 7)
+
+> **7.5 — Origen de los signos vitales.** El sistema no calcula ni estima la presión arterial por su cuenta. La presión tiene **dos fuentes, siempre almacenadas con su procedencia**:
+> (a) la **carga manual** de una medición oscilométrica de un tensiómetro de brazalete, que es la **base garantizada**: funciona en cualquier teléfono y sin puesta en marcha;
+> (b) la **presión automática**, como agregado en los Samsung compatibles: la medición del Galaxy Watch con Samsung Health Monitor, calibrada por el usuario con un brazalete cada 4 semanas y leída desde Samsung Health con el Samsung Health Data SDK.
+> **La app no es un dispositivo médico.** Lee y muestra un valor producido por una función regulada de Samsung, pero no lo interpreta ni diagnostica (regla 7.1): solo registra, detecta tendencias y sugiere consultar a un profesional.
+> El pulso y las caídas se obtienen de la app propia en el Galaxy Watch (Wear OS), con las APIs estándar de Android. La entrada de presión sigue siendo de **fuente agnóstica**: puede sumarse en el futuro un tensiómetro Bluetooth que implemente el perfil estándar de presión de Bluetooth SIG, sin cambiar el resto del sistema.
+
+> **7.7 — Alcance de plataforma.** Las funciones de **caídas y pulso** requieren el Galaxy Watch con Wear OS (Android). La **carga manual de presión** funciona en cualquier teléfono. La **presión automática** requiere un teléfono Samsung Galaxy con Samsung Health y un Galaxy Watch compatible con Samsung Health Monitor.
+
+### 13.4 El SDK escala: piloto y producción
+No es un recurso de un solo teléfono, sino un camino que escala:
+- **Piloto y pruebas: modo desarrollador por dispositivo.** Se activa en Samsung Health de cada teléfono, sin registrar dispositivos con Samsung:
+  1. Ajustes → Acerca de Samsung Health;
+  2. tocar la versión unas 10 veces;
+  3. Developer Mode (Samsung Health Data SDK) → "Developer Mode for Data Read".
+
+  Solo habilita la **lectura**. Para escribir hace falta un código de acceso de socio, que este proyecto no usa.
+- **Producción: asociación de socio de Samsung.** Registra **una sola vez** el nombre de paquete y la firma SHA-256 de la app. Con eso, la lectura funciona en cualquier dispositivo, sin modo desarrollador.
+
+### 13.5 Decisiones de la 6R.5 (acordadas el 2026-11-12)
+| # | Decisión |
+|---|---|
+| D1 | Valor nuevo de `fuente`: `samsung_health_monitor` (nombra a quien produce el dato; el SDK es solo el camino de lectura) |
+| D2 | **La tendencia usa una serie continua de una sola fuente:** la de la lectura más reciente, hacia atrás hasta la primera lectura de otra fuente. Nunca mezcla métodos de medición, así un cambio de fuente no genera una tendencia falsa |
+| D3 | `minSdk` de la app pasa de 26 a 29 (Android 10), porque lo exige el SDK |
+| D4 | El `.aar` del SDK queda **fuera del repositorio** (ignorado por git, con instrucciones de descarga) hasta revisar su licencia |
+| D5 | Se lee Samsung Health al abrir la app, al volver de Samsung Health Monitor y en la sincronización de segundo plano, releyendo una ventana de 7 días desde la última marca |
+| D6 | Pasa por la cola local `lecturas_pendientes`, con `id_origen` = el **`uid` estable de Samsung Health** para no duplicar. **Corrección:** el CHECK local de `fuente` solo admite `carga_manual` y `reloj_wear_os`, así que hace falta una **migración local v6** que solo amplía ese vocabulario (las columnas no cambian) |
+| D7 | Las columnas de la tabla de controles de presión (6R.6) las define Ignacio |
+| D8 | El recordatorio de medición no escala al acompañante en esta etapa |
+| D9 | La guía de preparación va solo en el teléfono en esta etapa |
+| — | **Tiempo:** el filtro del SDK trabaja con hora local. La conversión entre hora local e instante usa el `zoneOffset` de cada lectura. Los horarios del recordatorio (6R.6) usan la zona horaria del usuario que guarda `auth` |
+
+### 13.6 Límites que se declaran
+- **Modo desarrollador en el piloto:** es una función de prueba de Samsung, que se activa en cada teléfono durante la puesta en marcha supervisada. La distribución a usuarios finales requiere la asociación de socio y queda como **trabajo futuro**.
+- **Dependencia abierta del camino de producción:** la documentación de Samsung no confirma que la lectura de presión arterial esté entre los tipos que habilita la asociación. En modo desarrollador ya está verificado que se lee; para producción hay que confirmarlo con Samsung.
+- **Calibración mensual** con un brazalete para la presión automática.
+- **Ecosistema Samsung** para la presión automática. Por eso la carga manual es la base de todo participante.
+- **Equipo probado:** Galaxy A52 (Android 13). En el A55 falló la sincronización de Samsung (capa 2), no el SDK.
+
+### 13.7 Qué cambia respecto de las secciones anteriores
+- **Sección 2:** la presión deja de ser solo carga manual; la carga manual pasa a ser la base y el SDK el agregado.
+- **Sección 6:** la fila "Leer o calcular la presión desde la app propia en el reloj" sigue valiendo: la app **no** lee la presión del reloj ni la calcula. La lee desde Samsung Health en el teléfono, ya producida por Samsung Health Monitor.
+- **Sección 9:** el primer límite ("la presión no es de captura automática") vale para la base, no para el agregado.
+- **Sin cambios:** Health Connect sigue retirado; las caídas y el pulso (6R.2 a 6R.4) no cambian.

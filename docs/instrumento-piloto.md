@@ -31,7 +31,7 @@
 | `pedir_ayuda` | Se abre "Pedir ayuda" | "Sí, pedir ayuda" | — (si cancela, se descarta) |
 | `cancelar_ayuda` | Se abre "Pedir ayuda" (a la vez que la anterior) | "No, fue sin querer" | Se cierra sola a los 10 s o se vuelve atrás |
 | `responder_voz` | Se abre la pantalla de voz | La respuesta se entendió (confirmó o negó) | Cae en los botones o se sale |
-| `cargar_presion` | Se abre la pantalla "Mi presión" | Se acepta la confirmación ("Sí, guardar") y se guarda **sin haber usado "Corregir"** | Se guarda después de usar "Corregir", o se sale sin guardar (abandono) |
+| `cargar_presion` (solo carga manual; ver sección 7) | Se abre la pantalla "Mi presión" | Se acepta la confirmación ("Sí, guardar") y se guarda **sin haber usado "Corregir"** | Se guarda después de usar "Corregir", o se sale sin guardar (abandono) |
 
 Cada evento guarda el **nivel de accesibilidad activo** (`estandar`, `asistido` o `maximo`) en ese momento.
 
@@ -56,3 +56,17 @@ Son dos tablas locales SQLite del teléfono (migración local v4), con las colum
   - un aviso "Revisá el número…" antes de la confirmación no cuenta como "Corregir": esos errores de tipeo quedan dentro de la duración;
   - salir sin guardar cuenta como **fracaso (abandono)**, igual que en `cargar_remedio`. Un fracaso puede ser entonces "corrigió" o "abandonó": quien supervisa puede anotar cuál fue, porque el registro no los distingue.
 - **Relojes:** las marcas de tiempo salen del reloj del teléfono. Las duraciones son internas a un mismo teléfono, así que un desfase con otros relojes no las afecta.
+
+## 7. Presión arterial en el piloto (agregado el 2026-11-12)
+La presión tiene dos fuentes (decisión en [`docs/decision-fase6.md`](decision-fase6.md), sección 13):
+- **Carga manual, la base garantizada:** la usa **todo participante**. Funciona en cualquier teléfono y no necesita puesta en marcha. La tarea `cargar_presion` mide solo esta fuente.
+- **Presión automática por el Samsung Health Data SDK, un agregado:** solo para los participantes con un teléfono Samsung compatible y un Galaxy Watch con Samsung Health Monitor. No es una tarea instrumentada: la lectura llega sola, sin interacción.
+
+**Puesta en marcha supervisada, solo para quien usa la presión automática.** La hace quien supervisa, en el teléfono del participante y con su consentimiento:
+1. Calibrar Samsung Health Monitor con un tensiómetro de brazalete. Se repite cada 4 semanas.
+2. Activar el **modo desarrollador de lectura** en Samsung Health: Ajustes → Acerca de Samsung Health → tocar la versión unas 10 veces → Developer Mode (Samsung Health Data SDK) → "Developer Mode for Data Read". No se registra el dispositivo con Samsung, y no se completa el código de acceso, que es solo para escribir.
+3. En la app, conectar Samsung Health y otorgar **solo** el permiso de lectura de presión.
+
+**Limitación que se declara:** el piloto usa el modo desarrollador, una función de prueba de Samsung que se activa en cada teléfono. Distribuirla a usuarios finales requiere la **asociación de socio de Samsung**, que registra una sola vez el nombre de paquete y la firma SHA-256 de la app y funciona en cualquier dispositivo sin modo desarrollador. Queda como trabajo futuro, con una **dependencia abierta**: la documentación de Samsung no confirma que la lectura de presión esté entre los tipos que habilita la asociación. En modo desarrollador ya está verificado; para producción hay que confirmarlo con Samsung.
+
+**Equipo probado:** Galaxy A52 (Android 13) con un Galaxy Watch 4. En un Galaxy A55, la medición no llegaba a Samsung Health por un problema de sincronización de Samsung Health Monitor. Es una capa anterior al SDK, y por eso el A52 es el equipo declarado.

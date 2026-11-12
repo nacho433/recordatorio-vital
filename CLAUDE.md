@@ -86,9 +86,13 @@ Estas reglas provienen del anteproyecto y de su defensa. Si alguna tarea las con
 2. **Los recordatorios funcionan offline.** Se programan como notificaciones locales en el dispositivo; nunca dependen de la conexión. Solo las funciones colaborativas y de análisis requieren internet.
 3. **Referencias entre servicios por ID, no por clave foránea que cruce esquemas.** La consistencia se resuelve por el bus de eventos.
 4. **Los datos de salud están aislados y cifrados** en su propio esquema, con acceso restringido y superficie mínima.
-5. **Origen de los signos vitales.** El sistema no estima ni calcula la presión arterial: la presión proviene de una **medición oscilométrica real de un tensiómetro de brazalete**, ingresada por el usuario (carga manual) y almacenada con su procedencia. El pulso y las caídas se obtienen de una app propia en el Galaxy Watch (Wear OS), que lee el acelerómetro y el sensor de pulso con las APIs estándar de Android, **sin depender de Samsung Health Monitor ni de Health Connect**. La entrada de presión es de **fuente agnóstica**: puede automatizarse en el futuro con un tensiómetro Bluetooth que implemente el **perfil estándar de presión de Bluetooth SIG (Blood Pressure Service)**, sin cambiar el resto del sistema. El sistema nunca diagnostica (regla 7.1): solo registra, detecta tendencias y sugiere consultar a un profesional.
+5. **Origen de los signos vitales** (redacción del 2026-11-12, ver `docs/decision-fase6.md` §13). El sistema no calcula ni estima la presión arterial por su cuenta. La presión tiene **dos fuentes, siempre almacenadas con su procedencia**:
+   - (a) la **carga manual** de una medición oscilométrica de un tensiómetro de brazalete, que es la **base garantizada**: funciona en cualquier teléfono y sin puesta en marcha;
+   - (b) la **presión automática**, como agregado en los Samsung compatibles: la medición del Galaxy Watch con Samsung Health Monitor, calibrada por el usuario con un brazalete cada 4 semanas y leída desde Samsung Health con el Samsung Health Data SDK.
+
+   **La app no es un dispositivo médico.** Lee y muestra un valor producido por una función regulada de Samsung, pero no lo interpreta ni diagnostica (regla 7.1): solo registra, detecta tendencias y sugiere consultar a un profesional. El pulso y las caídas se obtienen de la app propia en el Galaxy Watch (Wear OS), con las APIs estándar de Android. La entrada de presión sigue siendo de **fuente agnóstica**: puede sumarse en el futuro un tensiómetro Bluetooth que implemente el perfil estándar de presión de Bluetooth SIG, sin cambiar el resto del sistema.
 6. **El motor de accesibilidad es por reglas explícitas, no un modelo opaco,** con tres niveles discretos (estandar, asistido, maximo), y nunca reubica elementos ni altera la estructura de la interfaz.
-7. **Alcance de plataforma.** Las funciones de **caídas y pulso** requieren el Galaxy Watch con Wear OS (Android). La **presión arterial es independiente de plataforma**: por carga manual funciona en cualquier teléfono, y la futura automatización usa un estándar abierto de Bluetooth, no un ecosistema de fabricante.
+7. **Alcance de plataforma.** Las funciones de **caídas y pulso** requieren el Galaxy Watch con Wear OS (Android). La **carga manual de presión** funciona en cualquier teléfono. La **presión automática** requiere un teléfono Samsung Galaxy con Samsung Health y un Galaxy Watch compatible con Samsung Health Monitor.
 8. **Datos sintéticos para entrenar:** el modelo de adherencia se entrena con escenarios sintéticos (prueba de concepto), no con datos reales, dado el tamaño de muestra.
 
 ## 8. Convenciones de código
@@ -290,6 +294,15 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 
 **Rediseño 6R completo en código.**
 
+**Evolución 6R.5 y 6R.6 (decisión del 2026-11-12), en curso.** Se suma la **presión automática**: Galaxy Watch con Samsung Health Monitor → Samsung Health → **Samsung Health Data SDK** en la app. La carga manual sigue siendo la base garantizada. Decisión, prueba, límites y decisiones D1 a D9 en `docs/decision-fase6.md` §13. Plan de las etapas en [`docs/fase-6r5-presion-reloj.md`](docs/fase-6r5-presion-reloj.md).
+- Prueba superada en el **Galaxy A52 (Android 13)**. En el A55 fallaba la sincronización de Samsung, antes del SDK.
+- Piloto con el modo desarrollador de lectura en cada teléfono; producción con la asociación de socio de Samsung (trabajo futuro, con la dependencia abierta de confirmar que incluye la presión).
+- El `.aar` del SDK queda fuera del repositorio hasta revisar su licencia.
+- Etapas:
+  - 6R.5a: servidor y contrato;
+  - 6R.5b: app con el módulo `rv-samsung-salud` y la migración local v6;
+  - 6R.6a y 6R.6b: recordatorio de medición. Las columnas de la tabla las define Ignacio.
+
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;
 - el checklist 6.4 del panel en `apps/web/README.md`;
@@ -412,6 +425,6 @@ Decisiones:
 
 **Requisito previo a la Fase 9 (decisión del 2026-10-20):** correr **juntos, en un Android físico y en verde** los checklists de dispositivo de las fases 3, 5, 6, 7.6 y 8, idealmente en el Samsung con el Galaxy Watch. La lista, la preparación, el registro y el criterio de "en verde" están en [`docs/requisito-fase-9-linea-base-dispositivo.md`](docs/requisito-fase-9-linea-base-dispositivo.md). **La Fase 9 no se planifica ni se empieza hasta tener esa línea base.**
 
-**Próximo paso:** la corrida en dispositivo (requisito previo a la Fase 9), que ahora incluye los checklists del rediseño 6R: carga manual de presión, pulso, caídas en el reloj y caídas en el teléfono. Después, proponer el plan de la Fase 9.
+**Próximo paso:** terminar la 6R.5 y la 6R.6. Después, la corrida en dispositivo en el A52 (requisito previo a la Fase 9), que ahora incluye los checklists de la 6R.5 y la 6R.6, además de los checklists del rediseño 6R: carga manual de presión, pulso, caídas en el reloj y caídas en el teléfono. Después, proponer el plan de la Fase 9.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.
