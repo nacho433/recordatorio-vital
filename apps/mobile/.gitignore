@@ -50,3 +50,7 @@ GoogleService-Info.plist
 # Caché y salidas de Gradle de los módulos nativos locales
 /modules/*/android/.gradle
 /modules/*/android/build
+
+# Samsung Health Data SDK (6R.5b, D4): el .aar no se versiona hasta revisar su
+# licencia. Se descarga de developer.samsung.com (ver README, "Presión con el reloj")
+modules/rv-samsung-salud/android/libs/

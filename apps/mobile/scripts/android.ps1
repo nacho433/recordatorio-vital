@@ -19,7 +19,7 @@
 # Uso (desde apps/mobile):
 #   npm run android:compilar     # compila, instala, arma el túnel y arranca Metro
 #   npm run android:metro        # sin recompilar: túnel + Metro (cambios solo de JS)
-#   npm run android:test-nativo  # tests de Kotlin del módulo rv-reloj
+#   npm run android:test-nativo  # tests de Kotlin de los módulos rv-reloj y rv-samsung-salud
 #   powershell -File scripts/android.ps1 gradle <tareas...>   # cualquier tarea Gradle
 param(
     [Parameter(Position = 0)][ValidateSet('run', 'metro', 'test', 'gradle')][string]$Accion = 'run',
@@ -116,7 +116,7 @@ switch ($Accion) {
     'metro' { Abrir-ConMetro }
     'test' {
         Montar-Unidad; Usar-Jdk21; Normalizar-Autolinking
-        Gradle (@(':rv-reloj:testDebugUnitTest') + $Resto)
+        Gradle (@(':rv-reloj:testDebugUnitTest', ':rv-samsung-salud:testDebugUnitTest') + $Resto)
     }
     'gradle' {
         Montar-Unidad; Usar-Jdk21; Normalizar-Autolinking

@@ -1,7 +1,9 @@
 // Motor de sincronización offline-first.
 // Cada corrida, en este orden de prioridad:
 //   0) recibe los pulsos medidos en el reloj (Data Layer → lecturas_pendientes);
-//      no necesita internet: reloj y teléfono se hablan por Bluetooth,
+//      no necesita internet: reloj y teléfono se hablan por Bluetooth.
+//      Después, la presión que midió el Galaxy Watch con Samsung Health Monitor,
+//      leída de Samsung Health en el teléfono (6R.5b); tampoco necesita internet,
 //   1) sube los pedidos de ayuda (caidas_pendientes) y, como respaldo, las
 //      caídas que detectó el reloj (si el envío nativo todavía no las subió),
 //   2) sube la cola de confirmaciones,
@@ -23,10 +25,16 @@ import * as metaRepo from '../db/metaRepo';
 import * as metricasVozRepo from '../db/metricasVozRepo';
 import * as lecturasRepo from '../db/lecturasRepo';
 import {
-  aFilaLocal, decodificarCaidaReloj, decodificarPulsoReloj, lecturaManualDesdeFormulario, validarLecturaManual,
+  aFilaLocal, decodificarCaidaReloj, decodificarPulsoReloj, lecturaDesdeSamsung, lecturaManualDesdeFormulario,
+  validarLecturaManual,
 } from '@rv/client';
 
 const HORIZONTE_H = 48;
+// Presión automática (6R.5b, D5): la primera vez se leen 30 días; después, una
+// ventana de 7 días hacia atrás desde la última lectura, así entran también las
+// mediciones que Samsung sincroniza tarde
+const SAMSUNG_PRIMERA_VEZ_MS = 30 * 24 * 3600 * 1000;
+const SAMSUNG_VENTANA_MS = 7 * 24 * 3600 * 1000;
 const RETENCION_H = 48; // lo anterior a esto se borra del teléfono
 // Token de caídas: 7 días de vigencia; se renueva cuando le quedan menos de 6
 const RENOVAR_TOKEN_CAIDAS_SI_QUEDAN_MS = 6 * 24 * 3600 * 1000;
@@ -40,7 +48,12 @@ function inicioDelDia(d) {
 // reloj: adaptador de la Data Layer y del lado nativo de las caídas
 // (modules/rv-reloj), o null donde no hay reloj (iOS) y en los tests que no lo usan.
 // apiUrl: el gateway, para el envío nativo de las caídas con la app cerrada.
-export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, reloj = null, apiUrl = null, ahora = () => new Date(), logger = console }) {
+// samsung: adaptador de Samsung Health (modules/rv-samsung-salud), o null donde
+// no existe (iOS, tests que no lo usan): queda la carga manual, que es la base.
+export function createMotor({
+  getDb, endpoints, alarmas, getUsuario, generarId, reloj = null, samsung = null, apiUrl = null,
+  ahora = () => new Date(), logger = console,
+}) {
   let corriendo = null;
   const oyentes = new Set();
   const avisar = () => oyentes.forEach((fn) => fn());
@@ -259,6 +272,58 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, 
     return resultado;
   }
 
+  // Presión automática (6R.5b, docs/decision-fase6.md §13): lee de Samsung
+  // Health lo que midió el Galaxy Watch con Samsung Health Monitor y lo encola
+  // en lecturas_pendientes, con id_origen = el uid ESTABLE de Samsung Health.
+  // - Solo si ya está conectada (permiso otorgado): nunca muestra pantallas.
+  // - Relee una ventana (D5). Los uid ya encolados de esa ventana se recuerdan en
+  //   sync_meta (sin valores), para no reenviar lo que el servidor ya tiene; si
+  //   igual se reenviara, el servidor no duplica (idempotencia por id_origen).
+  // - La marca avanza solo si la lectura salió bien. Nunca bloquea el resto del sync.
+  async function recibirDeSamsung(db) {
+    const resultado = { recibidas: 0, repetidas: 0, descartadas: 0 };
+    if (!samsung) return resultado;
+    try {
+      if ((await samsung.estado()) !== 'listo') return resultado;
+      const t = ahora();
+      const marca = await metaRepo.leer(db, metaRepo.CLAVES.SAMSUNG_MARCA);
+      const desde = marca
+        ? new Date(Math.min(Date.parse(marca), t.getTime()) - SAMSUNG_VENTANA_MS)
+        : new Date(t.getTime() - SAMSUNG_PRIMERA_VEZ_MS);
+      let vistos = {};
+      try {
+        vistos = JSON.parse((await metaRepo.leer(db, metaRepo.CLAVES.SAMSUNG_VISTOS)) || '{}') || {};
+      } catch {
+        vistos = {};
+      }
+
+      for (const punto of await samsung.leerPresion(desde.toISOString())) {
+        const lectura = lecturaDesdeSamsung(punto);
+        if (!lectura) {
+          resultado.descartadas += 1; // no se puede enviar tal cual: no se adivina
+          continue;
+        }
+        if (vistos[lectura.id_origen]) {
+          resultado.repetidas += 1;
+          continue;
+        }
+        const nueva = await lecturasRepo.encolarSiNoExiste(db, { ...lectura, creado_en: t.toISOString() });
+        resultado[nueva ? 'recibidas' : 'repetidas'] += 1;
+        vistos[lectura.id_origen] = lectura.medido_en;
+      }
+
+      // Solo se recuerdan los de la ventana que se va a releer la próxima vez
+      const limite = t.getTime() - SAMSUNG_VENTANA_MS;
+      vistos = Object.fromEntries(Object.entries(vistos).filter(([, medido]) => Date.parse(medido) >= limite));
+      await metaRepo.escribir(db, metaRepo.CLAVES.SAMSUNG_VISTOS, JSON.stringify(vistos));
+      await metaRepo.escribir(db, metaRepo.CLAVES.SAMSUNG_MARCA, t.toISOString());
+    } catch (err) {
+      logger.warn?.('[sync] no se pudo leer la presión de Samsung Health:', err.message);
+    }
+    if (resultado.recibidas) avisar();
+    return resultado;
+  }
+
   // Lecturas de presión cargadas a mano (6R.1b): después de las otras colas
   // (son las menos urgentes). Siempre se reenvía el MISMO id_origen, así que un
   // reintento no duplica. La fila se borra apenas el servidor la tiene, o si la
@@ -339,6 +404,7 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, 
     const res = { caidas: 0, subidas: 0, rechazadas: 0, feedActualizado: false, alarmas: 0, error: null };
     // Antes que nada y sin depender de internet: lo que midió el reloj
     res.pulsosReloj = (await recibirDelReloj(db)).recibidas;
+    res.presionSamsung = (await recibirDeSamsung(db)).recibidas;
 
     try {
       const caidas = await subirCaidas(db);
@@ -514,6 +580,42 @@ export function createMotor({ getDb, endpoints, alarmas, getUsuario, generarId, 
       avisar();
       motor.avisarTrabajoNuevo();
       return { encolada: true };
+    },
+
+    // Presión automática (6R.5b). 'no_disponible' donde no hay módulo (iOS);
+    // el resto de los estados vienen del módulo nativo (Medicion.kt)
+    async estadoSamsung() {
+      if (!samsung) return 'no_disponible';
+      try {
+        return await samsung.estado();
+      } catch (err) {
+        logger.warn?.('[sync] no se pudo consultar Samsung Health:', err.message);
+        return 'error';
+      }
+    },
+
+    // Muestra la pantalla de permiso de Samsung Health (solo lectura de presión).
+    // Si queda conectada, sincroniza enseguida para traer lo que ya hay.
+    async conectarSamsung() {
+      if (!samsung) return 'no_disponible';
+      const estado = await samsung.pedirPermiso();
+      if (estado === 'listo') motor.avisarTrabajoNuevo();
+      return estado;
+    },
+
+    // "Ya me medí": trae de Samsung Health lo que haya y lo sube. llego indica
+    // si ya está en el teléfono una medición tomada desde `desde` (aunque la
+    // haya traído otra sincronización, por ejemplo al desbloquear la pantalla).
+    async buscarPresionDelReloj({ desde }) {
+      const r = await motor.sincronizar();
+      let vistos = {};
+      try {
+        vistos = JSON.parse((await metaRepo.leer(await getDb(), metaRepo.CLAVES.SAMSUNG_VISTOS)) || '{}') || {};
+      } catch {
+        vistos = {};
+      }
+      const llego = Object.values(vistos).some((medido) => Date.parse(medido) >= Date.parse(desde));
+      return { llego, sinConexion: r?.error === 'sin_conexion' };
     },
 
     async acompanantes() {

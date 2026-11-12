@@ -6,6 +6,7 @@ import { endpoints, session } from '../services';
 import { createAlarmas } from './alarmas';
 import { createMotor } from './motor';
 import { reloj } from '../../modules/rv-reloj';
+import { samsungSalud } from '../../modules/rv-samsung-salud';
 import { API_URL } from '../config';
 
 export const alarmas = createAlarmas(Notifications);
@@ -19,6 +20,8 @@ export const motor = createMotor({
   generarId: () => Crypto.randomUUID(),
   // pulsos y caídas del reloj (Data Layer y envío nativo); null en iOS
   reloj,
+  // presión del Galaxy Watch desde Samsung Health (6R.5b); null en iOS
+  samsung: samsungSalud,
   apiUrl: API_URL,
 });
 

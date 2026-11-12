@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Para saber si Samsung Health está instalado (Android 11+ restringe la
+       visibilidad de paquetes). El SDK declara también el de Samsung Health del reloj. -->
+  <queries>
+    <package android:name="com.sec.android.app.shealth" />
+  </queries>
+</manifest>

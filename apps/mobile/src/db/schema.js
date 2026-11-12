@@ -123,6 +123,31 @@ export const MIGRACIONES = [
   );
   CREATE INDEX IF NOT EXISTS idx_lecturas_pend_sync ON lecturas_pendientes (sincronizado);
   `,
+  // v6 (Fase 6R.5b, D6 en docs/decision-fase6.md §13): la presión automática
+  // (Galaxy Watch con Samsung Health Monitor) entra por la misma cola. Solo se
+  // amplía el vocabulario del CHECK de fuente; las columnas son las de la v5.
+  // SQLite no modifica un CHECK: se recrea la tabla y se copian las filas.
+  `
+  CREATE TABLE lecturas_pendientes_v6 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_origen TEXT NOT NULL UNIQUE,
+    fuente TEXT NOT NULL CHECK (fuente IN ('carga_manual','reloj_wear_os','samsung_health_monitor')),
+    sistolica INTEGER, diastolica INTEGER, frecuencia_cardiaca INTEGER,
+    medido_en TEXT NOT NULL,
+    sincronizado INTEGER NOT NULL DEFAULT 0,
+    intentos_sync INTEGER NOT NULL DEFAULT 0,
+    ultimo_error TEXT,
+    creado_en TEXT NOT NULL,
+    CHECK ((sistolica IS NOT NULL AND diastolica IS NOT NULL) OR frecuencia_cardiaca IS NOT NULL)
+  );
+  INSERT INTO lecturas_pendientes_v6
+    (id, id_origen, fuente, sistolica, diastolica, frecuencia_cardiaca, medido_en, sincronizado, intentos_sync, ultimo_error, creado_en)
+    SELECT id, id_origen, fuente, sistolica, diastolica, frecuencia_cardiaca, medido_en, sincronizado, intentos_sync, ultimo_error, creado_en
+    FROM lecturas_pendientes;
+  DROP TABLE lecturas_pendientes;
+  ALTER TABLE lecturas_pendientes_v6 RENAME TO lecturas_pendientes;
+  CREATE INDEX IF NOT EXISTS idx_lecturas_pend_sync ON lecturas_pendientes (sincronizado);
+  `,
 ];
 
 // Valores de confirmaciones_pendientes.sincronizado

@@ -829,6 +829,84 @@ exports[`estructura de la interfaz (regla 7.6) pedido_de_ayuda: igual a la refer
 }
 `;
 
+exports[`estructura de la interfaz (regla 7.6) presion_reloj: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "hijos": [
+        "Presión con el reloj",
+      ],
+      "rol": "header",
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "1. En el reloj, abrí Samsung Health Monitor.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "2. Elegí "Presión arterial" y tocá "Medir". Quedate sentado, con el brazo apoyado, sin hablar ni moverte.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "3. Cuando el reloj termine, tocá "Ya me medí".",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Ya me medí",
+      "hijos": [
+        {
+          "hijos": [
+            "Ya me medí",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        "La medición la hace Samsung Health Monitor en el reloj. Recordatorio Vital la guarda y la muestra; no reemplaza la consulta médica.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Cargar mi presión a mano",
+      "hijos": [
+        {
+          "hijos": [
+            "Cargar mi presión a mano",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "Volver a Hoy",
+      "hijos": [
+        {
+          "hijos": [
+            "Volver a Hoy",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
 exports[`estructura de la interfaz (regla 7.6) selector_de_nivel: igual a la referencia y en los 3 niveles 1`] = `
 {
   "hijos": [

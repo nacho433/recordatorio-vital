@@ -19,6 +19,9 @@ import { TarjetaSugerencia } from '../../accesibilidad/TarjetaSugerencia';
 import { TarjetaCambioRemoto } from '../../accesibilidad/TarjetaCambioRemoto';
 import { estudio } from '../../estudio';
 
+// Estados de Samsung Health en los que no tiene sentido ofrecer la presión con el reloj
+const SIN_PRESION_RELOJ = ['no_disponible', 'sin_sdk', 'no_instalado'];
+
 export default function Hoy() {
   const styles = useEstilos(crearEstilos);
   const { user, signOut } = useAuth();
@@ -29,6 +32,8 @@ export default function Hoy() {
   const [explicarAyuda, setExplicarAyuda] = useState(false);
   const [sugerencia, setSugerencia] = useState(null);
   const [perfil, setPerfil] = useState(null);
+  // Presión con el reloj (6R.5b): solo donde Samsung Health puede funcionar
+  const [presionReloj, setPresionReloj] = useState(false);
 
   const cargar = useCallback(async () => {
     const { desde, hasta } = rangoDelDia();
@@ -50,6 +55,9 @@ export default function Hoy() {
   useEffect(() => {
     cargar();
     debeOfrecerAlarmaExacta().then(setOfrecerAlarma).catch(() => {});
+    motor.estadoSamsung()
+      .then((e) => setPresionReloj(!SIN_PRESION_RELOJ.includes(e)))
+      .catch(() => {});
     return motor.suscribir(cargar);
   }, [cargar]);
 
@@ -107,6 +115,10 @@ export default function Hoy() {
       />
       {/* Carga manual de presión (6R.1b): en el lugar de la antigua tarjeta del reloj */}
       <Link href="/presion" asChild><Boton titulo="Cargar mi presión" variante="secundario" /></Link>
+      {/* Presión automática (6R.5b): el agregado en los Samsung compatibles */}
+      {presionReloj ? (
+        <Link href="/presion-reloj" asChild><Boton titulo="Medir mi presión con el reloj" variante="secundario" /></Link>
+      ) : null}
 
       {ofrecerAlarma ? (
         <View style={styles.permiso}>

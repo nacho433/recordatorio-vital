@@ -43,9 +43,9 @@ module.exports = {
       'expo-sqlite',
       'expo-background-task',
       ['expo-notifications', { defaultChannel: 'recordatorios' }],
-      // minSdkVersion 26 (Android 8.0): se mantiene desde la 6.3b, aunque Health
-      // Connect se retiró en la 6R.1b; bajarlo no aporta y el piloto usa Android 13+
-      ['expo-build-properties', { android: { usesCleartextTraffic: !IS_PROD, minSdkVersion: 26 } }],
+      // minSdkVersion 29 (Android 10) desde la 6R.5b (D3): lo exige el Samsung
+      // Health Data SDK de la presión automática. El piloto usa Android 13+.
+      ['expo-build-properties', { android: { usesCleartextTraffic: !IS_PROD, minSdkVersion: 29 } }],
       // Confirmación por voz: reconocimiento en el dispositivo (el audio no sale del teléfono)
       ['expo-speech-recognition', {
         microphonePermission: 'Recordatorio Vital usa el micrófono para que puedas responder con la voz si ya tomaste tu remedio. El audio no sale del teléfono.',

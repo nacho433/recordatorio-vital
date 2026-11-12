@@ -1,0 +1,52 @@
+// Módulo Expo local (Fase 6R.5b, docs/decision-fase6.md §13): lee la presión
+// del Galaxy Watch con Samsung Health Monitor desde Samsung Health, con el
+// Samsung Health Data SDK. Solo Android (regla 7.7).
+//
+// El .aar del SDK NO se versiona (D4: hasta revisar su licencia). Se descarga
+// de developer.samsung.com y se copia en libs/ (apps/mobile/README.md). Sin él,
+// el módulo compila igual con una versión vacía (src/sinSdk) que responde
+// "sin_sdk": la app funciona con la carga manual, que es la base.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+  // El SDK usa kotlinx.parcelize: el plugin agrega su runtime con la versión
+  // de Kotlin del proyecto (el .aar local no declara dependencias)
+  id 'kotlin-parcelize'
+}
+
+group = 'com.recordatoriovital'
+version = '0.1.0'
+
+def aarSdk = file('libs/samsung-health-data-api-1.1.0.aar')
+def conSdk = aarSdk.exists()
+if (!conSdk) {
+  logger.warn("[rv-samsung-salud] No está ${aarSdk.path}: se compila SIN la presión automática (queda la carga manual).")
+}
+
+android {
+  namespace "expo.modules.rvsamsungsalud"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+    // El SDK no usa data binding en tiempo de ejecución (solo trae un
+    // DataBinderMapperImpl vacío): para R8 en release
+    consumerProguardFiles 'proguard-rules.pro'
+  }
+  sourceSets {
+    main.java.srcDirs += conSdk ? 'src/conSdk/java' : 'src/sinSdk/java'
+  }
+}
+
+// Los tests de Kotlin corren SIEMPRE (no "UP-TO-DATE"), como en rv-reloj
+tasks.withType(Test).configureEach {
+  outputs.upToDateWhen { false }
+}
+
+dependencies {
+  if (conSdk) {
+    implementation files(aarSdk)
+    // Dependencia del SDK que el .aar local no declara (detectada con jdeps)
+    implementation "com.google.code.gson:gson:2.9.0"
+  }
+  testImplementation "junit:junit:4.13.2"
+}

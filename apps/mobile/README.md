@@ -43,7 +43,7 @@ npm start                # en adelante, alcanza con levantar el bundler
 - **Compilar en Windows: una sola puerta de entrada,** `scripts/android.ps1`:
   - `npm run android:compilar`: compila e instala con Gradle **desde `R:`** (JDK 21), arma el túnel `adb reverse` y arranca Metro **desde `C:`**; la app se abre sola apuntando a `localhost:8081`;
   - `npm run android:metro`: lo mismo sin recompilar, para cambios que son solo de JavaScript;
-  - `npm run android:test-nativo`: tests de Kotlin de `rv-reloj`; `scripts/android.ps1 gradle <tareas>` para cualquier otra tarea.
+  - `npm run android:test-nativo`: tests de Kotlin de `rv-reloj` y `rv-samsung-salud`; `scripts/android.ps1 gradle <tareas>` para cualquier otra tarea.
   - **Por qué Gradle en `R:` y Metro en `C:`:** Node "traduce" `R:` a la ruta real de `C:` cuando usa realpath nativo, que usa el autolinking. El caché de autolinking queda con rutas de `C:` y el codegen falla con *"different roots"*; el script deja que Gradle lo regenere y después lo reescribe a `R:`. Los módulos de Expo también llegan con `C:`, así que Kotlin compila sin caché incremental. Metro, en cambio, no encuentra `@rv/client` (un enlace a `C:`) si corre desde `R:`.
   - **Por qué el túnel:** el firewall de Windows no deja entrar a Node desde la red, así que el teléfono llega a Metro como `localhost` por adb. El gateway (puerto 3000) sí es accesible por la red si el Wi-Fi está como **Privada**.
   - No se usan `npm run android` ni `expo run:android`. Si cambia `app.config.js` (permisos, plugins), antes hay que regenerar el proyecto con `npx expo prebuild --platform android`.
@@ -59,6 +59,17 @@ npm start                # en adelante, alcanza con levantar el bundler
 3. En `services/notifications/.env.example`, cambiar `PUSH_PROVIDER=fcm` y reiniciar: `docker compose up -d notifications`.
 
 Sin estos pasos, la app funciona igual: los recordatorios son locales y el backend usa el push simulado (stub).
+
+### Activar la presión con el reloj (Samsung Health Data SDK, Fase 6R.5b)
+La presión automática es el **agregado** en los Samsung compatibles; la carga manual es la base y funciona siempre (regla 7.5, `docs/decision-fase6.md` §13).
+1. **El SDK no se versiona** (D4, hasta revisar su licencia). Descargar **Samsung Health Data SDK v1.1.0** desde [developer.samsung.com/health/data](https://developer.samsung.com/health/data/overview.html) y copiar `libs/samsung-health-data-api-1.1.0.aar` en `modules/rv-samsung-salud/android/libs/`, que está en `.gitignore`.
+2. Compilar (`npm run android:compilar`). **Sin el `.aar` la app compila igual:** el módulo usa su versión vacía (`src/sinSdk`), responde `sin_sdk` y en "Hoy" no aparece "Medir mi presión con el reloj". Gradle lo avisa con un *warning*.
+3. **En el teléfono (puesta en marcha supervisada, `docs/instrumento-piloto.md` §7):**
+   - calibrar Samsung Health Monitor con un tensiómetro de brazalete (cada 4 semanas);
+   - activar en Samsung Health el **modo desarrollador de lectura**: Ajustes → Acerca de Samsung Health → tocar la versión unas 10 veces → *Developer Mode (Samsung Health Data SDK)* → *Developer Mode for Data Read*. Los campos de paquete y código de acceso quedan **vacíos**: son para escribir datos, y la app solo lee.
+4. En la app: "Medir mi presión con el reloj" → "Conectar Samsung Health" → otorgar **solo** la lectura de presión.
+
+Requisitos: Samsung Health 6.30.2 o posterior y Android 10 o posterior (`minSdkVersion` 29 desde la 6R.5b, D3). Equipo probado: Galaxy A52 (Android 13) con un Galaxy Watch 4. En un Galaxy A55 la medición no llegaba a Samsung Health: es la sincronización de Samsung Health Monitor, una capa anterior al SDK.
 
 ## Tests
 
@@ -303,6 +314,25 @@ Requiere el teléfono **recompilado** (el módulo `rv-reloj` suma un servicio, W
 | 9 | Cerrar sesión en la app y provocar una caída | No se sube (el token se borró del almacenamiento seguro). Al volver a entrar y sincronizar, sale por el respaldo de JavaScript, con el mismo `detectado_en`, sin duplicarse |
 | 10 | Caída con la app **abierta** | Llega una sola vez aunque corran los dos caminos (el nativo y el respaldo de JavaScript) |
 
+## Prueba manual de la presión con el reloj (checklist de la Fase 6R.5)
+
+Requiere el **Galaxy A52** (o un Samsung donde la medición llegue a Samsung Health), la app **recompilada con el `.aar`**, el Galaxy Watch 4 **calibrado**, el **modo desarrollador de lectura** activado y una cuenta de prueba con un acompañante. Se mide con el reloj; no hace falta el tensiómetro, salvo para calibrar.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Abrir "Hoy" | Aparece "Medir mi presión con el reloj", debajo de "Cargar mi presión" |
+| 2 | Entrar y tocar "Conectar Samsung Health" | Se abre la pantalla de permisos de **Samsung Health**, que pide **solo** la presión arterial. Al aceptar, la app muestra los 3 pasos y "Ya me medí" |
+| 3 | Con el modo desarrollador **apagado**, volver a entrar | "Falta un ajuste en Samsung Health…": no se cierra ni muestra un error técnico. Volver a encenderlo |
+| 4 | Medirse con el reloj (Samsung Health Monitor → Presión arterial → Medir) y tocar "Ya me medí" | "Listo, recibimos tu medición." **Ningún valor** en pantalla (regla 7.1) |
+| 5 | En el panel del acompañante → Salud | La medición, con los mismos números que mostró el reloj y el origen "Reloj (Samsung Health Monitor)" |
+| 6 | Tocar "Ya me medí" otra vez y sincronizar varias veces | En el panel sigue habiendo **una sola** fila para esa medición (uid estable, sin duplicados) |
+| 7 | **Modo avión** en el teléfono, medirse y tocar "Ya me medí" | "Listo, recibimos tu medición. Se envía sola cuando vuelva la conexión." Quitar el modo avión: llega al panel |
+| 8 | Medirse con la app **cerrada** y abrirla después | La medición llega sola al sincronizar (al abrir o al volver a primer plano) |
+| 9 | Cargar una presión **a mano** desde "Cargar mi presión" | Sigue funcionando igual. En el panel aparece con el origen "Carga manual" |
+| 10 | Recalibrar Samsung Health Monitor con el brazalete y sincronizar | **No** llegan mediciones nuevas por la calibración: los valores del brazalete no quedan como mediciones (confirmado por Ignacio el 2026-11-12) |
+| 11 | En Samsung Health, revocar el permiso de Recordatorio Vital | La app vuelve a ofrecer "Conectar Samsung Health" y no trae más mediciones |
+| 12 | Cerrar sesión y volver a entrar | La primera sincronización vuelve a leer 30 días; el panel no duplica lo que ya tenía |
+
 ## Estructura
 
 La lógica que no depende de la plataforma vive en **`packages/client` (`@rv/client`)** y la comparte con el panel web: cliente API con refresh automático, endpoints, sesión, controlador de auth, validaciones, mapeo del feed y lógica del cuidador. La app la usa como dependencia `file:` y Metro vigila esa carpeta (`metro.config.js`).
@@ -321,7 +351,7 @@ src/
 ├── estudio/   # instrumentación del piloto: sesión, tareas, toques fallidos, CSV (Fase 8.2b)
 ├── accesibilidad/ # nivel local y conciliación con auth, selector con vista previa (Fase 8)
 ├── asistente/ # conversación con el asistente (Fase 7.6) y contexto mínimo
-├── salud/     # botón de ayuda, ubicación opcional, carga manual de presión (FormularioPresion), plataforma
+├── salud/     # botón de ayuda, ubicación opcional, carga manual de presión (FormularioPresion), presión con el reloj (PresionReloj), plataforma
 ├── feed/      # componentes de la lista del día y aviso de sincronización
 ├── contrato/  # test de contrato contra el backend real (npm run test:contrato)
 └── ui/        # componentes base accesibles y tema
@@ -342,6 +372,12 @@ src/
   - si el reloj del teléfono estuviera adelantado más de 5 min, el servidor rechaza el instante como futuro: el pedido queda rechazado y la pantalla igual ofrece la llamada (los teléfonos Android toman la hora de la red, así que es poco probable);
   - en iOS no se muestra, por el alcance del piloto (todo se valida en Android). El botón no depende del reloj ni de Health Connect; habilitarlo en iOS es **trabajo futuro**: cambiar `BOTON_AYUDA_DISPONIBLE` en `src/salud/plataforma.js` y validarlo en un iPhone;
   - no llama a servicios de emergencia (107 / 911): esa integración queda **fuera de alcance**, como trabajo futuro. El botón avisa a los acompañantes y, sin red, ofrece llamarlos.
+- **Presión con el reloj (Fase 6R.5b):**
+  - solo en Samsung Galaxy con Samsung Health y un Galaxy Watch con Samsung Health Monitor, calibrado cada 4 semanas con un brazalete (regla 7.7). La carga manual es la base de todo participante;
+  - el piloto usa el **modo desarrollador de lectura** de Samsung Health, que se activa en cada teléfono. Distribuirla requiere la asociación de socio de Samsung (trabajo futuro, con la dependencia abierta de confirmar que incluye la presión);
+  - la app no abre Samsung Health Monitor en el reloj: Android no permite abrir una app del reloj desde el teléfono si esa app no lo prevé. La pantalla explica los pasos;
+  - la lectura en segundo plano depende de que Samsung Health responda con la app cerrada. Si no responde, la medición llega al abrir la app (paso 8 del checklist);
+  - el teléfono recuerda los `uid` de 7 días de mediciones ya enviadas (sin valores) para no reenviarlas; aunque se reenviaran, el servidor no duplica.
 - **Pulso del reloj (Fase 6R.2b):**
   - el reloj (`apps/watch`) deja cada medición como un DataItem de la Wearable Data Layer en `/rv/pulso/<id_origen>`. El formato está fijado en `contratos/datalayer/pulso-v1.json`, que verifican los tests de los dos lados;
   - el módulo Expo local `modules/rv-reloj` (Kotlin, solo Android) los **lee y los borra**, sin interpretarlos. Decodificar y validar es tarea de `decodificarPulsoReloj` de `@rv/client`;

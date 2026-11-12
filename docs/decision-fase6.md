@@ -387,6 +387,8 @@ No es un recurso de un solo teléfono, sino un camino que escala:
 | D7 | Las columnas de la tabla de controles de presión (6R.6) las define Ignacio |
 | D8 | El recordatorio de medición no escala al acompañante en esta etapa |
 | D9 | La guía de preparación va solo en el teléfono en esta etapa |
+| — | **Pantalla propia (ajuste de la 6R.5b):** "Presión con el reloj" es una pantalla aparte, a la que se entra desde "Hoy", y no una tarjeta dentro de "Mi presión". "Mi presión" es la tarea instrumentada `cargar_presion` del piloto, y medir con el reloj desde ahí contaría como un abandono de la carga manual |
+| — | **Sin botón para abrir Samsung Health Monitor (ajuste de la 6R.5b):** Android no permite abrir una app del reloj desde el teléfono si esa app no lo prevé. La pantalla explica los 3 pasos en el reloj y ofrece "Ya me medí" |
 | — | **Tiempo:** el filtro del SDK trabaja con hora local. La conversión entre hora local e instante usa el `zoneOffset` de cada lectura. Los horarios del recordatorio (6R.6) usan la zona horaria del usuario que guarda `auth` |
 
 ### 13.6 Límites que se declaran

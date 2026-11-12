@@ -13,6 +13,11 @@ export const CLAVES = {
   TELEMETRIA_ACCESIBILIDAD: 'telemetria_accesibilidad',
   SUGERENCIA_SILENCIADA_HASTA: 'sugerencia_silenciada_hasta',
   R1_EVALUADA: 'accesibilidad_r1_evaluada',
+  // Fase 6R.5b: presión automática desde Samsung Health. La marca de la última
+  // lectura y los uid ya encolados de la ventana de 7 días (JSON {uid: medido_en},
+  // sin valores de salud), para no reenviar lo que el servidor ya tiene.
+  SAMSUNG_MARCA: 'samsung_ultima_lectura',
+  SAMSUNG_VISTOS: 'samsung_uids_vistos',
 };
 
 export async function leer(db, clave) {

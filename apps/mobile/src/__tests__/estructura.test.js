@@ -13,6 +13,7 @@ import { TarjetaRecordatorio } from '../feed/TarjetaRecordatorio';
 import { PedidoDeAyuda } from '../salud/PedidoDeAyuda';
 import { ExplicacionAyuda } from '../salud/ExplicacionAyuda';
 import { FormularioPresion } from '../salud/FormularioPresion';
+import { PresionReloj } from '../salud/PresionReloj';
 import { Conversacion } from '../asistente/Conversacion';
 import { TarjetaSugerencia } from '../accesibilidad/TarjetaSugerencia';
 import { TarjetaCambioRemoto } from '../accesibilidad/TarjetaCambioRemoto';
@@ -52,6 +53,8 @@ jest.mock('../sync', () => {
       ayudaExplicada: async () => false,
       sugerenciaAccesibilidad: async () => null,
       perfilAccesibilidad: async () => ({ nivel: 'estandar', cambio_remoto: null }),
+      // Sin Samsung Health: "Hoy" queda igual a su referencia
+      estadoSamsung: async () => 'no_disponible',
       suscribir: () => () => {},
       sincronizar: async () => ({}),
       confirmar: async () => true,
@@ -105,6 +108,10 @@ const CASOS = {
   formulario_presion: {
     ui: () => <FormularioPresion onGuardar={nada} onVolver={nada} />,
     listo: 'Pulso (opcional)',
+  },
+  presion_reloj: {
+    ui: () => <PresionReloj estado="listo" onConectar={nada} onBuscar={nada} onCargarAMano={nada} onVolver={nada} />,
+    listo: 'Ya me medí',
   },
   conversacion: {
     ui: () => <Conversacion enviar={nada} contexto={nada} hablar={nada} detener={nada} acompanantes={nada} llamar={nada} />,
