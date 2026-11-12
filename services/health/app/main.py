@@ -1,4 +1,5 @@
-"""Servicio health: presión arterial (vía Health Connect) y caídas.
+"""Servicio health: presión arterial (carga manual o Galaxy Watch con Samsung
+Health Monitor, regla 7.5), pulso del reloj propio y caídas.
 Esquema aislado y cifrado (regla 7.4). No diagnostica (regla 7.1).
 
 Rutas públicas (a través del gateway, prefijo /salud):

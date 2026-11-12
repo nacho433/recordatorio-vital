@@ -72,15 +72,18 @@ def test_ingesta_idempotente_por_id_origen(db):
     assert db.execute("SELECT count(*) FROM health.vital_readings").fetchone()[0] == 1
 
 
-@pytest.mark.parametrize("fuente", ["carga_manual", "ble_estandar", "reloj_wear_os", "health_connect_samsung"])
+@pytest.mark.parametrize("fuente", [
+    "carga_manual", "ble_estandar", "reloj_wear_os", "samsung_health_monitor", "health_connect_samsung"])
 def test_fuente_admite_el_vocabulario_de_la_6r(db, fuente):
-    # health_connect_samsung queda como valor histórico (regla 7.5, docs/decision-fase6.md)
+    # samsung_health_monitor: presión automática (6R.5, docs/decision-fase6.md §13);
+    # health_connect_samsung queda como valor histórico
     assert _lectura(db, fuente=fuente) is not None
 
 
-def test_fuente_rechaza_valores_fuera_del_vocabulario(db):
+@pytest.mark.parametrize("fuente", ["samsung_health", "samsung_health_sdk", "health_connect"])
+def test_fuente_rechaza_valores_fuera_del_vocabulario(db, fuente):
     with pytest.raises(psycopg.errors.CheckViolation):
-        _lectura(db, fuente="samsung_health_monitor")
+        _lectura(db, fuente=fuente)
 
 
 def test_fuente_rige_en_las_dos_particiones(db):

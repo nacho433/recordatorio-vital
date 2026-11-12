@@ -14,7 +14,7 @@ from app.bus import TENDENCIA_PA_RIESGO
 from app.datos import repos
 from app.main import create_app
 from app.seguridad.cifrado import Cifrador
-from app.tendencia import Lectura, analizar, nivel_de, theil_sen
+from app.tendencia import Lectura, analizar, nivel_de, serie_continua, theil_sen
 from tests.db import TEST_DATABASE_URL
 
 AHORA = datetime(2026, 10, 20, 12, 0, tzinfo=timezone.utc)
@@ -58,6 +58,43 @@ def test_bajada_sostenida_tambien_alerta():
 
 def test_un_pico_aislado_no_alerta():
     assert analizar(serie(pico=(3, 45)), AHORA) is None
+
+
+# --- Serie de una sola fuente (6R.5, D2) ----------------------------------------
+
+def con_fuente(lecturas, fuente, desde=None):
+    """Cambia la fuente de las lecturas a partir de `desde` (todas si es None)."""
+    return [Lectura(l.medido_en, l.sistolica, l.diastolica, fuente if desde is None or l.medido_en >= desde else l.fuente)
+            for l in lecturas]
+
+
+def test_serie_continua_es_la_de_la_fuente_mas_reciente():
+    t = [AHORA - timedelta(days=d) for d in (5, 4, 3, 2, 1)]
+    lecturas = [Lectura(t[0], 120, 80, "carga_manual"), Lectura(t[1], 121, 80, "samsung_health_monitor"),
+                Lectura(t[2], 122, 80, "carga_manual"), Lectura(t[4], 124, 80, "carga_manual"),
+                Lectura(t[3], 123, 80, "carga_manual")]  # desordenadas a propósito
+    assert [l.medido_en for l in serie_continua(lecturas)] == [t[2], t[3], t[4]]
+    assert serie_continua([]) == []
+
+
+def test_un_cambio_de_fuente_no_genera_una_tendencia_falsa():
+    # 4 semanas cargadas a mano y la última con el reloj, 20 mmHg más arriba: es el
+    # cambio de método, no de la persona. Sin base de la misma fuente, no hay alerta.
+    cambio = AHORA - timedelta(days=7)
+    assert analizar(con_fuente(serie(cambio_sis=20), "samsung_health_monitor", desde=cambio), AHORA) is None
+
+
+def test_la_tendencia_se_detecta_dentro_de_la_serie_de_samsung():
+    t = analizar(con_fuente(serie(cambio_sis=20), "samsung_health_monitor"), AHORA)
+    assert t is not None and t.direccion == "subida" and t.nivel == "alto"
+
+
+def test_lecturas_viejas_de_otra_fuente_no_cortan_una_serie_completa():
+    # Mediciones a mano de hace más de 35 días quedan fuera de la ventana: no cortan
+    # la serie del reloj, que alcanza sola para la base y la semana reciente
+    viejas = [Lectura(AHORA - timedelta(days=40 + d), 125, 80, "carga_manual") for d in range(5)]
+    t = analizar(viejas + con_fuente(serie(cambio_sis=20), "samsung_health_monitor"), AHORA)
+    assert t is not None and t.direccion == "subida"
 
 
 def test_dos_dias_altos_de_siete_no_son_sostenidos():
@@ -113,7 +150,7 @@ def cif():
 def cargar(db, cif, uid, lecturas):
     filas = [{
         "id_origen": f"lectura-{i}",
-        "fuente": "carga_manual",
+        "fuente": l.fuente,
         "sistolica_enc": cif.cifrar_numero(l.sistolica, columna="sistolica_enc", user_id=uid),
         "diastolica_enc": cif.cifrar_numero(l.diastolica, columna="diastolica_enc", user_id=uid),
         "frecuencia_cardiaca_enc": None,
@@ -154,6 +191,15 @@ def test_las_lecturas_de_solo_pulso_no_entran_en_la_tendencia(db, cif):
     assert len(lecturas) == len(serie(semilla=3))  # solo las de presión
     res = trabajos.ciclo_tendencia(db, cif, BusFalso(), AHORA)
     assert res["alertas"] == 0  # la serie de presión es estable: el pulso no la altera
+
+
+def test_el_job_no_alerta_por_un_cambio_de_fuente(db, cif):
+    # Mismo caso que el análisis, pero de punta a punta: la fuente sale de la base
+    uid = str(uuid.uuid4())
+    cargar(db, cif, uid, con_fuente(serie(cambio_sis=20), "samsung_health_monitor", desde=AHORA - timedelta(days=7)))
+    assert {l.fuente for l in trabajos.lecturas_descifradas(db, cif, uid, AHORA - timedelta(days=60), AHORA)} == {
+        "carga_manual", "samsung_health_monitor"}
+    assert trabajos.ciclo_tendencia(db, cif, BusFalso(), AHORA)["alertas"] == 0
 
 
 def test_no_se_repite_dentro_de_7_dias(db, cif):

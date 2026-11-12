@@ -14,6 +14,13 @@ Por separado para sistólica y diastólica:
 Nivel por |z|: 1,5 a 2 bajo, 2 a 3 medio, 3 o más alto. Detecta subidas y
 bajadas: en adultos mayores, la hipotensión sostenida también es relevante.
 
+Serie de una sola fuente (6R.5, decisión D2 en docs/decision-fase6.md §13):
+se analiza solo la serie continua de la fuente de la lectura más reciente,
+hacia atrás hasta la primera lectura de otra fuente. Dos métodos de medición
+(tensiómetro cargado a mano y reloj con Samsung Health Monitor) tienen sesgos
+distintos: mezclarlos, o comparar uno contra el otro, podría inventar una
+"tendencia" que solo es el cambio de método.
+
 Sin dependencias: con pocas decenas de lecturas, la biblioteca estándar alcanza.
 """
 from dataclasses import dataclass
@@ -35,6 +42,7 @@ class Lectura:
     medido_en: datetime
     sistolica: int
     diastolica: int
+    fuente: str = "carga_manual"
 
 
 @dataclass(frozen=True)
@@ -75,10 +83,24 @@ def _evaluar_serie(base: list[float], reciente: list[float], puntos: list[tuple[
     return z
 
 
+def serie_continua(lecturas: list[Lectura]) -> list[Lectura]:
+    """Las lecturas de la fuente de la más reciente, hacia atrás hasta la primera
+    de otra fuente (en orden cronológico)."""
+    ordenadas = sorted(lecturas, key=lambda l: l.medido_en)
+    if not ordenadas:
+        return []
+    fuente = ordenadas[-1].fuente
+    inicio = len(ordenadas)
+    while inicio > 0 and ordenadas[inicio - 1].fuente == fuente:
+        inicio -= 1
+    return ordenadas[inicio:]
+
+
 def analizar(lecturas: list[Lectura], ahora: datetime) -> Tendencia | None:
     """Tendencia sostenida de la última semana respecto de la base personal, o None."""
     inicio_reciente = ahora - VENTANA_RECIENTE
     inicio_base = inicio_reciente - VENTANA_BASE
+    lecturas = serie_continua([l for l in lecturas if inicio_base <= l.medido_en <= ahora])
     base = [l for l in lecturas if inicio_base <= l.medido_en < inicio_reciente]
     reciente = [l for l in lecturas if inicio_reciente <= l.medido_en <= ahora]
     if len(base) < MIN_BASE or len(reciente) < MIN_RECIENTE:

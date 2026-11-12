@@ -1,5 +1,7 @@
 """Lecturas de salud (regla 7.5): presión cargada a mano desde un tensiómetro
-(6R.1) y pulso medido a demanda en el reloj (6R.2b).
+(6R.1, la base), presión del Galaxy Watch con Samsung Health Monitor leída con
+el Samsung Health Data SDK (6R.5, el agregado) y pulso medido a demanda en el
+reloj propio (6R.2b). Cada lectura se devuelve con su fuente.
 Se guardan cifradas y se devuelven como dato, sin interpretación clínica (regla 7.1)."""
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
@@ -16,7 +18,10 @@ from app.seguridad.tokens import Usuario, requiere_rol, usuario_actual
 router = APIRouter()
 
 MAX_RANGO = timedelta(days=92)
-LEYENDA = "Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica."
+# Neutra respecto de la fuente (cada lectura dice la suya). La app no es un
+# dispositivo médico: muestra el dato tal como llegó (reglas 7.1 y 7.5).
+LEYENDA = ("Mediciones registradas con su origen (tensiómetro cargado a mano o reloj con "
+           "Samsung Health Monitor); no reemplazan la consulta médica.")
 
 
 @router.post("/salud/lecturas", status_code=201)

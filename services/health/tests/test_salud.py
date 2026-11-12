@@ -78,7 +78,8 @@ def test_lecturas_se_guardan_cifradas_y_se_leen_descifradas(cliente, db):
     r = cliente.get(f"/salud/users/{uid}/lecturas", headers=auth(uid))
     assert r.status_code == 200
     cuerpo = r.json()
-    assert "cargada a mano" in cuerpo["leyenda"] and "no reemplaza" in cuerpo["leyenda"]
+    assert "cargado a mano" in cuerpo["leyenda"] and "Samsung Health Monitor" in cuerpo["leyenda"]
+    assert "no reemplazan la consulta médica" in cuerpo["leyenda"]
     assert [(l["sistolica"], l["diastolica"], l["frecuencia_cardiaca"], l["fuente"]) for l in cuerpo["lecturas"]] == [
         (128, 82, 70, "carga_manual"), (135, 88, None, "carga_manual")]
 
@@ -112,6 +113,53 @@ def test_pulso_del_reloj_es_idempotente_por_id_origen(cliente, db):
     cliente.post("/salud/lecturas", json={"lecturas": [lectura]}, headers=auth(uid))
     assert cliente.post("/salud/lecturas", json={"lecturas": [lectura]}, headers=auth(uid)).json()["repetidas"] == 1
     assert db.execute("SELECT count(*) FROM health.vital_readings").fetchone()[0] == 1
+
+
+# --- Presión automática: Galaxy Watch con Samsung Health Monitor (6R.5) --------
+
+UID_SAMSUNG = "b9d6d5bb-1be0-448b-87a4-af8e389a55b8"  # forma del uid de Samsung Health
+
+
+def samsung(id_origen=UID_SAMSUNG, sis=113, dia=72, fc=86, minutos=20):
+    lectura = {"id_origen": id_origen, "fuente": "samsung_health_monitor", "sistolica": sis, "diastolica": dia,
+               "medido_en": hace(minutos)}
+    if fc is not None:
+        lectura["frecuencia_cardiaca"] = fc
+    return lectura
+
+
+def test_presion_de_samsung_se_guarda_cifrada_con_su_fuente(cliente, db):
+    uid = str(uuid.uuid4())
+    r = cliente.post("/salud/lecturas", json={"lecturas": [samsung(), samsung(str(uuid.uuid4()), 110, 70, None, 21)]},
+                     headers=auth(uid))
+    assert r.status_code == 201 and r.json()["nuevas"] == 2
+    for sis, dia in db.execute("SELECT sistolica_enc, diastolica_enc FROM health.vital_readings").fetchall():
+        assert es_ilegible(bytes(sis), "113") or es_ilegible(bytes(sis), "110")
+        assert es_ilegible(bytes(dia), "72") or es_ilegible(bytes(dia), "70")
+    leidas = cliente.get(f"/salud/users/{uid}/lecturas", headers=auth(uid)).json()["lecturas"]
+    assert [(l["sistolica"], l["diastolica"], l["frecuencia_cardiaca"], l["fuente"]) for l in leidas] == [
+        (110, 70, None, "samsung_health_monitor"), (113, 72, 86, "samsung_health_monitor")]
+
+
+def test_presion_de_samsung_es_idempotente_por_su_uid(cliente, db):
+    # El motor relee una ventana de 7 días: la misma medición vuelve con el mismo uid
+    uid, lectura = str(uuid.uuid4()), samsung()
+    cliente.post("/salud/lecturas", json={"lecturas": [lectura]}, headers=auth(uid))
+    assert cliente.post("/salud/lecturas", json={"lecturas": [lectura]}, headers=auth(uid)).json()["repetidas"] == 1
+    assert db.execute("SELECT count(*) FROM health.vital_readings").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize("cambio", [
+    {"sistolica": None},                     # la presión de Samsung llega completa
+    {"diastolica": None},
+    {"sistolica": 70, "diastolica": 72},     # incoherente
+    {"sistolica": 301},                      # rango técnico (los mismos que la carga manual)
+    {"frecuencia_cardiaca": 10},
+    {"id_origen": "no-es-un-uuid"},
+])
+def test_presion_de_samsung_invalida_400(cliente, cambio):
+    r = cliente.post("/salud/lecturas", json={"lecturas": [{**samsung(), **cambio}]}, headers=auth(str(uuid.uuid4())))
+    assert r.status_code == 400 and r.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_lecturas_son_idempotentes(cliente, db):

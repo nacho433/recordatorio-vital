@@ -9,12 +9,13 @@ const rel = (nivel_permiso) => ({
 });
 
 const PRESION = {
-  leyenda: 'Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica.',
+  leyenda: 'Mediciones registradas con su origen (tensiómetro cargado a mano o reloj con Samsung Health Monitor); no reemplazan la consulta médica.',
   desde: '2026-09-15T12:00:00.000Z',
   hasta: '2026-10-15T12:00:00.000Z',
   lecturas: [
     { id: 'l1', medido_en: '2026-10-10T09:00:00.000Z', sistolica: 132, diastolica: 84, frecuencia_cardiaca: null, fuente: 'carga_manual' },
     { id: 'l2', medido_en: '2026-10-14T21:30:00.000Z', sistolica: 127, diastolica: 81, frecuencia_cardiaca: null, fuente: 'health_connect_samsung' },
+    { id: 'l3', medido_en: '2026-10-15T08:00:00.000Z', sistolica: 118, diastolica: 76, frecuencia_cardiaca: 70, fuente: 'samsung_health_monitor' },
   ],
 };
 const CAIDAS = [
@@ -51,7 +52,7 @@ const abrir = async (opciones, socket) => {
 describe('salud: presión', { timeout: 20000 }, () => {
   it('pide 30 días y muestra la leyenda fija de no reemplazo', async () => {
     const { endpoints } = await abrir();
-    expect(screen.getByText('Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica.')).toBeInTheDocument();
+    expect(screen.getByText(PRESION.leyenda)).toBeInTheDocument();
     const [id, { desde, hasta }] = endpoints.lecturasPresion.mock.calls[0];
     expect(id).toBe('a1');
     expect(Date.parse(hasta) - Date.parse(desde)).toBe(30 * 24 * 3600 * 1000);
@@ -61,14 +62,15 @@ describe('salud: presión', { timeout: 20000 }, () => {
     await abrir();
     const tabla = screen.getByRole('table', { name: 'Lecturas de presión' });
     const filas = within(tabla).getAllByRole('row').slice(1);
-    expect(filas.map((f) => within(f).getAllByRole('cell').slice(1).map((c) => c.textContent))).toEqual([['132', '84', 'Carga manual'], ['127', '81', 'Reloj (anterior)']]);
+    expect(filas.map((f) => within(f).getAllByRole('cell').slice(1).map((c) => c.textContent))).toEqual([
+      ['132', '84', 'Carga manual'], ['127', '81', 'Reloj (anterior)'], ['118', '76', 'Reloj (Samsung Health Monitor)']]);
   });
 
   it('las lecturas de solo pulso del reloj no entran en la presión (el panel no muestra pulso todavía)', async () => {
     const pulso = { id: 'p1', medido_en: '2026-10-12T10:00:00.000Z', sistolica: null, diastolica: null, frecuencia_cardiaca: 70, fuente: 'reloj_wear_os' };
     await abrir({ presion: { ...PRESION, lecturas: [...PRESION.lecturas, pulso] } });
     const tabla = screen.getByRole('table', { name: 'Lecturas de presión' });
-    expect(within(tabla).getAllByRole('row').slice(1)).toHaveLength(2);
+    expect(within(tabla).getAllByRole('row').slice(1)).toHaveLength(3);
     expect(within(tabla).queryByText('Reloj')).not.toBeInTheDocument();
   });
 

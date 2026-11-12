@@ -12,6 +12,8 @@ MARGEN_RELOJ = timedelta(minutes=5)
 PARTICION_DESDE = datetime(2026, 1, 1, tzinfo=timezone.utc)
 PARTICION_HASTA = datetime(2028, 1, 1, tzinfo=timezone.utc)
 MAX_LOTE = 500
+# Fuentes que siempre traen la presión completa (el pulso es opcional)
+FUENTES_DE_PRESION = frozenset({"carga_manual", "samsung_health_monitor"})
 
 
 def _con_zona(valor: datetime) -> datetime:
@@ -35,11 +37,13 @@ class LecturaEntrada(Estricto):
     # UUID que genera el cliente UNA vez, al crear la lectura; los reintentos de
     # la cola offline reenvían el mismo (idempotencia, docs/decision-fase6.md)
     id_origen: UUID
-    # Procedencia (regla 7.5): carga manual (6R.1) o pulso del reloj (6R.2b).
-    # health_connect_samsung es histórico: ningún cliente lo escribe.
-    fuente: Literal["carga_manual", "reloj_wear_os"]
-    # La carga manual trae la presión completa; el reloj, solo el pulso (la
-    # presión queda en NULL SQL real, nunca el cifrado de un vacío)
+    # Procedencia (regla 7.5): carga manual (6R.1, la base), pulso del reloj
+    # propio (6R.2b) o presión del Galaxy Watch con Samsung Health Monitor, leída
+    # con el Samsung Health Data SDK (6R.5, el agregado; id_origen = el uid
+    # estable de Samsung Health). health_connect_samsung es histórico.
+    fuente: Literal["carga_manual", "reloj_wear_os", "samsung_health_monitor"]
+    # La presión (carga manual o Samsung) llega completa; el reloj propio, solo el
+    # pulso (la presión queda en NULL SQL real, nunca el cifrado de un vacío)
     sistolica: int | None = Field(default=None, ge=40, le=300)
     diastolica: int | None = Field(default=None, ge=20, le=200)
     frecuencia_cardiaca: int | None = Field(default=None, ge=20, le=250)
@@ -55,9 +59,9 @@ class LecturaEntrada(Estricto):
 
     @model_validator(mode="after")
     def _coherencia(self):
-        if self.fuente == "carga_manual":
+        if self.fuente in FUENTES_DE_PRESION:
             if self.sistolica is None or self.diastolica is None:
-                raise ValueError("la carga manual requiere la sistólica y la diastólica")
+                raise ValueError("una lectura de presión requiere la sistólica y la diastólica")
             if self.sistolica <= self.diastolica:
                 raise ValueError("la sistólica debe ser mayor que la diastólica")
         else:  # reloj_wear_os: el reloj no mide presión (regla 7.5)

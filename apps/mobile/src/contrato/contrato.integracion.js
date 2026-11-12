@@ -3,7 +3,7 @@
 // se ejecuta con `npm run test:contrato`.
 import {
   createApiClient, createEndpoints, createSession, aFilaLocal, rangoDelDia, NIVELES_ORDEN, perfilDeNivel, nivelDePerfil,
-  RANGOS_LECTURA, lecturaManualDesdeFormulario, validarLecturaManual,
+  RANGOS_LECTURA, lecturaManualDesdeFormulario, validarLecturaManual, lecturaDesdeSamsung, FUENTE_SAMSUNG,
 } from '@rv/client';
 import { crearDbDePrueba } from '../testing/sqlJsDb';
 import { createMotor } from '../sync/motor';
@@ -270,7 +270,7 @@ describe('contrato app ↔ backend', () => {
     expect((await adulto.endpoints.registrarLecturas(lote)).repetidas).toBe(1);
     const vistas = await cuidador.endpoints.lecturasPresion(rosa.id);
     expect(vistas.lecturas.map((l) => [l.sistolica, l.diastolica, l.frecuencia_cardiaca, l.fuente])).toEqual([[126, 81, 68, 'carga_manual']]);
-    expect(vistas.leyenda).toMatch(/cargada a mano.*no reemplaza/);
+    expect(vistas.leyenda).toMatch(/cargado a mano.*Samsung Health Monitor.*no reemplazan/);
     await expect(cuidador.endpoints.registrarLecturas(lote)).rejects.toMatchObject({ status: 403 });
 
     // Botón de ayuda: health publica health.caida_detectada y notifications avisa al cuidador
@@ -379,6 +379,26 @@ describe('contrato app ↔ backend', () => {
     const delReloj = lecturas.filter((l) => l.fuente === 'reloj_wear_os');
     expect(delReloj).toEqual([expect.objectContaining({ sistolica: null, diastolica: null, frecuencia_cardiaca: contrato.datos.frecuencia_cardiaca })]);
     expect(await db.getAllAsync('SELECT * FROM lecturas_pendientes')).toEqual([]);
+  });
+
+  it('presión automática (6R.5a): la medición de Samsung Health llega con su fuente y su uid no se duplica', async () => {
+    // Forma de lo que entrega el módulo nativo (prueba del 2026-11-12), con fecha reciente
+    const punto = { uid: crypto.randomUUID().toUpperCase(), sistolica: 113.0, diastolica: 72.0, pulso: 86, medido_en: new Date(Date.now() - 900000).toISOString() };
+    const lectura = lecturaDesdeSamsung(punto);
+    expect(lectura.fuente).toBe(FUENTE_SAMSUNG);
+    expect(await adulto.endpoints.registrarLecturas([lectura])).toEqual({ recibidas: 1, nuevas: 1, repetidas: 0 });
+    // La ventana de 7 días se relee: la misma medición vuelve con el mismo uid
+    expect((await adulto.endpoints.registrarLecturas([lecturaDesdeSamsung(punto)])).repetidas).toBe(1);
+
+    const { lecturas } = await cuidador.endpoints.lecturasPresion(rosa.id);
+    expect(lecturas.filter((l) => l.fuente === FUENTE_SAMSUNG)).toEqual([
+      expect.objectContaining({ sistolica: 113, diastolica: 72, frecuencia_cardiaca: 86 })]);
+    // Los rangos del cliente son los del servidor: el máximo técnico entra, uno más no se envía
+    const max = lecturaDesdeSamsung({ ...punto, uid: crypto.randomUUID(), sistolica: RANGOS_LECTURA.sistolica.max });
+    expect((await adulto.endpoints.registrarLecturas([max])).nuevas).toBe(1);
+    expect(lecturaDesdeSamsung({ ...punto, sistolica: RANGOS_LECTURA.sistolica.max + 1 })).toBeNull();
+    await expect(adulto.endpoints.registrarLecturas([{ ...lectura, id_origen: crypto.randomUUID(), sistolica: RANGOS_LECTURA.sistolica.max + 1 }]))
+      .rejects.toMatchObject({ status: 400 });
   });
 
   it('token de caídas (6R.4a): solo sirve para avisar una caída, que llega como automática y avisa al cuidador', async () => {

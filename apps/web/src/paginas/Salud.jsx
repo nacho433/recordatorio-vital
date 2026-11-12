@@ -1,8 +1,9 @@
 // Salud de una persona (Fase 6.4, ajustada en la 6R.1): presión de los últimos 30 días,
 // caídas (pedidos de ayuda) y alertas de salud.
 //
-// Regla 7.1: la presión se muestra como DATO, con la leyenda fija de que se
-// cargó a mano desde un tensiómetro y no reemplaza la consulta. Sin umbrales, sin líneas de referencia y sin
+// Regla 7.1: la presión se muestra como DATO, con la leyenda fija de que cada
+// medición tiene su origen y no reemplaza la consulta (6R.5: carga manual o
+// reloj con Samsung Health Monitor). Sin umbrales, sin líneas de referencia y sin
 // colores de "riesgo": el panel no interpreta los valores.
 //
 // Visualización: dos líneas (sistólica y diastólica) en un solo eje en mmHg,
@@ -25,11 +26,13 @@ import { useEventosDe } from '../tiempoReal/TiempoReal';
 import { textoDeEvento } from '../tiempoReal/textosDeEventos';
 import { Anuncios } from '../tiempoReal/Anuncios';
 
-export const LEYENDA = 'Medición cargada a mano desde un tensiómetro; no reemplaza la consulta médica.';
+export const LEYENDA =
+  'Mediciones registradas con su origen (tensiómetro cargado a mano o reloj con Samsung Health Monitor); no reemplazan la consulta médica.';
 
 // Procedencia de cada lectura (columna fuente, regla 7.5), en lenguaje simple
 export const ORIGEN = {
   carga_manual: 'Carga manual',
+  samsung_health_monitor: 'Reloj (Samsung Health Monitor)',
   ble_estandar: 'Tensiómetro Bluetooth',
   reloj_wear_os: 'Reloj',
   health_connect_samsung: 'Reloj (anterior)',
