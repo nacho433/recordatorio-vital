@@ -13,6 +13,7 @@ import { Persona } from './paginas/Persona';
 import { FormRemedio } from './paginas/FormRemedio';
 import { FormCita } from './paginas/FormCita';
 import { Avisos } from './paginas/Avisos';
+import { FormControlPresion } from './paginas/ControlesPresion';
 // La página de reportes trae la librería de gráficos: se carga recién al abrirla
 const Reporte = lazy(() => import('./paginas/Reporte').then((m) => ({ default: m.Reporte })));
 const Salud = lazy(() => import('./paginas/Salud').then((m) => ({ default: m.Salud })));
@@ -39,6 +40,9 @@ export function Rutas() {
           path="personas/:id/salud"
           element={<Suspense fallback={<p role="status">Cargando…</p>}><Salud /></Suspense>}
         />
+        {/* Controles de presión (6R.6b): requieren gestion_completa */}
+        <Route path="personas/:id/salud/controles/nuevo" element={<FormControlPresion />} />
+        <Route path="personas/:id/salud/controles/:controlId" element={<FormControlPresion />} />
         <Route path="alertas" element={<Alertas />} />
         <Route path="*" element={<NoEncontrada />} />
       </Route>

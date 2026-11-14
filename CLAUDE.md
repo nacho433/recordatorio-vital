@@ -316,6 +316,12 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - la adherencia sigue contando solo los remedios;
   - `@rv/client`: endpoints, formulario sin frecuencia por defecto, `VENTANA_MEDICION` y `estadoDeMedicion`;
   - el CHECK de `dias_semana` usa `cardinality(dias_semana) >= 1` (corrección de Ignacio): la base rechaza el arreglo vacío, no solo la API.
+- Hecho: C1 y C3 (Consenso Argentino de HTA 2025, `docs/decision-fase6.md` §13.8): la tendencia de presión se calcula solo con fuentes con brazalete, y la regla 7.5 suma "registro sí, evaluación no" para el reloj.
+- Hecho: 6R.6b, en tres commits (decisiones B1 a B5 y C2 en el plan):
+  - **6R.6b1:** referencia de brazalete en `health` (mediana de 30 días) y `verificarLecturaReloj` en `@rv/client`, con parámetros de calidad del dato y no de salud; aviso permanente y aviso de verificación del reloj;
+  - **6R.6b2, app:** cumplido automático en el teléfono (B1 y B2, también sobre un control ya omitido); alarma propia; tarjeta en "Hoy"; guía de preparación con la fuente SAHA y Consenso 2025, voz y descanso de 5 minutos salteable;
+  - **6R.6b3, panel:** sección "Controles de presión" con alta, edición y baja solo con `gestion_completa`, formulario sin frecuencia por defecto, historial de 14 días con y sin registro, y aviso permanente en las lecturas del reloj.
+- Checklists 6R.6 en `apps/mobile/README.md` y `apps/web/README.md`. Falta compilar el APK y correr la línea base en el A52.
 
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;

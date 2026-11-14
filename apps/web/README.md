@@ -95,3 +95,19 @@ Con el entorno levantado y una persona vinculada que ya tenga lecturas y un pedi
 | 5 | Con permiso "Solo ver" | No aparece "Marcar como atendida" |
 | 6 | Con "Ver y ayudar a cargar", "Marcar como atendida" → Aceptar | El estado pasa a "Atendida" |
 | 7 | Con la página abierta, pedir ayuda desde la app | Anuncio urgente y el pedido aparece en la lista sin recargar |
+
+## Prueba manual de los controles de presión (checklist de la Fase 6R.6)
+
+Requiere una persona vinculada con `gestion_completa` y otra con permiso de `lectura`, y la app del teléfono para cumplir los controles (checklist 6R.6 de `apps/mobile/README.md`).
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Salud de la persona → "Agregar un control de presión" | El formulario arranca **sin frecuencia elegida**, con el texto "La frecuencia la indica el médico" |
+| 2 | Guardar sin elegir la frecuencia | "Elegí la frecuencia que indicó el médico." No se guarda |
+| 3 | "Cada cierta cantidad de días" con 2, y guardar | En Salud aparece "Cada 2 días a las HH:MM · configurado por vos" |
+| 4 | Editarlo a "Algunos días de la semana" (lunes y jueves) | "Lunes y jueves a las HH:MM". El teléfono lo toma en su próxima sincronización |
+| 5 | Con la cuenta de **lectura** | Ve los controles y el historial, pero **no** "Agregar", "Editar" ni "Dar de baja". La dirección del formulario muestra "No tenés permiso para hacer cambios" |
+| 6 | Cumplir controles desde el teléfono (tensiómetro, reloj y "otro equipo") y dejar uno sin medir | En "¿Se midió?": "Se midió (con registro)", "Dijo que se midió (sin registro)" y "No se midió", en texto y sin colores de riesgo. No llega **ningún aviso** por el que no se midió |
+| 7 | Una lectura del reloj en la presión | En la tabla y en el tooltip: "Medición aproximada del reloj; para mayor precisión, se recomienda un tensiómetro de brazo." |
+| 8 | "Dar de baja" un control | Desaparece de la lista y el historial se conserva |
+| 9 | Reporte de adherencia | No cambió: los controles no cuentan como tomas |

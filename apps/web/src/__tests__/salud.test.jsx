@@ -26,7 +26,7 @@ const ALERTAS = [
   { id: 'h1', tipo: 'caida', nivel_riesgo: 'alto', ventana_inicio: null, ventana_fin: null, notificado: true, generado_en: '2026-10-15T10:00:01.000Z' },
 ];
 
-function setup({ permiso = 'lectura', presion = PRESION, caidas = CAIDAS, alertas = ALERTAS } = {}) {
+function setup({ permiso = 'lectura', presion = PRESION, caidas = CAIDAS, alertas = ALERTAS, controles = [], feed = [] } = {}) {
   return crearControlador({
     usuarioGuardado: CUIDADOR,
     endpoints: {
@@ -35,6 +35,10 @@ function setup({ permiso = 'lectura', presion = PRESION, caidas = CAIDAS, alerta
       caidas: vi.fn().mockResolvedValue(caidas),
       alertasSalud: vi.fn().mockResolvedValue(alertas),
       resolverCaida: vi.fn().mockResolvedValue({ ...CAIDAS[0], estado: 'resuelto' }),
+      // Controles de presión (6R.6b)
+      controlesPresion: vi.fn().mockResolvedValue(controles),
+      feed: vi.fn().mockResolvedValue(feed),
+      desactivarControlPresion: vi.fn().mockResolvedValue(undefined),
     },
   });
 }
@@ -63,7 +67,9 @@ describe('salud: presión', { timeout: 20000 }, () => {
     const tabla = screen.getByRole('table', { name: 'Lecturas de presión' });
     const filas = within(tabla).getAllByRole('row').slice(1);
     expect(filas.map((f) => within(f).getAllByRole('cell').slice(1).map((c) => c.textContent))).toEqual([
-      ['132', '84', 'Carga manual'], ['127', '81', 'Reloj (anterior)'], ['118', '76', 'Reloj (Samsung Health Monitor)']]);
+      ['132', '84', 'Carga manual'], ['127', '81', 'Reloj (anterior)'],
+      // la lectura del reloj lleva su aviso permanente (C2) junto al origen
+      ['118', '76', 'Reloj (Samsung Health Monitor)Medición aproximada del reloj; para mayor precisión, se recomienda un tensiómetro de brazo.']]);
   });
 
   it('las lecturas de solo pulso del reloj no entran en la presión (el panel no muestra pulso todavía)', async () => {
@@ -183,5 +189,122 @@ describe('salud: tendencia de presión (Fase 7.5)', { timeout: 20000 }, () => {
   it('sin alertas de tendencia no muestra la explicación', async () => {
     await abrir();
     expect(screen.queryByText(/La zona sombreada/)).toBeNull();
+  });
+});
+
+describe('salud: controles de presión (Fase 6R.6b)', { timeout: 20000 }, () => {
+  const CONTROLES = [
+    { id: 'k1', hora: '17:00', frecuencia_tipo: 'cada_n_dias', cada_n_dias: 2, dias_semana: null, fecha_inicio: '2026-10-01', creado_por: 'c1' },
+    { id: 'k2', hora: '09:30', frecuencia_tipo: 'dias_semana', cada_n_dias: null, dias_semana: [1, 4], fecha_inicio: '2026-10-05', creado_por: 'a1' },
+    { id: 'k3', hora: '20:00', frecuencia_tipo: 'cada_n_dias', cada_n_dias: 1, dias_semana: null, fecha_inicio: '2026-10-05', creado_por: 'otro' },
+  ];
+  const control = (id, iso, estado, canal = null) => ({ id, tipo_origen: 'medicion_presion', origen_id: 'k1', programado_para: iso, estado, canal_confirmacion: canal });
+  const FEED = [
+    control('m1', '2026-10-12T20:00:00.000Z', 'confirmado', 'automatico'),
+    control('m2', '2026-10-13T20:00:00.000Z', 'confirmado', 'toque'),
+    control('m3', '2026-10-14T20:00:00.000Z', 'omitido'),
+    { id: 't1', tipo_origen: 'medicacion', programado_para: '2026-10-14T11:00:00.000Z', estado: 'confirmado' },
+  ];
+
+  it('lista los controles en lenguaje simple, con quién los configuró', async () => {
+    await abrir({ controles: CONTROLES });
+    const seccion = screen.getByRole('heading', { name: 'Controles de presión' }).closest('section');
+    expect(seccion.textContent).toContain('Cada 2 días a las 17:00');
+    expect(seccion.textContent).toContain('Lunes y jueves a las 09:30');
+    expect(seccion.textContent).toContain('configurado por vos');
+    expect(seccion.textContent).toContain('configurado por Rosa Pérez');
+    expect(seccion.textContent).toContain('configurado por otro acompañante');
+    expect(seccion.textContent).toContain('La frecuencia la indica el médico');
+  });
+
+  it('el historial distingue con registro, sin registro y no medido, sin colores de riesgo', async () => {
+    const { endpoints } = await abrir({ controles: CONTROLES, feed: FEED });
+    const [, { from, to }] = endpoints.feed.mock.calls[0];
+    expect(Date.parse(to) - Date.parse(from)).toBe(14 * 24 * 3600 * 1000);
+    const tabla = screen.getByRole('table', { name: /Controles de presión de los últimos 14 días/ });
+    const filas = within(tabla).getAllByRole('row').slice(1).map((f) => within(f).getAllByRole('cell')[1].textContent);
+    // más reciente primero; la toma de remedio no aparece
+    expect(filas).toEqual(['No se midió', 'Dijo que se midió (sin registro)', 'Se midió (con registro)']);
+    expect(tabla.closest('section').textContent).not.toMatch(/riesgo|peligro|alta|hipert/i);
+  });
+
+  it('con permiso de lectura solo se ve: no se puede agregar, editar ni dar de baja', async () => {
+    await abrir({ controles: CONTROLES });
+    expect(screen.queryByRole('link', { name: 'Agregar un control de presión' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dar de baja' })).toBeNull();
+  });
+
+  it('con gestion_completa: agregar, editar y dar de baja', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { endpoints } = await abrir({ permiso: 'gestion_completa', controles: CONTROLES.slice(0, 1) });
+    expect(screen.getByRole('link', { name: 'Agregar un control de presión' })).toHaveAttribute('href', '/personas/a1/salud/controles/nuevo');
+    expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/personas/a1/salud/controles/k1');
+    await userEvent.click(screen.getByRole('button', { name: 'Dar de baja' }));
+    await waitFor(() => expect(endpoints.desactivarControlPresion).toHaveBeenCalledWith('a1', 'k1'));
+  });
+
+  it('las lecturas del reloj llevan su aviso permanente', async () => {
+    const reloj = { id: 'l4', medido_en: '2026-10-15T09:00:00.000Z', sistolica: 121, diastolica: 79, frecuencia_cardiaca: 70, fuente: 'samsung_health_monitor' };
+    await abrir({ presion: { ...PRESION, lecturas: [...PRESION.lecturas, reloj] } });
+    const tabla = screen.getByRole('table', { name: 'Lecturas de presión' });
+    const fila = within(tabla).getAllByRole('row').find((f) => f.textContent.includes('121'));
+    expect(fila.textContent).toContain('Medición aproximada del reloj; para mayor precisión, se recomienda un tensiómetro de brazo.');
+    expect(screen.getByText(/^Lecturas del reloj: Medición aproximada/)).toBeInTheDocument();
+  });
+});
+
+describe('formulario de control de presión (Fase 6R.6b)', { timeout: 20000 }, () => {
+  const abrirForm = (ruta, { permiso = 'gestion_completa', controles = [] } = {}) => {
+    const s = setup({ permiso, controles });
+    Object.assign(s.endpoints, {
+      crearControlPresion: vi.fn().mockResolvedValue({ id: 'k9' }),
+      actualizarControlPresion: vi.fn().mockResolvedValue({ id: 'k1' }),
+    });
+    renderPanel(ruta, s.controller, s.endpoints);
+    return s;
+  };
+
+  it('arranca sin frecuencia: no guarda hasta que se elige la que indicó el médico (regla 7.1)', async () => {
+    const { endpoints } = abrirForm('/personas/a1/salud/controles/nuevo');
+    await screen.findByRole('heading', { name: 'Agregar control de presión' });
+    expect(screen.getByRole('radio', { name: 'Cada cierta cantidad de días' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Algunos días de la semana' })).not.toBeChecked();
+    await userEvent.type(screen.getByLabelText('Hora'), '17:00');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Elegí la frecuencia que indicó el médico.')).toBeInTheDocument();
+    expect(endpoints.crearControlPresion).not.toHaveBeenCalled();
+  });
+
+  it('guarda cada N días con el cuerpo exacto que espera reminders', async () => {
+    const { endpoints } = abrirForm('/personas/a1/salud/controles/nuevo');
+    await screen.findByRole('heading', { name: 'Agregar control de presión' });
+    await userEvent.type(screen.getByLabelText('Hora'), '17:00');
+    await userEvent.click(screen.getByRole('radio', { name: 'Cada cierta cantidad de días' }));
+    await userEvent.type(screen.getByLabelText('Cada cuántos días (1 = todos los días)'), '2');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(endpoints.crearControlPresion).toHaveBeenCalled());
+    const [id, cuerpo] = endpoints.crearControlPresion.mock.calls[0];
+    expect(id).toBe('a1');
+    expect(cuerpo).toMatchObject({ hora: '17:00', frecuencia_tipo: 'cada_n_dias', cada_n_dias: 2 });
+    expect(cuerpo.fecha_inicio).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(cuerpo).not.toHaveProperty('creado_por'); // lo pone el servidor, desde el JWT
+  });
+
+  it('edita un control existente por días de la semana', async () => {
+    const c = { id: 'k1', hora: '17:00', frecuencia_tipo: 'dias_semana', cada_n_dias: null, dias_semana: [1], fecha_inicio: '2026-10-01', creado_por: 'c1' };
+    const { endpoints } = abrirForm('/personas/a1/salud/controles/k1', { controles: [c] });
+    await screen.findByRole('heading', { name: 'Editar control de presión' });
+    expect(screen.getByRole('checkbox', { name: 'Lunes' })).toBeChecked();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Jueves' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(endpoints.actualizarControlPresion).toHaveBeenCalledWith('a1', 'k1', {
+      hora: '17:00', frecuencia_tipo: 'dias_semana', dias_semana: [1, 4], fecha_inicio: '2026-10-01',
+    }));
+  });
+
+  it('con permiso de lectura no deja configurar', async () => {
+    abrirForm('/personas/a1/salud/controles/nuevo', { permiso: 'lectura' });
+    expect(await screen.findByRole('heading', { name: 'No tenés permiso para hacer cambios' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
   });
 });

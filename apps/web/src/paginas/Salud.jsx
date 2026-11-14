@@ -15,7 +15,8 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { CartesianGrid, Legend, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { mensajeDeError } from '@rv/client';
+import { AVISO_RELOJ_PANEL, FUENTE_SAMSUNG, mensajeDeError } from '@rv/client';
+import { DIAS_HISTORIAL, SeccionControles } from './ControlesPresion';
 import { useAuth } from '@rv/client/react';
 import { useEndpoints } from '../servicios-contexto';
 import { useDatos } from '../useDatos';
@@ -72,6 +73,7 @@ function TooltipLectura({ active, payload }) {
           {s.nombre}: <strong>{d[s.clave]} mmHg</strong>
         </div>
       ))}
+      {d.fuente === FUENTE_SAMSUNG ? <div className="suave">{AVISO_RELOJ_PANEL}</div> : null}
     </div>
   );
 }
@@ -156,7 +158,14 @@ function TablaPresion({ lecturas }) {
         </thead>
         <tbody>
           {lecturas.map((l) => (
-            <tr key={l.id}><td>{fechaHora(l.medido_en)}</td><td>{l.sistolica}</td><td>{l.diastolica}</td><td>{ORIGEN[l.fuente] ?? l.fuente}</td></tr>
+            <tr key={l.id}>
+              <td>{fechaHora(l.medido_en)}</td><td>{l.sistolica}</td><td>{l.diastolica}</td>
+              <td>
+                {ORIGEN[l.fuente] ?? l.fuente}
+                {/* Aviso permanente (C2): el reloj mide sin brazalete */}
+                {l.fuente === FUENTE_SAMSUNG ? <div className="suave">{AVISO_RELOJ_PANEL}</div> : null}
+              </td>
+            </tr>
           ))}
         </tbody>
       </table>
@@ -169,12 +178,19 @@ async function cargarSalud(endpoints, cuidadorId, adultoId) {
   if (!rel) return { rel };
   const hasta = new Date();
   const desde = new Date(hasta.getTime() - DIAS * 24 * 3600 * 1000);
-  const [presion, caidas, alertas] = await Promise.all([
+  // Controles de presión (6R.6b): la configuración y si se midió, desde el feed de
+  // reminders (el panel no cruza esquemas: lo pide por el gateway)
+  const desdeHistorial = new Date(hasta.getTime() - DIAS_HISTORIAL * 24 * 3600 * 1000);
+  const [presion, caidas, alertas, controles, feed] = await Promise.all([
     endpoints.lecturasPresion(adultoId, { desde: desde.toISOString(), hasta: hasta.toISOString() }),
     endpoints.caidas(adultoId),
     endpoints.alertasSalud(adultoId),
+    endpoints.controlesPresion(adultoId),
+    endpoints.feed(adultoId, { from: desdeHistorial.toISOString(), to: hasta.toISOString() }),
   ]);
-  return { rel, presion, caidas, alertas };
+  // Más reciente primero
+  const historial = feed.filter((i) => i.tipo_origen === 'medicion_presion').reverse();
+  return { rel, presion, caidas, alertas, controles, historial };
 }
 
 export function Salud() {
@@ -193,6 +209,17 @@ export function Salud() {
     if (evento.tipo?.startsWith('health.')) recargar();
   });
 
+  async function darDeBaja(control) {
+    if (!window.confirm('¿Dar de baja este control de presión? El historial se conserva.')) return;
+    setErrorAccion(null);
+    try {
+      await endpoints.desactivarControlPresion(adultoId, control.id);
+      await recargar();
+    } catch (err) {
+      setErrorAccion(mensajeDeError(err));
+    }
+  }
+
   async function atender(caida) {
     if (!window.confirm(`¿Marcar como atendido el pedido de ayuda del ${fechaHora(caida.detectado_en)}?`)) return;
     setErrorAccion(null);
@@ -208,7 +235,7 @@ export function Salud() {
   if (error) return <Mensaje>{error}</Mensaje>;
   if (!datos?.rel) return <Mensaje>No tenés acceso a esta persona.</Mensaje>;
 
-  const { rel, presion, caidas, alertas } = datos;
+  const { rel, presion, caidas, alertas, controles, historial } = datos;
   // Solo las lecturas con presión: las de solo pulso del reloj (6R.2b) llegan
   // con la presión en null y el panel todavía no muestra el pulso
   const lecturasPresion = presion.lecturas.filter((l) => l.sistolica != null && l.diastolica != null);
@@ -236,10 +263,15 @@ export function Salud() {
             {alertas.some((a) => a.tipo === 'tendencia_pa') ? (
               <p className="suave">La zona sombreada marca los días en que se notó un cambio sostenido respecto de sus propias mediciones. Conviene comentarlo con su médico.</p>
             ) : null}
+            {lecturasPresion.some((l) => l.fuente === FUENTE_SAMSUNG) ? (
+              <p className="suave">Lecturas del reloj: {AVISO_RELOJ_PANEL}</p>
+            ) : null}
             <TablaPresion lecturas={lecturasPresion} />
           </>
         )}
       </section>
+
+      <SeccionControles controles={controles} historial={historial} rel={rel} yoId={user.id} onBaja={darDeBaja} />
 
       <section aria-labelledby="titulo-caidas" className="tarjeta">
         <h2 id="titulo-caidas">Pedidos de ayuda (últimos 90 días)</h2>
