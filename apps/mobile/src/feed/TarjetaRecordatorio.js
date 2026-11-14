@@ -14,24 +14,40 @@ const ESTADOS = {
   omitido: { texto: 'No se confirmó', tono: 'aviso' },
 };
 
-export function TarjetaRecordatorio({ fila, onConfirmar, onVoz, soloLectura = false }) {
+// Control de presión (6R.6b): el estado distingue la medición con registro
+// (automatico) del autorreporte "con otro equipo" (toque o voz, sin registro)
+function estadoDeControl(fila) {
+  if (fila.estado === 'confirmado') {
+    return fila.canal_confirmacion === 'automatico'
+      ? { texto: 'Hecho ✓', tono: 'exito' }
+      : { texto: 'Hecho ✓ (otro equipo)', tono: 'exito' };
+  }
+  if (fila.estado === 'omitido') return { texto: 'No se midió', tono: 'aviso' };
+  return ESTADOS.pendiente;
+}
+
+const TIPOS = { medicacion: 'Remedio', medicion_presion: 'Presión' };
+const ETIQUETAS = { medicacion: 'Remedio', medicion_presion: 'Control de presión' };
+
+export function TarjetaRecordatorio({ fila, onConfirmar, onVoz, onGuia, soloLectura = false }) {
   const styles = useEstilos(crearEstilos);
   const hora = fmtHora.format(new Date(fila.programado_para));
+  const esControl = fila.tipo_origen === 'medicion_presion';
   const base = ESTADOS[fila.estado] ?? ESTADOS.pendiente;
   // Una toma confirmada por voz lo indica (canal_confirmacion de reminder_instances)
-  const estado = fila.estado === 'confirmado' && fila.canal_confirmacion === 'voz'
-    ? { ...base, texto: 'Hecho ✓ (por voz)' }
-    : base;
-  const esToma = fila.tipo_origen === 'medicacion';
-  const etiqueta = `${esToma ? 'Remedio' : 'Aviso de cita'} ${fila.titulo}, ${hora}, ${estado.texto}`;
+  const estado = esControl
+    ? estadoDeControl(fila)
+    : (fila.estado === 'confirmado' && fila.canal_confirmacion === 'voz' ? { ...base, texto: 'Hecho ✓ (por voz)' } : base);
+  const guia = !soloLectura && esControl && onGuia && fila.estado !== 'confirmado';
+  const etiqueta = `${ETIQUETAS[fila.tipo_origen] ?? 'Aviso de cita'} ${fila.titulo}, ${hora}, ${estado.texto}`;
 
   return (
-    <View accessible={!puedeConfirmarse(fila) || soloLectura} accessibilityLabel={etiqueta} style={[styles.tarjeta, styles.tonos[estado.tono].tarjeta]}>
+    <View accessible={(!puedeConfirmarse(fila) && !guia) || soloLectura} accessibilityLabel={etiqueta} style={[styles.tarjeta, styles.tonos[estado.tono].tarjeta]}>
       <View style={styles.fila}>
         <Text style={styles.hora}>{hora}</Text>
         <Text style={[styles.estado, styles.tonos[estado.tono].texto]}>{estado.texto}</Text>
       </View>
-      <Text style={styles.tipo}>{esToma ? 'Remedio' : 'Cita'}</Text>
+      <Text style={styles.tipo}>{TIPOS[fila.tipo_origen] ?? 'Cita'}</Text>
       <Text style={styles.titulo}>{fila.titulo}</Text>
       {!soloLectura && puedeConfirmarse(fila) ? (
         <Boton
@@ -40,6 +56,14 @@ export function TarjetaRecordatorio({ fila, onConfirmar, onVoz, soloLectura = fa
           etiqueta={`Confirmar que tomé ${fila.titulo}`}
           variante="exito"
           onPress={() => onConfirmar(fila)}
+        />
+      ) : null}
+      {guia ? (
+        <Boton
+          testID={`guia-${fila.id}`}
+          titulo="Cómo prepararme"
+          etiqueta="Ver cómo prepararme para tomarme la presión"
+          onPress={() => onGuia(fila)}
         />
       ) : null}
       {!soloLectura && onVoz && puedeConfirmarse(fila) ? (

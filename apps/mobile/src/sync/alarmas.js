@@ -4,7 +4,7 @@
 // nunca duplica.
 //
 // Canales de Android:
-// - recordatorios: tomas y citas (importancia alta)
+// - recordatorios: tomas, citas y controles de presión (importancia alta)
 // - alertas: avisos push al cuidador (importancia alta)
 // - emergencias: caídas (importancia máxima)
 
@@ -15,6 +15,16 @@ export const ACCION_VOZ = 'responder_voz';
 const PREFIJO = 'rv-';
 
 export const idAlarma = (instanciaId) => `${PREFIJO}${instanciaId}`;
+
+// Texto de la notificación según el tipo. El control de presión (6R.6b) no
+// lleva "Ya la tomé" (es solo para remedios): al tocarlo se abre la guía.
+export function textoDeAlarma(fila) {
+  if (fila.tipo_origen === 'medicacion') return { title: 'Hora de tu remedio', body: fila.titulo ?? '' };
+  if (fila.tipo_origen === 'medicion_presion') {
+    return { title: 'Es hora de tomarte la presión', body: 'Tocá para ver cómo prepararte.' };
+  }
+  return { title: 'Recordatorio de cita', body: fila.titulo ?? '' };
+}
 
 export function createAlarmas(Notifications) {
   async function configurar() {
@@ -53,11 +63,12 @@ export function createAlarmas(Notifications) {
     await cancelarNuestras();
     for (const f of filas) {
       const esToma = f.tipo_origen === 'medicacion';
+      const { title, body } = textoDeAlarma(f);
       await Notifications.scheduleNotificationAsync({
         identifier: idAlarma(f.id),
         content: {
-          title: esToma ? 'Hora de tu remedio' : 'Recordatorio de cita',
-          body: f.titulo ?? '',
+          title,
+          body,
           data: { instanciaId: f.id, tipo_origen: f.tipo_origen },
           sound: 'default',
           ...(esToma && { categoryIdentifier: CATEGORIA_TOMA }),

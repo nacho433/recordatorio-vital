@@ -3,7 +3,7 @@ import { createEndpoints } from '../src/api/endpoints.js';
 import { tituloDe, puedeConfirmarse } from '../src/feed/mapeo.js';
 import { resumenDelDia } from '../src/feed/resumen.js';
 import {
-  VENTANA_MEDICION, lecturaCumpleControl, conRegistro, estadoDeMedicion, controlDesdeFormulario, formularioDeControl,
+  VENTANA_MEDICION, lecturaCumpleControl, controlQueCumple, conRegistro, estadoDeMedicion, controlDesdeFormulario, formularioDeControl,
   describirControl,
 } from '../src/salud/controlPresion.js';
 
@@ -19,6 +19,35 @@ describe('ventana del control de presión (A1)', () => {
     expect(lecturaCumpleControl(min(-61), PROGRAMADO)).toBe(false);
     expect(lecturaCumpleControl(min(241), PROGRAMADO)).toBe(false);
     expect(lecturaCumpleControl('x', PROGRAMADO)).toBe(false);
+  });
+});
+
+describe('qué control cumple una lectura (B1)', () => {
+  const c = (id, hora, estado = 'pendiente') => ({ id, programado_para: `2026-11-14T${hora}:00.000Z`, estado });
+
+  it('el más cercano a la lectura, entre los que la contienen en su ventana', () => {
+    const controles = [c('a', '20:00'), c('b', '21:00')];
+    expect(controlQueCumple('2026-11-14T20:10:00.000Z', controles).id).toBe('a');
+    expect(controlQueCumple('2026-11-14T20:50:00.000Z', controles).id).toBe('b');
+  });
+
+  it('a la misma distancia de dos, el programado más temprano (determinista)', () => {
+    expect(controlQueCumple('2026-11-14T20:30:00.000Z', [c('b', '21:00'), c('a', '20:00')]).id).toBe('a');
+    expect(controlQueCumple('2026-11-14T20:30:00.000Z', [c('a', '20:00'), c('b', '21:00')]).id).toBe('a');
+  });
+
+  it('una medición cuenta una sola vez: no cumple uno ya cumplido, cumple el siguiente', () => {
+    expect(controlQueCumple('2026-11-14T20:10:00.000Z', [c('a', '20:00', 'confirmado'), c('b', '21:00')]).id).toBe('b');
+  });
+
+  it('puede cumplir un control ya omitido (lectura tardía dentro de su ventana)', () => {
+    expect(controlQueCumple('2026-11-14T23:30:00.000Z', [c('a', '20:00', 'omitido')]).id).toBe('a');
+  });
+
+  it('fuera de toda ventana no cumple ninguno', () => {
+    expect(controlQueCumple('2026-11-14T18:30:00.000Z', [c('a', '20:00')])).toBeNull();
+    expect(controlQueCumple('2026-11-15T00:01:00.000Z', [c('a', '20:00')])).toBeNull();
+    expect(controlQueCumple('2026-11-14T20:00:00.000Z', [])).toBeNull();
   });
 });
 

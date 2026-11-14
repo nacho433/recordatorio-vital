@@ -411,7 +411,10 @@ describe('contrato app ↔ backend', () => {
     const { lecturas } = await cuidador.endpoints.lecturasPresion(rosa.id, {
       desde: new Date(Date.now() - 29 * 86400000).toISOString(), hasta: new Date(Date.now() + 3600000).toISOString(),
     });
-    const conBrazalete = lecturas.filter((l) => l.fuente === 'carga_manual' && l.sistolica != null);
+    // Mismo rango que usó health (su propio reloj): una lectura recién cargada con la
+    // hora de la PC puede quedar apenas después de su "ahora" si la PC va adelantada
+    const enRango = (l) => Date.parse(l.medido_en) >= Date.parse(ref.desde) && Date.parse(l.medido_en) <= Date.parse(ref.hasta);
+    const conBrazalete = lecturas.filter((l) => l.fuente === 'carga_manual' && l.sistolica != null && enRango(l));
     expect(ref.lecturas).toBe(conBrazalete.length); // las del reloj (samsung_health_monitor) no cuentan
     if (ref.lecturas >= 3) expect(ref).toMatchObject({ sistolica: expect.any(Number), diastolica: expect.any(Number) });
     else expect(ref).toMatchObject({ sistolica: null, diastolica: null });
@@ -466,6 +469,44 @@ describe('contrato app ↔ backend', () => {
     await adulto.endpoints.desactivarControlPresion(rosa.id, propio.id);
     await cuidador.endpoints.desactivarControlPresion(rosa.id, delCuidador.id);
     expect(await adulto.endpoints.controlesPresion(rosa.id)).toEqual([]);
+  });
+
+  it('control de presión con el motor real (6R.6b): la carga manual lo cumple en el servidor, automatico y con su medido_en', async () => {
+    // Un control para dentro de 30 min, en la hora local de la persona (zona de auth por defecto)
+    const en30 = new Date(Date.now() + 30 * 60000);
+    const partes = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(en30).map((p) => [p.type, p.value]));
+    const control = await adulto.endpoints.crearControlPresion(rosa.id, {
+      hora: `${partes.hour}:${partes.minute}`, frecuencia_tipo: 'cada_n_dias', cada_n_dias: 1,
+      fecha_inicio: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+    });
+
+    let db;
+    const motor = createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints: adulto.endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+      generarId: () => crypto.randomUUID(),
+    });
+    await motor.sincronizar(); // baja el feed con el control
+    expect(await motor.cargarPresion({ sistolica: '131', diastolica: '83', frecuencia_cardiaca: '' })).toEqual({ encolada: true });
+    await motor.sincronizar();
+    await motor.sincronizar();
+
+    const feed = await adulto.endpoints.feed(rosa.id, {
+      from: new Date(Date.now() - 3600000).toISOString(), to: new Date(Date.now() + 3 * 3600000).toISOString(),
+    });
+    const inst = feed.find((i) => i.origen_id === control.id);
+    expect(inst).toMatchObject({ tipo_origen: 'medicion_presion', estado: 'confirmado', canal_confirmacion: 'automatico' });
+    // confirmado_en = medido_en de la lectura (B2), no la hora en que se subió
+    const { lecturas } = await cuidador.endpoints.lecturasPresion(rosa.id, {
+      desde: new Date(Date.now() - 3600000).toISOString(), hasta: new Date(Date.now() + 3600000).toISOString(),
+    });
+    const lectura = lecturas.find((l) => l.sistolica === 131 && l.diastolica === 83);
+    expect(new Date(inst.confirmado_en).getTime()).toBe(new Date(lectura.medido_en).getTime());
+    await adulto.endpoints.desactivarControlPresion(rosa.id, control.id);
   });
 
   it('token de caídas (6R.4a): solo sirve para avisar una caída, que llega como automática y avisa al cuidador', async () => {

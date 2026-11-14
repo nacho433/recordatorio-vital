@@ -20,6 +20,25 @@ export function lecturaCumpleControl(medidoEn, programadoPara) {
     && medida <= programada + VENTANA_MEDICION.despuesMin * 60000;
 }
 
+// Qué control cumple una lectura (B1): entre los controles SIN cumplir cuya
+// ventana contiene el medido_en, el más cercano a la hora programada. Si dos
+// están a la misma distancia, el programado más temprano. Una medición cuenta
+// para un solo control. controles: filas con { id, programado_para, estado }.
+export function controlQueCumple(medidoEn, controles) {
+  const medida = Date.parse(medidoEn);
+  let elegido = null;
+  for (const c of controles || []) {
+    if (c.estado === 'confirmado' || !lecturaCumpleControl(medidoEn, c.programado_para)) continue;
+    const distancia = Math.abs(medida - Date.parse(c.programado_para));
+    const mejor = elegido && Math.abs(medida - Date.parse(elegido.programado_para));
+    if (!elegido || distancia < mejor
+      || (distancia === mejor && Date.parse(c.programado_para) < Date.parse(elegido.programado_para))) {
+      elegido = c;
+    }
+  }
+  return elegido;
+}
+
 // Cómo se cumplió (A3): automatico = con registro de presión; toque o voz =
 // autorreporte "me medí con otro equipo", sin registro. En el piloto solo
 // automatico cuenta como medición con dato.

@@ -339,6 +339,167 @@ exports[`estructura de la interfaz (regla 7.6) formulario_presion: igual a la re
 }
 `;
 
+exports[`estructura de la interfaz (regla 7.6) guia_presion: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "hijos": [
+        "Cómo prepararte para medir la presión",
+      ],
+      "rol": "header",
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "1. En los 30 minutos antes, no fumes, no tomes café, mate ni otras infusiones, y no hagas ejercicio.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "2. Si tenés ganas, andá al baño antes de medirte.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "3. Sentate con la espalda apoyada, las piernas sin cruzar y los dos pies en el piso.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "4. Apoyá el brazo sobre una mesa, a la altura del corazón, sin ropa que lo apriete.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "5. Antes de medir, descansá 5 minutos así, sin levantarte.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "6. Mientras mide, no hables ni muevas el brazo.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Escuchar los pasos",
+      "hijos": [
+        {
+          "hijos": [
+            "Escuchar los pasos",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        "Descanso de 5 minutos",
+      ],
+      "rol": "header",
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Empezar los 5 minutos",
+      "hijos": [
+        {
+          "hijos": [
+            "Empezar los 5 minutos",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "etiqueta": "Saltear el descanso",
+      "hijos": [
+        {
+          "hijos": [
+            "Saltear el descanso",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        "¿Con qué te medís?",
+      ],
+      "rol": "header",
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Con el tensiómetro de brazo",
+      "hijos": [
+        {
+          "hijos": [
+            "Con el tensiómetro de brazo",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        "Es la medición de referencia, la más precisa.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Con el reloj",
+      "hijos": [
+        {
+          "hijos": [
+            "Con el reloj",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        "Medición aproximada del reloj; para mayor precisión usá un tensiómetro de brazo.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Me medí con otro equipo",
+      "hijos": [
+        {
+          "hijos": [
+            "Me medí con otro equipo",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        "Pasos según el Consenso Argentino de Hipertensión Arterial 2025 (FAC, SAHA y SAC) y las guías de la Sociedad Argentina de Hipertensión Arterial. No reemplazan las indicaciones de tu médico.",
+      ],
+      "tipo": "Text",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
 exports[`estructura de la interfaz (regla 7.6) hoy: igual a la referencia y en los 3 niveles 1`] = `
 {
   "hijos": [
@@ -1076,6 +1237,58 @@ exports[`estructura de la interfaz (regla 7.6) sugerencia_accesibilidad: igual a
         },
       ],
       "rol": "button",
+      "tipo": "View",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
+exports[`estructura de la interfaz (regla 7.6) tarjeta_control_presion: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "etiqueta": "Control de presión Tomarte la presión, 20:00, Pendiente",
+  "hijos": [
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "20:00",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Pendiente",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        "Presión",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
+        "Tomarte la presión",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "etiqueta": "Ver cómo prepararme para tomarme la presión",
+      "hijos": [
+        {
+          "hijos": [
+            "Cómo prepararme",
+          ],
+          "tipo": "Text",
+        },
+      ],
+      "rol": "button",
+      "testID": "guia-x",
       "tipo": "View",
     },
   ],

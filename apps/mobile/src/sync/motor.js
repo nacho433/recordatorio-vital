@@ -25,8 +25,8 @@ import * as metaRepo from '../db/metaRepo';
 import * as metricasVozRepo from '../db/metricasVozRepo';
 import * as lecturasRepo from '../db/lecturasRepo';
 import {
-  aFilaLocal, decodificarCaidaReloj, decodificarPulsoReloj, lecturaDesdeSamsung, lecturaManualDesdeFormulario,
-  validarLecturaManual, verificarLecturaReloj,
+  aFilaLocal, controlQueCumple, decodificarCaidaReloj, decodificarPulsoReloj, lecturaDesdeSamsung,
+  lecturaManualDesdeFormulario, validarLecturaManual, verificarLecturaReloj,
 } from '@rv/client';
 
 const HORIZONTE_H = 48;
@@ -60,6 +60,32 @@ export function createMotor({
   // solo el medido_en, SOLO EN MEMORIA. El aviso es de calidad del dato en el
   // momento: no se guarda en la base, no se envía y no escala.
   const lecturasParaVerificar = new Set();
+
+  // Confirmación local de un control de presión (6R.6b): misma cola que las tomas
+  // (sube en el sync, sin red funciona igual) y cancela su alarma. Sin la
+  // telemetría de accesibilidad, que mide la demora en confirmar REMEDIOS.
+  async function confirmarMedicion(db, instanciaId, canal, confirmadoEn) {
+    const nueva = await colaRepo.encolar(db, {
+      instancia_id: instanciaId, canal, confirmado_en: confirmadoEn, creado_en: ahora().toISOString(),
+    });
+    if (nueva) await feedRepo.marcarConfirmado(db, instanciaId, { canal, confirmado_en: confirmadoEn });
+    await alarmas.cancelar(instanciaId).catch(() => {});
+    return nueva;
+  }
+
+  // Cumplido automático (6R.6b, A1 y B1/B2): una lectura de presión registrada
+  // (carga manual o reloj) cumple el control sin cumplir cuya ventana contiene su
+  // medido_en, el más cercano (empate: el más temprano), con canal automatico y
+  // confirmado_en = medido_en. Se resuelve en el teléfono, con lo que ya está en
+  // feed_cache: no se cruzan datos entre servicios (regla 3).
+  async function cumplirControl(db, medidoEn) {
+    const usuario = await getUsuario();
+    if (!usuario) return null;
+    const control = controlQueCumple(medidoEn, await feedRepo.controlesSinCumplir(db, usuario.id));
+    if (!control) return null;
+    await confirmarMedicion(db, control.id, 'automatico', medidoEn);
+    return control.id;
+  }
 
   async function referenciaBrazalete(db) {
     try {
@@ -325,6 +351,7 @@ export function createMotor({
         resultado[nueva ? 'recibidas' : 'repetidas'] += 1;
         vistos[lectura.id_origen] = lectura.medido_en;
         if (nueva && verificarLecturaReloj(lectura, referencia)) lecturasParaVerificar.add(lectura.medido_en);
+        if (nueva) await cumplirControl(db, lectura.medido_en);
       }
 
       // Solo se recuerdan los de la ventana que se va a releer la próxima vez
@@ -608,9 +635,22 @@ export function createMotor({
       const t = ahora().toISOString();
       const lectura = lecturaManualDesdeFormulario(formulario, { idOrigen: generarId(), medidoEn: t });
       await lecturasRepo.encolar(db, { ...lectura, creado_en: t });
+      await cumplirControl(db, t); // un control de presión de este momento queda cumplido
       avisar();
       motor.avisarTrabajoNuevo();
       return { encolada: true };
+    },
+
+    // "Me medí con otro equipo" (6R.6b, A3): autorreporte SIN registro de presión,
+    // canal toque. Solo para controles de presión (los remedios usan confirmar).
+    async marcarMedidoSinRegistro(instanciaId) {
+      const db = await getDb();
+      const fila = await feedRepo.obtener(db, instanciaId);
+      if (fila?.tipo_origen !== 'medicion_presion') return false;
+      const nueva = await confirmarMedicion(db, instanciaId, 'toque', ahora().toISOString());
+      avisar();
+      motor.avisarTrabajoNuevo();
+      return nueva;
     },
 
     // Presión automática (6R.5b). 'no_disponible' donde no hay módulo (iOS);

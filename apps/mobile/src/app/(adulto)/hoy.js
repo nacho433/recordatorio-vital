@@ -137,6 +137,7 @@ export default function Hoy() {
           fila={f}
           onConfirmar={(x) => motor.confirmar(x.id).then(() => estudio.terminarTarea('confirmar_toma', 1))}
           onVoz={(x) => router.push(`/voz/${x.id}`)}
+          onGuia={(x) => router.push(`/medir-presion/${x.id}`)}
         />
       ))}
       {hechas.length ? <Parrafo suave>Hechos hoy</Parrafo> : null}

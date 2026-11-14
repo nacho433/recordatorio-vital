@@ -333,6 +333,26 @@ Requiere el **Galaxy A52** (o un Samsung donde la medición llegue a Samsung Hea
 | 11 | En Samsung Health, revocar el permiso de Recordatorio Vital | La app vuelve a ofrecer "Conectar Samsung Health" y no trae más mediciones |
 | 12 | Cerrar sesión y volver a entrar | La primera sincronización vuelve a leer 30 días; el panel no duplica lo que ya tenía |
 
+## Prueba manual del recordatorio de medición de presión (checklist de la Fase 6R.6)
+
+Requiere la app **recompilada** y una cuenta de prueba con un acompañante con `gestion_completa`. Para los pasos del reloj, además, lo de la 6R.5: el A52, el `.aar`, el reloj calibrado y el modo desarrollador.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Desde el panel, crear un control "Todos los días" para dentro de 5 minutos | En "Hoy" aparece la tarjeta **Presión · Tomarte la presión**, con "Cómo prepararme" y **sin** "Ya la tomé" |
+| 2 | Esperar la hora con la app cerrada y **sin red** | Suena la alarma: "Es hora de tomarte la presión. Tocá para ver cómo prepararte." |
+| 3 | Tocar la notificación | Se abre la guía: 6 pasos, "Escuchar los pasos", el descanso de 5 minutos y la fuente (Consenso Argentino de HTA 2025 y la SAHA) |
+| 4 | "Escuchar los pasos" | Los lee en voz alta. "Dejar de escuchar" corta la voz |
+| 5 | "Empezar los 5 minutos", bloquear el teléfono 2 minutos y volver | La cuenta siguió: muestra el tiempo real que falta. "Saltear el descanso" lo da por terminado |
+| 6 | "Con el tensiómetro de brazo": cargar la presión, todavía sin red | La tarjeta pasa a **Hecho ✓** y la alarma no vuelve a sonar. Al volver la red, en el panel el control figura "Se midió (con registro)" |
+| 7 | Otro control: en la guía, "Con el reloj", medirse y "Ya me medí" | Se cumple solo (**Hecho ✓**). Junto a la opción del reloj se ve "Medición aproximada del reloj; para mayor precisión usá un tensiómetro de brazo." |
+| 8 | Con el reloj, una medición lejos de lo habitual de la persona (o con una diferencia rara entre máxima y mínima) | "Este valor es llamativo y el reloj es aproximado. Confirmalo con un tensiómetro de brazo.", **sin ningún número**, y con el botón al tensiómetro. No aparece en el panel ni le llega nada al acompañante |
+| 9 | Otro control: "Me medí con otro equipo" | La tarjeta muestra **Hecho ✓ (otro equipo)**. En el panel figura "Dijo que se midió (sin registro)" |
+| 10 | Dejar pasar un control sin medirse más de 4 horas | En "Hoy" figura **No se midió**. El acompañante **no** recibe ningún aviso (D8) |
+| 11 | Cargar una presión a mano dentro de la ventana de un control ya marcado "No se midió" (hasta 4 h después) | Pasa a **Hecho ✓**: una lectura tardía lo cumple igual |
+| 12 | Dos controles a las 17:00 y a las 18:00, medirse a las 17:30 | Se cumple **solo** el de las 17:00: una medición cuenta para un único control y, a la misma distancia, gana el más temprano |
+| 13 | Revisar el reporte de adherencia del panel | No cambió: los controles de presión no cuentan como tomas |
+
 ## Estructura
 
 La lógica que no depende de la plataforma vive en **`packages/client` (`@rv/client`)** y la comparte con el panel web: cliente API con refresh automático, endpoints, sesión, controlador de auth, validaciones, mapeo del feed y lógica del cuidador. La app la usa como dependencia `file:` y Metro vigila esa carpeta (`metro.config.js`).
@@ -351,7 +371,7 @@ src/
 ├── estudio/   # instrumentación del piloto: sesión, tareas, toques fallidos, CSV (Fase 8.2b)
 ├── accesibilidad/ # nivel local y conciliación con auth, selector con vista previa (Fase 8)
 ├── asistente/ # conversación con el asistente (Fase 7.6) y contexto mínimo
-├── salud/     # botón de ayuda, ubicación opcional, carga manual de presión (FormularioPresion), presión con el reloj (PresionReloj), plataforma
+├── salud/     # botón de ayuda, ubicación opcional, carga manual de presión (FormularioPresion), presión con el reloj (PresionReloj), guía de preparación (GuiaPresion), plataforma
 ├── feed/      # componentes de la lista del día y aviso de sincronización
 ├── contrato/  # test de contrato contra el backend real (npm run test:contrato)
 └── ui/        # componentes base accesibles y tema

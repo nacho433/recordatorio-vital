@@ -72,6 +72,17 @@ export function programables(db, userId, ahoraISO, limite = 60) {
   );
 }
 
+// Controles de presión todavía sin cumplir (6R.6b), incluidos los ya omitidos:
+// una lectura tardía con medido_en en su ventana igual los cumple
+export function controlesSinCumplir(db, userId) {
+  return db.getAllAsync(
+    `SELECT ${COLS} FROM feed_cache
+      WHERE user_id = ? AND tipo_origen = 'medicion_presion' AND estado IN ('pendiente', 'notificado', 'omitido')
+      ORDER BY programado_para`,
+    [userId],
+  );
+}
+
 export async function vaciar(db) {
   await db.runAsync('DELETE FROM feed_cache');
 }

@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { push } from './index';
 import { destinoDePush } from './push';
 import { motor } from '../sync';
-import { manejarRespuesta, rutaDeVoz } from '../sync/respuestas';
+import { manejarRespuesta, rutaDeRespuesta } from '../sync/respuestas';
 
 export function usePush(activo) {
   useEffect(() => {
@@ -30,7 +30,8 @@ export function usePush(activo) {
         if (!r) return;
         await Notifications.clearLastNotificationResponseAsync();
         if (destinoDePush(r)) return abrir(r);
-        if ((await manejarRespuesta(r, motor)) === 'abrir_voz') router.push(rutaDeVoz(r));
+        const ruta = rutaDeRespuesta(await manejarRespuesta(r, motor), r);
+        if (ruta) router.push(ruta);
       })
       .catch(() => {});
 

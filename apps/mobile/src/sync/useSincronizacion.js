@@ -8,7 +8,7 @@ import NetInfo from '@react-native-community/netinfo';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { motor } from './index';
-import { manejarRespuesta, rutaDeVoz } from './respuestas';
+import { manejarRespuesta, rutaDeRespuesta } from './respuestas';
 
 export function useSincronizacion() {
   useEffect(() => {
@@ -25,7 +25,7 @@ export function useSincronizacion() {
 
     const respuestas = Notifications.addNotificationResponseReceivedListener((r) => {
       manejarRespuesta(r, motor)
-        .then((accion) => { if (accion === 'abrir_voz') router.push(rutaDeVoz(r)); })
+        .then((accion) => { const ruta = rutaDeRespuesta(accion, r); if (ruta) router.push(ruta); })
         .catch(() => {});
     });
 

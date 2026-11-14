@@ -19,7 +19,7 @@ export {
 } from './salud/verificacionReloj.js';
 export { decodificarCaidaReloj, VERSION_CAIDA_RELOJ } from './salud/caidaReloj.js';
 export {
-  TITULO_MEDICION, VENTANA_MEDICION, lecturaCumpleControl, conRegistro, estadoDeMedicion, DIAS_SEMANA,
+  TITULO_MEDICION, VENTANA_MEDICION, lecturaCumpleControl, controlQueCumple, conRegistro, estadoDeMedicion, DIAS_SEMANA,
   controlDesdeFormulario, formularioDeControl, describirControl,
 } from './salud/controlPresion.js';
 export { separarVinculos, describirAviso } from './cuidador/cuidador.js';

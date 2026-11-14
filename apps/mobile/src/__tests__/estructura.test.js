@@ -14,6 +14,7 @@ import { PedidoDeAyuda } from '../salud/PedidoDeAyuda';
 import { ExplicacionAyuda } from '../salud/ExplicacionAyuda';
 import { FormularioPresion } from '../salud/FormularioPresion';
 import { PresionReloj } from '../salud/PresionReloj';
+import { GuiaPresion } from '../salud/GuiaPresion';
 import { Conversacion } from '../asistente/Conversacion';
 import { TarjetaSugerencia } from '../accesibilidad/TarjetaSugerencia';
 import { TarjetaCambioRemoto } from '../accesibilidad/TarjetaCambioRemoto';
@@ -108,6 +109,14 @@ const CASOS = {
   formulario_presion: {
     ui: () => <FormularioPresion onGuardar={nada} onVolver={nada} />,
     listo: 'Pulso (opcional)',
+  },
+  tarjeta_control_presion: {
+    ui: () => <TarjetaRecordatorio fila={{ ...fila('pendiente'), tipo_origen: 'medicion_presion', titulo: 'Tomarte la presión' }} onGuia={nada} />,
+    listo: 'Cómo prepararme',
+  },
+  guia_presion: {
+    ui: () => <GuiaPresion relojDisponible onTensiometro={nada} onReloj={nada} onOtroEquipo={nada} hablar={nada} detener={nada} />,
+    listo: 'Empezar los 5 minutos',
   },
   presion_reloj: {
     ui: () => <PresionReloj estado="listo" onConectar={nada} onBuscar={nada} onCargarAMano={nada} onVolver={nada} />,
