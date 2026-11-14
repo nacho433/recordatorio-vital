@@ -403,3 +403,21 @@ No es un recurso de un solo teléfono, sino un camino que escala:
 - **Sección 6:** la fila "Leer o calcular la presión desde la app propia en el reloj" sigue valiendo: la app **no** lee la presión del reloj ni la calcula. La lee desde Samsung Health en el teléfono, ya producida por Samsung Health Monitor.
 - **Sección 9:** el primer límite ("la presión no es de captura automática") vale para la base, no para el agregado.
 - **Sin cambios:** Health Connect sigue retirado; las caídas y el pulso (6R.2 a 6R.4) no cambian.
+
+### 13.8 Respaldo del consenso local: registro sí, evaluación no (2026-11-14)
+Al verificar la fuente de la guía de preparación de la 6R.6 se leyó el texto original del consenso argentino vigente. Precisa el rol del reloj, sin cambiar la decisión de §13.2 (la carga manual es la base y el reloj el agregado).
+
+**Qué dice el consenso** (Consenso Argentino de Hipertensión Arterial 2025, FAC-SAHA-SAC; Vissani S y otros, *Rev Fed Arg Cardiol* 2025; 54 (Supl. 6): 5-64):
+- **Equipo recomendado:** el "tensiómetro automático oscilométrico validado (stridebp.org), de brazo, con brazalete adecuado" (p. 11).
+- **Medición domiciliaria (Tabla 3):** equipos validados y brazalete adecuado; al menos 3 días, idealmente 7, con 2 mediciones a la mañana y 2 a la tarde, separadas por 1 a 2 minutos.
+- **Medición sin brazalete (p. 10):** la de relojes y smartphones es "muy prometedora", pero "no existe aún un estándar internacionalmente aceptado para determinar la exactitud de las mediciones (...) las tecnologías de medición de la PA sin brazalete no deberían usarse para la evaluación o el manejo de la HTA en la práctica clínica".
+- **Antecedentes:** el consenso de 2018 (SAC-FAC-SAHA, *Rev Argent Cardiol* 2018; 86 Supl. 2) y las Guías de la SAHA ya decían que no se recomiendan los equipos de muñeca ni de dedo.
+
+**Decisiones de Ignacio:**
+| # | Decisión |
+|---|---|
+| C1 | **La alerta de tendencia se calcula solo con fuentes con brazalete** (`carga_manual` y, a futuro, `ble_estandar`). La presión del reloj nunca la dispara. Se descarta antes de armar la serie continua (D2), así no corta la serie del tensiómetro. Implementado en `services/health/app/tendencia.py`, con tests |
+| C2 | **El reloj sigue siendo una opción de primera en la guía**, sin pasar a segunda opción. En cambio, sus lecturas llevan un **aviso permanente suave**: "Medición aproximada del reloj; para mayor precisión usá un tensiómetro de brazo". El tensiómetro de brazo se presenta como la medición de referencia y la de mayor precisión, no como un paso obligatorio previo. Además, hay un **aviso de verificación por valor**, solo sobre la calidad del dato (detalle en `docs/fase-6r5-presion-reloj.md`, 6R.6b) |
+| C3 | Esta cita y el criterio **"registro sí, evaluación no"** quedan en la regla 7.5 de CLAUDE.md |
+
+**Cómo se defiende:** la app no evalúa ni maneja la hipertensión (regla 7.1). Con el reloj solo registra y muestra, y declara que la medición es aproximada. La única función que se parece a una evaluación, la alerta de tendencia, usa solo mediciones con brazalete, como pide el consenso. **La referencia es siempre el tensiómetro de brazo**, nunca el de muñeca.
