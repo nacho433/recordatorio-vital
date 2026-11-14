@@ -21,6 +21,14 @@ hacia atrás hasta la primera lectura de otra fuente. Dos métodos de medición
 distintos: mezclarlos, o comparar uno contra el otro, podría inventar una
 "tendencia" que solo es el cambio de método.
 
+Solo fuentes CON BRAZALETE (C1, docs/decision-fase6.md §13): el Consenso
+Argentino de Hipertensión Arterial 2025 (FAC-SAHA-SAC) indica que las
+tecnologías sin brazalete "no deberían usarse para la evaluación o el manejo de
+la HTA". Criterio "registro sí, evaluación no": la presión del reloj
+(samsung_health_monitor) se guarda y se muestra, pero nunca dispara esta alerta.
+Se descarta ANTES de armar la serie continua, así una lectura del reloj no corta
+la serie del tensiómetro.
+
 Sin dependencias: con pocas decenas de lecturas, la biblioteca estándar alcanza.
 """
 from dataclasses import dataclass
@@ -35,6 +43,10 @@ SOSTENIDO = 0.70
 ESCALA_MAD = 1.4826   # MAD -> desvío estándar equivalente (distribución normal)
 ESCALA_MINIMA = 1.0   # mmHg: evita dividir por ~0 si la base es casi constante
 CORTES = ((3.0, "alto"), (2.0, "medio"), (1.5, "bajo"))
+# Fuentes con brazalete (C1): la carga manual de un tensiómetro de brazo y, a
+# futuro, el tensiómetro Bluetooth estándar. health_connect_samsung (histórico)
+# también venía del reloj, sin brazalete.
+FUENTES_CON_BRAZALETE = frozenset({"carga_manual", "ble_estandar"})
 
 
 @dataclass(frozen=True)
@@ -100,7 +112,9 @@ def analizar(lecturas: list[Lectura], ahora: datetime) -> Tendencia | None:
     """Tendencia sostenida de la última semana respecto de la base personal, o None."""
     inicio_reciente = ahora - VENTANA_RECIENTE
     inicio_base = inicio_reciente - VENTANA_BASE
-    lecturas = serie_continua([l for l in lecturas if inicio_base <= l.medido_en <= ahora])
+    lecturas = serie_continua([
+        l for l in lecturas if l.fuente in FUENTES_CON_BRAZALETE and inicio_base <= l.medido_en <= ahora
+    ])
     base = [l for l in lecturas if inicio_base <= l.medido_en < inicio_reciente]
     reciente = [l for l in lecturas if inicio_reciente <= l.medido_en <= ahora]
     if len(base) < MIN_BASE or len(reciente) < MIN_RECIENTE:

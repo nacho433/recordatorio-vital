@@ -84,16 +84,31 @@ def test_un_cambio_de_fuente_no_genera_una_tendencia_falsa():
     assert analizar(con_fuente(serie(cambio_sis=20), "samsung_health_monitor", desde=cambio), AHORA) is None
 
 
-def test_la_tendencia_se_detecta_dentro_de_la_serie_de_samsung():
-    t = analizar(con_fuente(serie(cambio_sis=20), "samsung_health_monitor"), AHORA)
-    assert t is not None and t.direccion == "subida" and t.nivel == "alto"
+def test_la_presion_del_reloj_nunca_dispara_la_tendencia():
+    # C1: sin brazalete, "registro sí, evaluación no" (Consenso Argentino de HTA 2025).
+    # Una subida sostenida que con tensiómetro alertaría, con el reloj no alerta.
+    assert analizar(serie(cambio_sis=20), AHORA) is not None  # control: con brazalete sí
+    assert analizar(con_fuente(serie(cambio_sis=20), "samsung_health_monitor"), AHORA) is None
+    assert analizar(con_fuente(serie(cambio_sis=20), "health_connect_samsung"), AHORA) is None  # histórico, también reloj
 
 
-def test_lecturas_viejas_de_otra_fuente_no_cortan_una_serie_completa():
-    # Mediciones a mano de hace más de 35 días quedan fuera de la ventana: no cortan
-    # la serie del reloj, que alcanza sola para la base y la semana reciente
-    viejas = [Lectura(AHORA - timedelta(days=40 + d), 125, 80, "carga_manual") for d in range(5)]
-    t = analizar(viejas + con_fuente(serie(cambio_sis=20), "samsung_health_monitor"), AHORA)
+def test_las_lecturas_del_reloj_no_cortan_la_serie_del_tensiometro():
+    # Se descartan antes de armar la serie continua: si el reloj midió en el medio,
+    # la serie de brazalete sigue entera y su subida se detecta
+    manual = serie(cambio_sis=20)
+    reloj = [Lectura(AHORA - timedelta(hours=h), 150, 95, "samsung_health_monitor") for h in (1, 30, 60)]
+    t = analizar(manual + reloj, AHORA)
+    assert t is not None and t.direccion == "subida"
+    # y una serie de brazalete estable no se vuelve "tendencia" por lecturas del reloj
+    assert analizar(serie(semilla=4) + reloj, AHORA) is None
+
+
+def test_la_serie_continua_tambien_separa_las_dos_fuentes_con_brazalete():
+    # D2 entre fuentes con brazalete: tensiómetro cargado a mano y, a futuro, el
+    # Bluetooth estándar. Un cambio de equipo no es una tendencia.
+    cambio = AHORA - timedelta(days=7)
+    assert analizar(con_fuente(serie(cambio_sis=20), "ble_estandar", desde=cambio), AHORA) is None
+    t = analizar(con_fuente(serie(cambio_sis=20), "ble_estandar"), AHORA)
     assert t is not None and t.direccion == "subida"
 
 
@@ -191,6 +206,17 @@ def test_las_lecturas_de_solo_pulso_no_entran_en_la_tendencia(db, cif):
     assert len(lecturas) == len(serie(semilla=3))  # solo las de presión
     res = trabajos.ciclo_tendencia(db, cif, BusFalso(), AHORA)
     assert res["alertas"] == 0  # la serie de presión es estable: el pulso no la altera
+
+
+def test_el_job_no_alerta_con_lecturas_del_reloj(db, cif):
+    # De punta a punta (C1): una subida sostenida medida con el reloj no genera
+    # health_alerts ni publica nada
+    uid = str(uuid.uuid4())
+    bus = BusFalso()
+    cargar(db, cif, uid, con_fuente(serie(cambio_sis=25), "samsung_health_monitor"))
+    assert trabajos.ciclo_tendencia(db, cif, bus, AHORA)["alertas"] == 0
+    assert bus.publicados == []
+    assert db.execute("SELECT count(*) FROM health.health_alerts").fetchone()[0] == 0
 
 
 def test_el_job_no_alerta_por_un_cambio_de_fuente(db, cif):
