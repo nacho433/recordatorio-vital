@@ -33,6 +33,14 @@ router.get(`${base}/appointments/:id`, validate({ params: s.userAndId }), c.getA
 router.patch(`${base}/appointments/:id`, validate({ params: s.userAndId, body: s.updateAppointment }), c.updateAppointment);
 router.delete(`${base}/appointments/:id`, validate({ params: s.userAndId }), c.cancelAppointment);
 
+// Controles de presión (6R.6a). El gateway exige 'lectura' para GET y
+// 'gestion_completa' para el resto, como en los remedios.
+router.get(`${base}/controles-presion`, validate({ params: s.userParam, query: s.listMedications }), c.listControles);
+router.post(`${base}/controles-presion`, validate({ params: s.userParam, body: s.createControl }), c.createControl);
+router.get(`${base}/controles-presion/:id`, validate({ params: s.userAndId }), c.getControl);
+router.patch(`${base}/controles-presion/:id`, validate({ params: s.userAndId, body: s.updateControl }), c.updateControl);
+router.delete(`${base}/controles-presion/:id`, validate({ params: s.userAndId }), c.deactivateControl);
+
 router.get(`${base}/feed`, validate({ params: s.userParam, query: s.range }), c.feed);
 router.post(`${base}/instances/:id/confirm`, validate({ params: s.userAndId, body: s.confirm }), c.confirm);
 

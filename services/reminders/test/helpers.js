@@ -38,12 +38,13 @@ async function setup() {
 async function reset() {
   await truncate(getPool(), [
     'reminders.reminder_instances', 'reminders.medication_schedules', 'reminders.medications', 'reminders.appointments',
+    'reminders.controles_presion',
   ]);
 }
 
-function newUser() {
+function newUser(rol = 'adulto_mayor') {
   const id = crypto.randomUUID();
-  const token = jwt.sign({ rol: 'adulto_mayor' }, process.env.JWT_SECRET, { issuer: JWT_ISSUER, subject: id, expiresIn: '5m' });
+  const token = jwt.sign({ rol }, process.env.JWT_SECRET, { issuer: JWT_ISSUER, subject: id, expiresIn: '5m' });
   return { id, headers: { Authorization: `Bearer ${token}` } };
 }
 

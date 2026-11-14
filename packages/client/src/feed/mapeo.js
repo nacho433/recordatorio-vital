@@ -1,5 +1,6 @@
 // Conversión entre el feed del backend y las filas locales (feed_cache).
 // Mismos nombres y valores que reminders.reminder_instances.
+import { TITULO_MEDICION } from '../salud/controlPresion.js';
 
 const fmtCita = new Intl.DateTimeFormat('es-AR', {
   weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
@@ -9,10 +10,12 @@ export function formatearFechaCita(iso) {
   return fmtCita.format(new Date(iso)).replace(',', '');
 }
 
-// Texto a mostrar: "Enalapril 10 mg" para tomas; "Cardiólogo — mar 20/10 15:00" para citas
+// Texto a mostrar: "Enalapril 10 mg" para tomas; "Cardiólogo — mar 20/10 15:00"
+// para citas; "Tomarte la presión" para los controles de presión (6R.6a)
 export function tituloDe(item) {
   const d = item.detalle || {};
   if (item.tipo_origen === 'medicacion') return [d.nombre, d.dosis].filter(Boolean).join(' ');
+  if (item.tipo_origen === 'medicion_presion') return TITULO_MEDICION;
   const cuando = d.fecha_hora ? ` — ${formatearFechaCita(d.fecha_hora)}` : '';
   return `${d.titulo ?? 'Cita'}${cuando}`;
 }

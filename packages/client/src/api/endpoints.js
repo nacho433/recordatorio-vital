@@ -30,6 +30,12 @@ export function createEndpoints(api) {
     createMedication: (userId, data) => api.post(`${r(userId)}/medications`, data),
     updateMedication: (userId, id, data) => api.patch(`${r(userId)}/medications/${id}`, data),
     deactivateMedication: (userId, id) => api.del(`${r(userId)}/medications/${id}`),
+    // Controles de presión (6R.6a): la frecuencia la indica el médico
+    controlesPresion: (userId, { incluirInactivos = false } = {}) =>
+      api.get(`${r(userId)}/controles-presion${incluirInactivos ? '?incluirInactivos=true' : ''}`),
+    crearControlPresion: (userId, data) => api.post(`${r(userId)}/controles-presion`, data),
+    actualizarControlPresion: (userId, id, data) => api.patch(`${r(userId)}/controles-presion/${id}`, data),
+    desactivarControlPresion: (userId, id) => api.del(`${r(userId)}/controles-presion/${id}`),
     appointments: (userId, { from, to } = {}) => {
       const q = new URLSearchParams();
       if (from) q.set('from', from);

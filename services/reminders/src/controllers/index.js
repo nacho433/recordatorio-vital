@@ -38,6 +38,24 @@ module.exports = {
     res.json(await svc(req).appointments.cancel(p(req).userId, p(req).id));
   }),
 
+  // Controles de presión (6R.6a): creado_por es quien llama (del JWT), nunca el cuerpo
+  listControles: asyncHandler(async (req, res) => {
+    res.json(await svc(req).controles.list(p(req).userId, req.valid.query));
+  }),
+  createControl: asyncHandler(async (req, res) => {
+    res.status(201).json(await svc(req).controles.create(p(req).userId, req.user.id, req.valid.body));
+  }),
+  getControl: asyncHandler(async (req, res) => {
+    res.json(await svc(req).controles.get(p(req).userId, p(req).id));
+  }),
+  updateControl: asyncHandler(async (req, res) => {
+    res.json(await svc(req).controles.update(p(req).userId, p(req).id, req.valid.body));
+  }),
+  deactivateControl: asyncHandler(async (req, res) => {
+    await svc(req).controles.deactivate(p(req).userId, p(req).id);
+    res.status(204).end();
+  }),
+
   feed: asyncHandler(async (req, res) => {
     res.json(await svc(req).instances.feed(p(req).userId, req.valid.query));
   }),

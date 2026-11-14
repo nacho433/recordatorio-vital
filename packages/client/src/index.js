@@ -15,6 +15,10 @@ export { RANGOS_LECTURA, validarLecturaManual, lecturaManualDesdeFormulario } fr
 export { decodificarPulsoReloj, VERSION_PULSO_RELOJ } from './salud/pulsoReloj.js';
 export { lecturaDesdeSamsung, FUENTE_SAMSUNG } from './salud/presionSamsung.js';
 export { decodificarCaidaReloj, VERSION_CAIDA_RELOJ } from './salud/caidaReloj.js';
+export {
+  TITULO_MEDICION, VENTANA_MEDICION, lecturaCumpleControl, conRegistro, estadoDeMedicion, DIAS_SEMANA,
+  controlDesdeFormulario, formularioDeControl, describirControl,
+} from './salud/controlPresion.js';
 export { separarVinculos, describirAviso } from './cuidador/cuidador.js';
 export {
   medicamentoDesdeFormulario, formularioDeMedicamento, citaDesdeFormulario, formularioDeCita, isoAFechaYHoraLocal,

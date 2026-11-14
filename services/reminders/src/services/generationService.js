@@ -5,7 +5,8 @@
 const medications = require('../data/medications');
 const appointments = require('../data/appointments');
 const instances = require('../data/instances');
-const { medicationOccurrences, appointmentNotices } = require('./schedule');
+const controles = require('../data/controles');
+const { medicationOccurrences, controlOccurrences, appointmentNotices } = require('./schedule');
 
 function createGenerationService({ authClient, now, horizonH = 48, logger = console }) {
   async function generateForUser(userId) {
@@ -14,11 +15,18 @@ function createGenerationService({ authClient, now, horizonH = 48, logger = cons
     const rows = [];
 
     const schedules = await medications.activeSchedulesByUser(userId);
-    if (schedules.length) {
+    // Controles de presión (6R.6a): mismo recorrido de días y misma zona de auth
+    const controlesActivos = await controles.activeByUser(userId);
+    if (schedules.length || controlesActivos.length) {
       const { zona_horaria } = await authClient.getUser(userId);
       for (const s of schedules) {
         for (const at of medicationOccurrences(s, zona_horaria, from, to)) {
           rows.push({ user_id: userId, tipo_origen: 'medicacion', origen_id: s.medication_id, programado_para: at });
+        }
+      }
+      for (const c of controlesActivos) {
+        for (const at of controlOccurrences(c, zona_horaria, from, to)) {
+          rows.push({ user_id: userId, tipo_origen: 'medicion_presion', origen_id: c.id, programado_para: at });
         }
       }
     }
@@ -47,6 +55,7 @@ function createGenerationService({ authClient, now, horizonH = 48, logger = cons
   async function generateAll() {
     const ids = new Set([
       ...(await medications.usersWithActiveMedication()),
+      ...(await controles.usersWithActiveControl()),
       ...(await appointments.usersWithUpcoming(now())),
     ]);
     let created = 0;

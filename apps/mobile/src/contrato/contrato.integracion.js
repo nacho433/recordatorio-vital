@@ -4,6 +4,7 @@
 import {
   createApiClient, createEndpoints, createSession, aFilaLocal, rangoDelDia, NIVELES_ORDEN, perfilDeNivel, nivelDePerfil,
   RANGOS_LECTURA, lecturaManualDesdeFormulario, validarLecturaManual, lecturaDesdeSamsung, FUENTE_SAMSUNG,
+  controlDesdeFormulario,
 } from '@rv/client';
 import { crearDbDePrueba } from '../testing/sqlJsDb';
 import { createMotor } from '../sync/motor';
@@ -346,7 +347,11 @@ describe('contrato app ↔ backend', () => {
 
     expect(new Set(enviados).size).toBe(1); // siempre el mismo id_origen
     expect(enviados.length).toBeGreaterThanOrEqual(2);
-    const { lecturas } = await cuidador.endpoints.lecturasPresion(rosa.id);
+    // "hasta" explícito: la lectura lleva la hora de la PC y, sin él, el servidor
+    // usa la suya; si la PC va adelantada, la lectura quedaría fuera del rango
+    const { lecturas } = await cuidador.endpoints.lecturasPresion(rosa.id, {
+      desde: new Date(Date.now() - 86400000).toISOString(), hasta: new Date(Date.now() + 3600000).toISOString(),
+    });
     const estas = lecturas.filter((l) => l.sistolica === sistolica && l.diastolica === 70);
     expect(estas).toEqual([expect.objectContaining({ frecuencia_cardiaca: 66, fuente: 'carga_manual' })]); // una sola
     expect(await db.getAllAsync('SELECT * FROM lecturas_pendientes')).toEqual([]); // borrada del teléfono
@@ -401,12 +406,61 @@ describe('contrato app ↔ backend', () => {
       .rejects.toMatchObject({ status: 400 });
   });
 
+  it('control de presión (6R.6a): lo crean la persona o un acompañante con gestión, y no toca la adherencia', async () => {
+    const adherenciaAntes = await cuidador.endpoints.adherencia(rosa.id, 7);
+    const fecha_inicio = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+
+    // La persona: todos los días (dias_semana completo); el cuidador (con gestion_completa): cada 2 días
+    const propio = await adulto.endpoints.crearControlPresion(rosa.id, controlDesdeFormulario({
+      hora: '17:00', frecuencia_tipo: 'dias_semana', dias_semana: [0, 1, 2, 3, 4, 5, 6], fecha_inicio,
+    }).datos);
+    expect(propio).toMatchObject({ user_id: rosa.id, creado_por: rosa.id, hora: '17:00', cada_n_dias: null });
+    const delCuidador = await cuidador.endpoints.crearControlPresion(rosa.id, controlDesdeFormulario({
+      hora: '09:00', frecuencia_tipo: 'cada_n_dias', cada_n_dias: '2', fecha_inicio,
+    }).datos);
+    expect(delCuidador).toMatchObject({ creado_por: juan.id, cada_n_dias: 2, dias_semana: null });
+
+    // Un acompañante con permiso de lectura lo ve, pero no lo configura (lo decide el
+    // gateway). Es otro acompañante: el permiso se cachea 30 s en el gateway
+    const lector = cliente();
+    await registrar(lector, 'cuidador');
+    const invLector = await lector.endpoints.invite(rosa.email, 'lectura');
+    await adulto.endpoints.acceptRelationship(invLector.id, 'lectura');
+    expect((await lector.endpoints.controlesPresion(rosa.id)).map((c) => c.id).sort()).toEqual([propio.id, delCuidador.id].sort());
+    await expect(lector.endpoints.crearControlPresion(rosa.id, { hora: '10:00', frecuencia_tipo: 'cada_n_dias', cada_n_dias: 1, fecha_inicio }))
+      .rejects.toMatchObject({ status: 403 });
+
+    // Feed: el control llega como "Tomarte la presión", con el instante calculado por el servidor
+    const desde = new Date().toISOString();
+    const hasta = new Date(Date.now() + 47 * 3600 * 1000).toISOString();
+    const feed = await adulto.endpoints.feed(rosa.id, { from: desde, to: hasta });
+    const controles = feed.filter((i) => i.tipo_origen === 'medicion_presion' && i.origen_id === propio.id);
+    expect(controles.length).toBeGreaterThanOrEqual(1);
+    expect(aFilaLocal(controles[0], rosa.id, desde).titulo).toBe('Tomarte la presión');
+
+    // Cumplido automático (con registro) y un remedio que lo rechaza
+    const cumplido = await adulto.endpoints.confirm(rosa.id, controles[0].id, { canal: 'automatico' });
+    expect(cumplido).toMatchObject({ estado: 'confirmado', canal_confirmacion: 'automatico' });
+    const toma = feed.find((i) => i.tipo_origen === 'medicacion' && i.estado !== 'confirmado');
+    await expect(adulto.endpoints.confirm(rosa.id, toma.id, { canal: 'automatico' })).rejects.toMatchObject({ status: 400 });
+
+    // La adherencia a la medicación no cambió
+    expect((await cuidador.endpoints.adherencia(rosa.id, 7)).total).toEqual(adherenciaAntes.total);
+
+    // Limpieza: los demás casos del contrato no esperan controles
+    await adulto.endpoints.desactivarControlPresion(rosa.id, propio.id);
+    await cuidador.endpoints.desactivarControlPresion(rosa.id, delCuidador.id);
+    expect(await adulto.endpoints.controlesPresion(rosa.id)).toEqual([]);
+  });
+
   it('token de caídas (6R.4a): solo sirve para avisar una caída, que llega como automática y avisa al cuidador', async () => {
     const contrato = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../../contratos/datalayer/caida-v1.json'), 'utf8'));
     const { token, vence_en } = await adulto.endpoints.tokenCaidas();
     const dias = (Date.parse(vence_en) - Date.now()) / 86400000;
     expect(dias).toBeGreaterThan(6.9);
-    expect(dias).toBeLessThanOrEqual(7);
+    // vence_en sale del reloj del contenedor y Date.now() del de la PC: se tolera
+    // un minuto de desfase entre los dos (no se comparan relojes distintos al ms)
+    expect(dias).toBeLessThanOrEqual(7 + 1 / 1440);
     const conToken = (metodo, ruta, cuerpo) => fetchReal(`${BASE}${ruta}`, {
       method: metodo,
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

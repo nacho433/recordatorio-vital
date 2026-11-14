@@ -301,7 +301,16 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 - Etapas:
   - 6R.5a: servidor y contrato;
   - 6R.5b: app con el módulo `rv-samsung-salud` y la migración local v6;
-  - 6R.6a y 6R.6b: recordatorio de medición. Las columnas de la tabla las define Ignacio.
+  - 6R.6a y 6R.6b: recordatorio de medición. Las columnas de la tabla las definió Ignacio (2026-11-14).
+- Hecho: 6R.5a y 6R.5b (en código; falta compilar el APK y el checklist 6R.5 en el A52).
+- Hecho: 6R.6a, servidor y contrato del recordatorio de medición. Decisiones A1 a A4 en el plan:
+  - `reminders.controles_presion` idéntica al DDL de Ignacio;
+  - instancias `medicion_presion` con el mismo recorrido de días y el mismo `localTimeToInstant` que los remedios, y "cada N días" contado por fecha ISO;
+  - canal `automatico` (con registro) solo para mediciones;
+  - omisión silenciosa a las 4 h, sin `toma_omitida`;
+  - la adherencia sigue contando solo los remedios;
+  - `@rv/client`: endpoints, formulario sin frecuencia por defecto, `VENTANA_MEDICION` y `estadoDeMedicion`;
+  - hallazgo pendiente de decisión: el CHECK de la tabla acepta `dias_semana = '{}'` (la API lo rechaza).
 
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;

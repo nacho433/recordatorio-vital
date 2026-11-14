@@ -30,16 +30,16 @@ function localTimeToInstant({ year, month, day, hour, minute }, tz) {
   return new Date(valid.length ? Math.min(...valid) : wall - before * 60000);
 }
 
-// dias_semana usa 0 = domingo … 6 = sábado (convención de Date.getDay)
-function medicationOccurrences({ hora, dias_semana, fecha_inicio, fecha_fin }, tz, from, to) {
+// Recorrido común de días locales (remedios y controles de presión: un solo
+// patrón). Por cada día local de la ventana que cumple incluyeDia(dia, iso),
+// la hora local "HH:MM" se convierte en instante con localTimeToInstant.
+function dailyOccurrences(hora, tz, from, to, incluyeDia) {
   const [h, m] = hora.split(':').map(Number);
   const out = [];
   let day = DateTime.fromJSDate(from, { zone: tz }).startOf('day');
   const last = DateTime.fromJSDate(to, { zone: tz }).startOf('day');
   while (day <= last) {
-    const iso = day.toISODate();
-    const inRange = (!fecha_inicio || iso >= fecha_inicio) && (!fecha_fin || iso <= fecha_fin);
-    if (inRange && dias_semana.includes(day.weekday % 7)) {
+    if (incluyeDia(day, day.toISODate())) {
       // Cambios de horario resueltos de forma determinista (ver localTimeToInstant)
       const at = localTimeToInstant({ year: day.year, month: day.month, day: day.day, hour: h, minute: m }, tz);
       if (at >= from && at <= to) out.push(at);
@@ -49,10 +49,36 @@ function medicationOccurrences({ hora, dias_semana, fecha_inicio, fecha_fin }, t
   return out;
 }
 
+// dias_semana usa 0 = domingo … 6 = sábado (convención de Date.getDay)
+const enDiasSemana = (diasSemana, day) => diasSemana.includes(day.weekday % 7);
+
+function medicationOccurrences({ hora, dias_semana, fecha_inicio, fecha_fin }, tz, from, to) {
+  return dailyOccurrences(hora, tz, from, to, (day, iso) =>
+    (!fecha_inicio || iso >= fecha_inicio) && (!fecha_fin || iso <= fecha_fin) && enDiasSemana(dias_semana, day));
+}
+
+// Días calendario entre dos fechas ISO (YYYY-MM-DD), contados por FECHA y no
+// por horas: un cambio de horario (días de 23 o 25 h) no corre el ciclo
+function diasEntre(desdeIso, hastaIso) {
+  return Math.round((Date.parse(`${hastaIso}T00:00:00Z`) - Date.parse(`${desdeIso}T00:00:00Z`)) / DAY_MS);
+}
+
+// Control de presión (6R.6a): misma convención de frecuencia que los remedios
+// (dias_semana) o "cada N días" desde fecha_inicio (1 = todos los días)
+function controlOccurrences({ hora, frecuencia_tipo, cada_n_dias, dias_semana, fecha_inicio }, tz, from, to) {
+  return dailyOccurrences(hora, tz, from, to, (day, iso) => {
+    if (iso < fecha_inicio) return false;
+    if (frecuencia_tipo === 'dias_semana') return enDiasSemana(dias_semana, day);
+    return diasEntre(fecha_inicio, iso) % cada_n_dias === 0;
+  });
+}
+
 function appointmentNotices(fechaHora, from, to) {
   return APPOINTMENT_NOTICES_H
     .map((hours) => new Date(fechaHora.getTime() - hours * 3600 * 1000))
     .filter((at) => at >= from && at <= to);
 }
 
-module.exports = { medicationOccurrences, appointmentNotices, localTimeToInstant, APPOINTMENT_NOTICES_H };
+module.exports = {
+  medicationOccurrences, controlOccurrences, appointmentNotices, localTimeToInstant, diasEntre, APPOINTMENT_NOTICES_H,
+};

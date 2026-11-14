@@ -6,7 +6,15 @@
 const instances = require('../data/instances');
 const { VIGENTES } = require('../data/appointments');
 
+// Ventana de un control de presión (6R.6a, A1): una lectura con medido_en desde
+// 60 min antes hasta 4 h después de la hora lo cumple. Al cerrarse, el control
+// sin medición pasa a omitido. Los mismos valores que VENTANA_MEDICION de @rv/client.
+const VENTANA_MEDICION_DESPUES_MIN = 240;
+
 function createJobs({ generation, publisher, now, omissionMinutes = 60, logger = console }) {
+  // Ramifica por tipo_origen (6R.6a, A2): las tomas vencidas publican
+  // toma_omitida (escalamiento y prediction); los controles de presión vencidos
+  // pasan a omitido EN SILENCIO, sin ningún evento
   async function runOmission() {
     const omitted = await instances.markOmitted(now(), omissionMinutes);
     for (const inst of omitted) {
@@ -16,6 +24,7 @@ function createJobs({ generation, publisher, now, omissionMinutes = 60, logger =
         logger.error('[reminders] no se pudo publicar toma_omitida:', err.message);
       }
     }
+    await instances.markMedicionesVencidas(now(), VENTANA_MEDICION_DESPUES_MIN);
     return omitted.length;
   }
 
@@ -68,4 +77,4 @@ function createJobs({ generation, publisher, now, omissionMinutes = 60, logger =
   return { runGeneration: generation.generateAll, runOmission, runAppointmentNotices, start, stop };
 }
 
-module.exports = { createJobs };
+module.exports = { createJobs, VENTANA_MEDICION_DESPUES_MIN };

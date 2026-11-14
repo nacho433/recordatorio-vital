@@ -1,7 +1,50 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { Settings } = require('luxon');
-const { medicationOccurrences, appointmentNotices, localTimeToInstant } = require('../src/services/schedule');
+const {
+  medicationOccurrences, controlOccurrences, appointmentNotices, localTimeToInstant, diasEntre,
+} = require('../src/services/schedule');
+
+// --- Controles de presión (6R.6a): mismo recorrido de días que los remedios ---
+
+test('control cada N días: cuenta desde fecha_inicio, por fecha local', () => {
+  const from = new Date('2026-10-10T00:00:00Z');
+  const to = new Date('2026-10-17T23:59:00Z');
+  const control = { hora: '17:00', frecuencia_tipo: 'cada_n_dias', cada_n_dias: 2, fecha_inicio: '2026-10-09' };
+  // 9/10 es el día 0: tocan 11, 13, 15 y 17 (17:00 en Buenos Aires = 20:00Z)
+  assert.deepEqual(iso(controlOccurrences(control, 'America/Argentina/Buenos_Aires', from, to)), [
+    '2026-10-11T20:00:00.000Z', '2026-10-13T20:00:00.000Z', '2026-10-15T20:00:00.000Z', '2026-10-17T20:00:00.000Z',
+  ]);
+});
+
+test('control cada 1 día = todos los días, y nada antes de fecha_inicio', () => {
+  const from = new Date('2026-10-10T00:00:00Z');
+  const to = new Date('2026-10-13T23:59:00Z');
+  const control = { hora: '09:00', frecuencia_tipo: 'cada_n_dias', cada_n_dias: 1, fecha_inicio: '2026-10-12' };
+  assert.deepEqual(iso(controlOccurrences(control, 'UTC', from, to)), ['2026-10-12T09:00:00.000Z', '2026-10-13T09:00:00.000Z']);
+});
+
+test('control por días de la semana: la misma convención que los remedios (0 = domingo)', () => {
+  const from = new Date('2026-10-09T00:00:00Z');
+  const to = new Date('2026-10-14T00:00:00Z');
+  const control = { hora: '12:00', frecuencia_tipo: 'dias_semana', dias_semana: [0], fecha_inicio: '2026-10-01' };
+  assert.deepEqual(
+    iso(controlOccurrences(control, 'UTC', from, to)),
+    iso(medicationOccurrences({ hora: '12:00', dias_semana: [0] }, 'UTC', from, to)),
+  );
+});
+
+test('cada N días a través de un cambio de horario: el ciclo no se corre y la hora local se mantiene', () => {
+  // Madrid adelanta el reloj el 29/03/2026 (02:00 → 03:00): ese día dura 23 h
+  const from = new Date('2026-03-26T00:00:00Z');
+  const to = new Date('2026-04-01T23:59:00Z');
+  const control = { hora: '08:00', frecuencia_tipo: 'cada_n_dias', cada_n_dias: 2, fecha_inicio: '2026-03-26' };
+  // 08:00 local: UTC+1 antes del cambio (07:00Z) y UTC+2 después (06:00Z)
+  assert.deepEqual(iso(controlOccurrences(control, 'Europe/Madrid', from, to)), [
+    '2026-03-26T07:00:00.000Z', '2026-03-28T07:00:00.000Z', '2026-03-30T06:00:00.000Z', '2026-04-01T06:00:00.000Z',
+  ]);
+  assert.equal(diasEntre('2026-03-28', '2026-03-30'), 2); // por fecha, aunque pasaron 47 h
+});
 
 const iso = (dates) => dates.map((d) => d.toISOString());
 const TODOS = [0, 1, 2, 3, 4, 5, 6];

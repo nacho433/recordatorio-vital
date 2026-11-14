@@ -13,7 +13,10 @@ const REMINDER_STATUS = Object.freeze({
   OMITIDO: 'omitido',
 });
 
-const CONFIRM_CHANNEL = Object.freeze({ TOQUE: 'toque', VOZ: 'voz' });
+// AUTOMATICO (6R.6a): un control de presión cumplido por una lectura registrada.
+// Solo vale para medicion_presion: un remedio nunca se da por tomado solo
+// (lo valida el servicio reminders, por tipo de instancia).
+const CONFIRM_CHANNEL = Object.freeze({ TOQUE: 'toque', VOZ: 'voz', AUTOMATICO: 'automatico' });
 
 const APPOINTMENT_CATEGORY = Object.freeze({
   CONSULTA: 'consulta',

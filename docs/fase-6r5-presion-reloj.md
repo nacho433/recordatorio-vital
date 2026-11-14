@@ -149,6 +149,27 @@ Borrador, **solo como punto de partida**:
 - **6R.6a:** migración, servidor y `@rv/client` (generación de instancias de `medicion_presion`, endpoints, tests).
 - **6R.6b:** app y panel (alarma, guía, cumplido automático, configuración, tests).
 
+### Decisiones de Ignacio al aprobar la 6R.6 (2026-11-14)
+- **Tabla `reminders.controles_presion`:** columnas definidas por Ignacio, aplicadas sin cambios en la migración `1700000000012`. El borrador de arriba queda como historial.
+- **A1, ventana:** cumple el control una lectura cuyo **`medido_en`** está entre 60 min antes y 4 h después de la hora; la hora de sincronización no cuenta. `VENTANA_MEDICION` en `@rv/client`, con el mismo valor que el job de omisión.
+- **A2, vencimiento:** el job de omisión **ramifica por `tipo_origen`**. Un control sin medición pasa a `omitido` 4 h después, **en silencio**: nunca `toma_omitida` y ningún aviso al acompañante (D8). El panel muestra "No se midió". Una lectura tardía con `medido_en` en la ventana igual lo cumple.
+- **A3, canal:**
+  - `automatico` es la medición **con registro**;
+  - `toque` y `voz` son autorreporte ("medido en otro equipo"), **sin registro**;
+  - el panel y el análisis los distinguen, y en el piloto solo `automatico` cuenta como medición con dato.
+- **A4:** `AUTOMATICO` se suma a `CONFIRM_CHANNEL` de `@rv/shared`. El servicio lo rechaza para `medicacion` (400): un remedio nunca se da por tomado solo.
+- **Aislamiento de la adherencia:** una medición confirmada no publica `toma_confirmada`, y todo lo de adherencia filtra `tipo_origen = 'medicacion'`. Lo verifican los tests de `reminders` y el contrato.
+- **"Cada N días":** se cuenta por fecha ISO local, con el mismo recorrido de días que los remedios (`dailyOccurrences` y `localTimeToInstant`). El test incluye el cambio de horario de Madrid del 29/03/2026.
+
+### Hallazgo al implementar la 6R.6a (pendiente de decisión de Ignacio)
+- El CHECK de la tabla **acepta `dias_semana = '{}'`** (arreglo vacío) con `frecuencia_tipo = 'dias_semana'`. La causa es que `array_length('{}', 1)` devuelve `NULL` en lugar de 0, y un CHECK que da `NULL` no rechaza.
+- **La API lo rechaza** (`dias_semana` exige al menos un día), así que por los endpoints no entra.
+- Para cerrarlo también en la base habría que cambiar el DDL, por ejemplo con `cardinality(dias_semana) >= 1`, que da 0 para el arreglo vacío. **No se cambió**, porque el DDL es de Ignacio. Queda anotado en `test/controles.test.js`.
+
+### Para la 6R.6b (verificado al cerrar la 6R.6a)
+- Las tablas locales `feed_cache` y `confirmaciones_pendientes` **no tienen CHECK** de `tipo_origen` ni de canal: el tipo `medicion_presion` y el canal `automatico` entran **sin migración local**.
+- `puedeConfirmarse` ("Ya la tomé") sigue siendo **solo para remedios**. El control necesita su propia acción.
+
 ---
 
 ## 6. Límites que se declaran en la tesina

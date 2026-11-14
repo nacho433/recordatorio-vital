@@ -30,15 +30,21 @@ async function feed(userId, from, to) {
   const { rows } = await getPool().query(
     `SELECT ri.id, ri.tipo_origen, ri.origen_id, ri.programado_para, ri.estado,
             ri.confirmado_en, ri.canal_confirmacion,
-            CASE WHEN ri.tipo_origen = 'medicacion' THEN
-              json_build_object('nombre', m.nombre, 'dosis', m.dosis, 'instrucciones', m.instrucciones)
-            ELSE
-              json_build_object('titulo', a.titulo, 'categoria', a.categoria, 'lugar', a.lugar,
-                                'profesional_especialidad', a.profesional_especialidad, 'fecha_hora', a.fecha_hora)
+            CASE ri.tipo_origen
+              WHEN 'medicacion' THEN
+                json_build_object('nombre', m.nombre, 'dosis', m.dosis, 'instrucciones', m.instrucciones)
+              WHEN 'cita' THEN
+                json_build_object('titulo', a.titulo, 'categoria', a.categoria, 'lugar', a.lugar,
+                                  'profesional_especialidad', a.profesional_especialidad, 'fecha_hora', a.fecha_hora)
+              -- Control de presión (6R.6a): solo la configuración, sin valores de salud
+              WHEN 'medicion_presion' THEN
+                json_build_object('hora', to_char(cp.hora, 'HH24:MI'), 'frecuencia_tipo', cp.frecuencia_tipo,
+                                  'cada_n_dias', cp.cada_n_dias, 'dias_semana', cp.dias_semana)
             END AS detalle
        FROM reminders.reminder_instances ri
        LEFT JOIN reminders.medications m ON ri.tipo_origen = 'medicacion' AND m.id = ri.origen_id
        LEFT JOIN reminders.appointments a ON ri.tipo_origen = 'cita' AND a.id = ri.origen_id
+       LEFT JOIN reminders.controles_presion cp ON ri.tipo_origen = 'medicion_presion' AND cp.id = ri.origen_id
       WHERE ri.user_id = $1 AND ri.programado_para >= $2 AND ri.programado_para <= $3
       ORDER BY ri.programado_para`,
     [userId, from, to],
@@ -77,6 +83,22 @@ async function markOmitted(now, omissionMinutes, lookbackDays = 7) {
     [now, omissionMinutes, lookbackDays],
   );
   return rows;
+}
+
+// Controles de presión cuya ventana se cerró sin medición → omitido (6R.6a, A2).
+// SILENCIOSO: el job no publica nada (no es una toma: no hay toma_omitida, no
+// avisa al acompañante, D8, y prediction no se entera). Solo el panel muestra
+// "No se midió". Una lectura tardía con medido_en en la ventana igual lo cumple.
+async function markMedicionesVencidas(now, ventanaDespuesMin, lookbackDays = 7) {
+  const { rowCount } = await getPool().query(
+    `UPDATE reminders.reminder_instances
+        SET estado = 'omitido'
+      WHERE tipo_origen = 'medicion_presion' AND estado IN ('pendiente', 'notificado')
+        AND programado_para <= $1::timestamptz - make_interval(mins => $2)
+        AND programado_para > $1::timestamptz - make_interval(days => $3)`,
+    [now, ventanaDespuesMin, lookbackDays],
+  );
+  return rowCount;
 }
 
 // Avisos de cita cuyo momento llegó → notificado, con los datos de la cita
@@ -146,5 +168,6 @@ async function tomasProximas(desde, hasta) {
 
 module.exports = {
   conteoPorDia, tomasResueltas, tomasProximas,
-  insertMany, deleteFuturePending, feed, findForUpdate, markConfirmed, markOmitted, takeDueAppointmentNotices,
+  insertMany, deleteFuturePending, feed, findForUpdate, markConfirmed, markOmitted, markMedicionesVencidas,
+  takeDueAppointmentNotices,
 };
