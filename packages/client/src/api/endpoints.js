@@ -84,6 +84,9 @@ export function createEndpoints(api) {
       const qs = q.toString();
       return api.get(`/salud/users/${userId}/lecturas${qs ? `?${qs}` : ''}`);
     },
+    // Mediana de 30 días de las lecturas de brazalete (6R.6b): referencia de calidad
+    // del dato para verificarLecturaReloj; la app la cachea en sync_meta
+    referenciaPresion: (userId) => api.get(`/salud/users/${userId}/referencia-presion`),
     // origen: 'automatico' para la caída que detectó el reloj (6R.4); sin él, el
     // servidor la toma como botón de ayuda. detectado_en va TAL CUAL lo midió el
     // reloj (nunca la hora de llegada): la idempotencia es por (user_id, detectado_en)

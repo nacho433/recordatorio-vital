@@ -9,6 +9,7 @@
 // Presentación pura: el estado y las acciones llegan por props (motor).
 import { useState } from 'react';
 import { View } from 'react-native';
+import { AVISO_RELOJ, AVISO_VERIFICACION } from '@rv/client';
 import { Boton, Mensaje, Parrafo, Titulo } from '../ui/components';
 
 // Qué decir en cada estado del módulo nativo (Medicion.kt), en lenguaje simple
@@ -33,6 +34,9 @@ export const PASOS_MEDIR = [
 export function PresionReloj({ estado, onConectar, onBuscar, onCargarAMano, onVolver }) {
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState(null);
+  // Aviso de verificación (6R.6b): calidad del dato en el momento, sin número;
+  // no se guarda ni se envía (verificarLecturaReloj en @rv/client)
+  const [verificar, setVerificar] = useState(false);
 
   async function hacer(accion) {
     setOcupado(true);
@@ -50,7 +54,8 @@ export function PresionReloj({ estado, onConectar, onBuscar, onCargarAMano, onVo
   });
 
   const buscar = () => hacer(async () => {
-    const { llego, sinConexion } = await onBuscar();
+    const { llego, sinConexion, verificar: hayQueVerificar } = await onBuscar();
+    setVerificar(Boolean(hayQueVerificar));
     if (llego) {
       setAviso({
         tipo: 'ok',
@@ -86,6 +91,14 @@ export function PresionReloj({ estado, onConectar, onBuscar, onCargarAMano, onVo
         </>
       )}
       {aviso ? <Mensaje tipo={aviso.tipo}>{aviso.texto}</Mensaje> : null}
+      {verificar ? (
+        <View style={{ gap: 8 }}>
+          <Mensaje tipo="aviso">{AVISO_VERIFICACION}</Mensaje>
+          <Boton titulo="Medir con el tensiómetro de brazo" onPress={onCargarAMano} />
+        </View>
+      ) : null}
+      {/* Aviso permanente (C2): el reloj es aproximado; la referencia es el tensiómetro de brazo */}
+      <Parrafo suave>{AVISO_RELOJ}</Parrafo>
       <Parrafo suave>La medición la hace Samsung Health Monitor en el reloj. Recordatorio Vital la guarda y la muestra; no reemplaza la consulta médica.</Parrafo>
       {aMano}
       <Boton titulo="Volver a Hoy" variante="secundario" onPress={onVolver} />

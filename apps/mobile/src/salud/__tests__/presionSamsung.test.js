@@ -177,8 +177,46 @@ describe('paso "recibir de Samsung Health" del motor', () => {
   it('"Ya me medí" responde si llegó una medición desde que se abrió la pantalla', async () => {
     const { motor } = setup();
     const desde = new Date(AHORA.getTime() - 2 * 3600 * 1000).toISOString();
-    expect(await motor.buscarPresionDelReloj({ desde })).toEqual({ llego: true, sinConexion: false });
-    expect(await motor.buscarPresionDelReloj({ desde: AHORA.toISOString() })).toEqual({ llego: false, sinConexion: false });
+    expect(await motor.buscarPresionDelReloj({ desde })).toEqual({ llego: true, verificar: false, sinConexion: false });
+    expect(await motor.buscarPresionDelReloj({ desde: AHORA.toISOString() })).toEqual({ llego: false, verificar: false, sinConexion: false });
+  });
+
+  // --- Aviso de verificación (6R.6b): calidad del dato, solo en memoria ------------
+
+  it('cachea en cada sync la referencia de brazalete que calcula health', async () => {
+    const { motor, endpoints, db } = setup();
+    endpoints.referenciaPresion = jest.fn(async () => ({ sistolica: 125, diastolica: 80, lecturas: 6 }));
+    await motor.sincronizar();
+    expect(JSON.parse(await metaRepo.leer(await db(), metaRepo.CLAVES.REFERENCIA_BRAZALETE))).toEqual({ sistolica: 125, diastolica: 80 });
+    endpoints.referenciaPresion = jest.fn(async () => ({ sistolica: null, diastolica: null, lecturas: 1 }));
+    await motor.sincronizar();
+    expect(JSON.parse(await metaRepo.leer(await db(), metaRepo.CLAVES.REFERENCIA_BRAZALETE))).toBeNull();
+  });
+
+  it('una lectura lejos de su referencia pide verificación una sola vez, y no queda en la base', async () => {
+    const samsung = samsungFalso({ puntos: [punto(1, { sistolica: 160.0, diastolica: 82.0 })] });
+    const { motor, endpoints, db } = setup({ samsung });
+    endpoints.referenciaPresion = jest.fn(async () => ({ sistolica: 125, diastolica: 80, lecturas: 6 }));
+    // la referencia llega en el primer sync; la lectura, recién en la siguiente
+    samsung.estadoActual = 'sin_permiso';
+    await motor.sincronizar();
+    samsung.estadoActual = 'listo';
+    const desde = new Date(AHORA.getTime() - 2 * 3600 * 1000).toISOString();
+    expect(await motor.buscarPresionDelReloj({ desde })).toMatchObject({ llego: true, verificar: true });
+    expect(await motor.buscarPresionDelReloj({ desde })).toMatchObject({ llego: true, verificar: false }); // ya se mostró
+    const guardado = JSON.stringify(await (await db()).getAllAsync('SELECT clave, valor FROM sync_meta'));
+    expect(guardado).not.toMatch(/verific/i); // el aviso no se guarda
+  });
+
+  it('sin referencia (sin red o con pocas lecturas de brazo) solo cuenta la diferencial (criterio b)', async () => {
+    const lejos = samsungFalso({ puntos: [punto(1, { sistolica: 170.0, diastolica: 100.0 })] }); // diferencial 70
+    const r1 = setup({ samsung: lejos });
+    r1.endpoints.referenciaPresion = jest.fn(async () => { throw SIN_RED(); });
+    expect(await r1.motor.buscarPresionDelReloj({ desde: AHORA.toISOString().slice(0, 10) })).toMatchObject({ verificar: false });
+
+    const angosta = samsungFalso({ puntos: [punto(1, { sistolica: 110.0, diastolica: 98.0 })] }); // diferencial 12
+    const r2 = setup({ samsung: angosta });
+    expect(await r2.motor.buscarPresionDelReloj({ desde: AHORA.toISOString().slice(0, 10) })).toMatchObject({ verificar: true });
   });
 
   it('cerrar sesión borra la marca y los uid recordados', async () => {
@@ -223,6 +261,28 @@ describe('pantalla "Presión con el reloj"', () => {
     render(<PresionReloj {...p} />);
     fireEvent.press(screen.getByText('Cargar mi presión a mano'));
     expect(p.onCargarAMano).toHaveBeenCalled();
+  });
+
+  it('el aviso permanente del reloj está siempre a la vista', () => {
+    render(<PresionReloj {...props()} />);
+    expect(screen.getByText('Medición aproximada del reloj; para mayor precisión usá un tensiómetro de brazo.')).toBeTruthy();
+  });
+
+  it('aviso de verificación: sin número, con el camino al tensiómetro de brazo', async () => {
+    const p = props({ onBuscar: jest.fn(async () => ({ llego: true, verificar: true })) });
+    const { toJSON } = render(<PresionReloj {...p} />);
+    fireEvent.press(screen.getByText('Ya me medí'));
+    await waitFor(() => screen.getByText('Este valor es llamativo y el reloj es aproximado. Confirmalo con un tensiómetro de brazo.'));
+    fireEvent.press(screen.getByText('Medir con el tensiómetro de brazo'));
+    expect(p.onCargarAMano).toHaveBeenCalled();
+    expect(JSON.stringify(toJSON())).not.toMatch(/\d{2,3}\s*\/\s*\d{2,3}|mmhg/i);
+  });
+
+  it('sin verificación pendiente, no aparece el aviso de verificación', async () => {
+    render(<PresionReloj {...props()} />);
+    fireEvent.press(screen.getByText('Ya me medí'));
+    await waitFor(() => screen.getByText('Listo, recibimos tu medición.'));
+    expect(screen.queryByText(/Este valor es llamativo/)).toBeNull();
   });
 
   it('no muestra ni juzga valores (regla 7.1)', async () => {

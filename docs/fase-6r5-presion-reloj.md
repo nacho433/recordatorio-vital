@@ -166,6 +166,23 @@ Borrador, **solo como punto de partida**:
 - **Decisión de Ignacio:** usar `cardinality(dias_semana) >= 1`, que da 0 para el arreglo vacío, en la **misma migración `012`**, porque no estaba publicada. Se reaplicó en las bases de desarrollo y de test.
 - **Verificación:** `test/controles.test.js` comprueba que la base rechaza `'{}'`.
 
+### Decisiones de Ignacio para la 6R.6b (2026-11-14)
+- **B1:** una lectura en la ventana de dos controles cumple **solo el más cercano** a su `medido_en`. Si está a la misma distancia de los dos, gana **el programado más temprano**.
+- **B2:** `confirmado_en` del cumplido automático es el **`medido_en` de la lectura**.
+- **B3, fuente de la guía:** el **Consenso Argentino de Hipertensión Arterial 2025** (FAC-SAHA-SAC; *Rev Fed Arg Cardiol* 2025; 54 Supl. 6: 5-64) es la fuente principal: equipo oscilométrico de brazo validado y Tabla 3 de medición domiciliaria. La técnica paso a paso sale de las **Guías de la SAHA** (p. 17 y 19) y del capítulo 83 del **Libro de Hipertensión de la SAHA** (Barochiner, p. 396). AHA/ACC 2017 y ESH 2023 quedan como respaldo de alineación internacional. Detalle de la cita en `docs/decision-fase6.md` §13.8.
+- **B4:** la cuenta de 5 minutos es visible y se puede saltear.
+- **B5:** no se agrega una tarea nueva al piloto. La guía entra al test de estructura en los 3 niveles.
+- **C2, avisos del reloj:**
+  - el reloj sigue siendo opción de primera en la guía;
+  - **aviso permanente:** "Medición aproximada del reloj; para mayor precisión usá un tensiómetro de brazo". En el panel, en tercera persona;
+  - **aviso de verificación, solo en el momento:** "Este valor es llamativo y el reloj es aproximado. Confirmalo con un tensiómetro de brazo". No muestra el número, no se guarda, no se envía y no escala.
+- **Banda de verificación (`verificarLecturaReloj` en `@rv/client`):** es relativa a la persona y a la calidad de la medición. **No usa umbrales clínicos.**
+  - **a)** una sistólica a 25 mmHg o más, o una diastólica a 15 mmHg o más, de la mediana de 30 días de sus lecturas de brazo. Esa mediana la calcula `health` (`GET /salud/users/:id/referencia-presion`), con un mínimo de 3 lecturas, y la app la cachea en `sync_meta`;
+  - **b)** una diferencial (máxima menos mínima) menor que 20 o mayor que 100 mmHg;
+  - **c)** sin referencia, solo se aplica el criterio b.
+  - Los valores 25, 15, 20 y 100 son **parámetros de calidad del dato, no de salud**, ajustables en `PARAMETROS_VERIFICACION`. La diferencial mayor que 100 puede ser frecuente en adultos mayores (diferencial ancha), así que se calibra en el piloto.
+- **Confirmación tardía sobre un control omitido:** el servidor la acepta y la pasa a confirmada de forma idempotente (test de la 6R.6a). El teléfono sube las confirmaciones antes de bajar el feed, como con los remedios.
+
 ### Para la 6R.6b (verificado al cerrar la 6R.6a)
 - Las tablas locales `feed_cache` y `confirmaciones_pendientes` **no tienen CHECK** de `tipo_origen` ni de canal: el tipo `medicion_presion` y el canal `automatico` entran **sin migración local**.
 - `puedeConfirmarse` ("Ya la tomé") sigue siendo **solo para remedios**. El control necesita su propia acción.

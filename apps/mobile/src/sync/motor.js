@@ -26,7 +26,7 @@ import * as metricasVozRepo from '../db/metricasVozRepo';
 import * as lecturasRepo from '../db/lecturasRepo';
 import {
   aFilaLocal, decodificarCaidaReloj, decodificarPulsoReloj, lecturaDesdeSamsung, lecturaManualDesdeFormulario,
-  validarLecturaManual,
+  validarLecturaManual, verificarLecturaReloj,
 } from '@rv/client';
 
 const HORIZONTE_H = 48;
@@ -56,6 +56,18 @@ export function createMotor({
 }) {
   let corriendo = null;
   const oyentes = new Set();
+  // Lecturas del reloj que conviene confirmar con un tensiómetro de brazo (6R.6b):
+  // solo el medido_en, SOLO EN MEMORIA. El aviso es de calidad del dato en el
+  // momento: no se guarda en la base, no se envía y no escala.
+  const lecturasParaVerificar = new Set();
+
+  async function referenciaBrazalete(db) {
+    try {
+      return JSON.parse((await metaRepo.leer(db, metaRepo.CLAVES.REFERENCIA_BRAZALETE)) || 'null');
+    } catch {
+      return null;
+    }
+  }
   const avisar = () => oyentes.forEach((fn) => fn());
 
   function enviarCaida(c) {
@@ -297,6 +309,8 @@ export function createMotor({
         vistos = {};
       }
 
+      // Sin red sirve la referencia cacheada; sin referencia, solo el criterio (b)
+      const referencia = await referenciaBrazalete(db);
       for (const punto of await samsung.leerPresion(desde.toISOString())) {
         const lectura = lecturaDesdeSamsung(punto);
         if (!lectura) {
@@ -310,6 +324,7 @@ export function createMotor({
         const nueva = await lecturasRepo.encolarSiNoExiste(db, { ...lectura, creado_en: t.toISOString() });
         resultado[nueva ? 'recibidas' : 'repetidas'] += 1;
         vistos[lectura.id_origen] = lectura.medido_en;
+        if (nueva && verificarLecturaReloj(lectura, referencia)) lecturasParaVerificar.add(lectura.medido_en);
       }
 
       // Solo se recuerdan los de la ventana que se va a releer la próxima vez
@@ -358,6 +373,21 @@ export function createMotor({
       }
     }
     return resultado;
+  }
+
+  // Referencia de brazalete (6R.6b): la mediana de 30 días que calcula health se
+  // cachea en sync_meta en cada sync, para usarla sin red. No es crítica: si falla
+  // queda la anterior; si health dice que no hay (menos de 3 lecturas), se guarda null.
+  async function actualizarReferenciaBrazalete(db, usuario) {
+    if (!samsung) return; // solo la usa la presión del reloj
+    try {
+      const r = await endpoints.referenciaPresion(usuario.id);
+      const valor = r?.sistolica != null && r?.diastolica != null ? { sistolica: r.sistolica, diastolica: r.diastolica } : null;
+      await metaRepo.escribir(db, metaRepo.CLAVES.REFERENCIA_BRAZALETE, JSON.stringify(valor));
+    } catch (err) {
+      if (err.code === 'SESSION_EXPIRED') throw err;
+      logger.warn?.('[sync] no se pudo actualizar la referencia de brazalete:', err.code || err.message);
+    }
   }
 
   async function bajarFeed(db, usuario) {
@@ -425,6 +455,7 @@ export function createMotor({
       await bajarFeed(db, usuario);
       res.feedActualizado = true;
       await guardarAcompanantes(db);
+      await actualizarReferenciaBrazalete(db, usuario);
       await renovarTokenCaidas();
       await conciliarPerfil(db);
       await metaRepo.escribir(db, metaRepo.CLAVES.ULTIMA_SYNC_OK, ahora().toISOString());
@@ -615,7 +646,11 @@ export function createMotor({
         vistos = {};
       }
       const llego = Object.values(vistos).some((medido) => Date.parse(medido) >= Date.parse(desde));
-      return { llego, sinConexion: r?.error === 'sin_conexion' };
+      // Aviso de verificación (calidad del dato): si alguna lectura del reloj de
+      // ahora lo amerita. Se consume al mostrarlo: no se repite ni queda guardado.
+      const paraVerificar = [...lecturasParaVerificar].filter((medido) => Date.parse(medido) >= Date.parse(desde));
+      paraVerificar.forEach((m) => lecturasParaVerificar.delete(m));
+      return { llego, verificar: paraVerificar.length > 0, sinConexion: r?.error === 'sin_conexion' };
     },
 
     async acompanantes() {
@@ -667,6 +702,7 @@ export function createMotor({
         await metricasVozRepo.vaciar(db);
         await caidasRepo.vaciar(db);
         await lecturasRepo.vaciar(db);
+        lecturasParaVerificar.clear();
         // El token de caídas y los teléfonos, del almacenamiento seguro nativo
         if (reloj) await reloj.borrarCredencial().catch(() => {});
       } finally {

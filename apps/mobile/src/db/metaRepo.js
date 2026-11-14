@@ -18,6 +18,10 @@ export const CLAVES = {
   // sin valores de salud), para no reenviar lo que el servidor ya tiene.
   SAMSUNG_MARCA: 'samsung_ultima_lectura',
   SAMSUNG_VISTOS: 'samsung_uids_vistos',
+  // Fase 6R.6b: referencia de brazalete de la persona (JSON {sistolica, diastolica}:
+  // medianas de 30 días que calcula health). Solo ese valor, para verificar sin
+  // red la calidad de una lectura del reloj (verificarLecturaReloj, criterio a).
+  REFERENCIA_BRAZALETE: 'referencia_brazalete',
 };
 
 export async function leer(db, clave) {

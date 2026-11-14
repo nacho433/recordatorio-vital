@@ -14,6 +14,9 @@ export { resumenDelDia } from './feed/resumen.js';
 export { RANGOS_LECTURA, validarLecturaManual, lecturaManualDesdeFormulario } from './salud/lecturaManual.js';
 export { decodificarPulsoReloj, VERSION_PULSO_RELOJ } from './salud/pulsoReloj.js';
 export { lecturaDesdeSamsung, FUENTE_SAMSUNG } from './salud/presionSamsung.js';
+export {
+  AVISO_RELOJ, AVISO_RELOJ_PANEL, AVISO_VERIFICACION, PARAMETROS_VERIFICACION, verificarLecturaReloj,
+} from './salud/verificacionReloj.js';
 export { decodificarCaidaReloj, VERSION_CAIDA_RELOJ } from './salud/caidaReloj.js';
 export {
   TITULO_MEDICION, VENTANA_MEDICION, lecturaCumpleControl, conRegistro, estadoDeMedicion, DIAS_SEMANA,

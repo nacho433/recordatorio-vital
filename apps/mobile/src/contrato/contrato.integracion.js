@@ -406,6 +406,21 @@ describe('contrato app ↔ backend', () => {
       .rejects.toMatchObject({ status: 400 });
   });
 
+  it('referencia de brazalete (6R.6b): la calcula health con las lecturas con brazalete, por el gateway', async () => {
+    const ref = await adulto.endpoints.referenciaPresion(rosa.id);
+    const { lecturas } = await cuidador.endpoints.lecturasPresion(rosa.id, {
+      desde: new Date(Date.now() - 29 * 86400000).toISOString(), hasta: new Date(Date.now() + 3600000).toISOString(),
+    });
+    const conBrazalete = lecturas.filter((l) => l.fuente === 'carga_manual' && l.sistolica != null);
+    expect(ref.lecturas).toBe(conBrazalete.length); // las del reloj (samsung_health_monitor) no cuentan
+    if (ref.lecturas >= 3) expect(ref).toMatchObject({ sistolica: expect.any(Number), diastolica: expect.any(Number) });
+    else expect(ref).toMatchObject({ sistolica: null, diastolica: null });
+    // un acompañante con permiso de lectura también la puede ver (GET); un extraño no
+    const extrano = cliente();
+    await registrar(extrano, 'cuidador');
+    await expect(extrano.endpoints.referenciaPresion(rosa.id)).rejects.toMatchObject({ status: 403 });
+  });
+
   it('control de presión (6R.6a): lo crean la persona o un acompañante con gestión, y no toca la adherencia', async () => {
     const adherenciaAntes = await cuidador.endpoints.adherencia(rosa.id, 7);
     const fecha_inicio = new Date(Date.now() - 86400000).toISOString().slice(0, 10);

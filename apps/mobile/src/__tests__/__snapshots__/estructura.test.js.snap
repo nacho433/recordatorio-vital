@@ -872,6 +872,12 @@ exports[`estructura de la interfaz (regla 7.6) presion_reloj: igual a la referen
     },
     {
       "hijos": [
+        "Medición aproximada del reloj; para mayor precisión usá un tensiómetro de brazo.",
+      ],
+      "tipo": "Text",
+    },
+    {
+      "hijos": [
         "La medición la hace Samsung Health Monitor en el reloj. Recordatorio Vital la guarda y la muestra; no reemplaza la consulta médica.",
       ],
       "tipo": "Text",

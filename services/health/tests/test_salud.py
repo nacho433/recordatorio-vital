@@ -162,6 +162,32 @@ def test_presion_de_samsung_invalida_400(cliente, cambio):
     assert r.status_code == 400 and r.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
+# --- Referencia de brazalete (6R.6b): calidad del dato del reloj, no salud ------
+
+def test_referencia_es_la_mediana_de_30_dias_de_las_lecturas_con_brazalete(cliente):
+    uid = str(uuid.uuid4())
+    lote = [lectura(str(uuid.uuid4()), s, d, None, m) for s, d, m in [(120, 80, 60), (130, 84, 120), (126, 90, 180)]]
+    # Las del reloj (sin brazalete) no cuentan, aunque sean muchas
+    lote += [samsung(str(uuid.uuid4()), 160, 100, None, 30 + i) for i in range(5)]
+    # Una de hace más de 30 días tampoco
+    lote.append(lectura(str(uuid.uuid4()), 200, 120, None, 31 * 24 * 60))
+    cliente.post("/salud/lecturas", json={"lecturas": lote}, headers=auth(uid))
+    r = cliente.get(f"/salud/users/{uid}/referencia-presion", headers=auth(uid))
+    assert r.status_code == 200
+    assert {k: r.json()[k] for k in ("sistolica", "diastolica", "lecturas")} == {"sistolica": 126, "diastolica": 84, "lecturas": 3}
+
+
+def test_sin_3_lecturas_con_brazalete_no_hay_referencia(cliente):
+    uid = str(uuid.uuid4())
+    cliente.post("/salud/lecturas", json={"lecturas": [lectura(str(uuid.uuid4()), 120, 80, None, 60), samsung()]}, headers=auth(uid))
+    cuerpo = cliente.get(f"/salud/users/{uid}/referencia-presion", headers=auth(uid)).json()
+    assert (cuerpo["sistolica"], cuerpo["diastolica"], cuerpo["lecturas"]) == (None, None, 1)
+
+
+def test_referencia_sin_token_401(cliente):
+    assert cliente.get(f"/salud/users/{uuid.uuid4()}/referencia-presion").status_code == 401
+
+
 def test_lecturas_son_idempotentes(cliente, db):
     # El reintento de la cola offline reenvía el MISMO id_origen: no se duplica
     uid = str(uuid.uuid4())
