@@ -63,14 +63,12 @@ test('el CHECK de frecuencia rige en la base: el tipo y su parámetro van juntos
   await insertar('dias_semana', null, [1, 3]);
   for (const [tipo, n, dias] of [
     ['cada_n_dias', null, null], ['cada_n_dias', 0, null], ['cada_n_dias', 2, [1]],
-    ['dias_semana', null, null], ['dias_semana', 2, [1]], ['semanal', 2, null],
+    ['dias_semana', null, null], ['dias_semana', null, []], ['dias_semana', 2, [1]], ['semanal', 2, null],
   ]) {
-    await assert.rejects(insertar(tipo, n, dias), /check constraint/, `${tipo} ${n} ${dias}`);
+    await assert.rejects(insertar(tipo, n, dias), /check constraint/, `${tipo} ${n} ${JSON.stringify(dias)}`);
   }
-  // Pendiente de decisión de Ignacio: con dias_semana = '{}' el CHECK NO rechaza,
-  // porque array_length('{}', 1) es NULL (no 0) y un CHECK en NULL deja pasar.
-  // La API lo rechaza (dias_semana exige al menos un día), así que por los
-  // endpoints no entra; la base sola, sí.
+  // El arreglo vacío lo rechaza la base, no solo la API: el CHECK usa
+  // cardinality (0 para '{}') y no array_length (NULL para '{}', que dejaba pasar)
 });
 
 test('reminder_instances admite medicion_presion y automatico en las dos particiones', async () => {

@@ -161,10 +161,10 @@ Borrador, **solo como punto de partida**:
 - **Aislamiento de la adherencia:** una medición confirmada no publica `toma_confirmada`, y todo lo de adherencia filtra `tipo_origen = 'medicacion'`. Lo verifican los tests de `reminders` y el contrato.
 - **"Cada N días":** se cuenta por fecha ISO local, con el mismo recorrido de días que los remedios (`dailyOccurrences` y `localTimeToInstant`). El test incluye el cambio de horario de Madrid del 29/03/2026.
 
-### Hallazgo al implementar la 6R.6a (pendiente de decisión de Ignacio)
-- El CHECK de la tabla **acepta `dias_semana = '{}'`** (arreglo vacío) con `frecuencia_tipo = 'dias_semana'`. La causa es que `array_length('{}', 1)` devuelve `NULL` en lugar de 0, y un CHECK que da `NULL` no rechaza.
-- **La API lo rechaza** (`dias_semana` exige al menos un día), así que por los endpoints no entra.
-- Para cerrarlo también en la base habría que cambiar el DDL, por ejemplo con `cardinality(dias_semana) >= 1`, que da 0 para el arreglo vacío. **No se cambió**, porque el DDL es de Ignacio. Queda anotado en `test/controles.test.js`.
+### Hallazgo al implementar la 6R.6a (resuelto el 2026-11-14)
+- **El problema:** el CHECK original **aceptaba `dias_semana = '{}'`** (arreglo vacío). `array_length('{}', 1)` devuelve `NULL` en lugar de 0, y un CHECK que da `NULL` no rechaza. La API ya lo rechazaba, pero la base sola no.
+- **Decisión de Ignacio:** usar `cardinality(dias_semana) >= 1`, que da 0 para el arreglo vacío, en la **misma migración `012`**, porque no estaba publicada. Se reaplicó en las bases de desarrollo y de test.
+- **Verificación:** `test/controles.test.js` comprueba que la base rechaza `'{}'`.
 
 ### Para la 6R.6b (verificado al cerrar la 6R.6a)
 - Las tablas locales `feed_cache` y `confirmaciones_pendientes` **no tienen CHECK** de `tipo_origen` ni de canal: el tipo `medicion_presion` y el canal `automatico` entran **sin migración local**.

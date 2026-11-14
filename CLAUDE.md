@@ -310,7 +310,7 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - omisión silenciosa a las 4 h, sin `toma_omitida`;
   - la adherencia sigue contando solo los remedios;
   - `@rv/client`: endpoints, formulario sin frecuencia por defecto, `VENTANA_MEDICION` y `estadoDeMedicion`;
-  - hallazgo pendiente de decisión: el CHECK de la tabla acepta `dias_semana = '{}'` (la API lo rechaza).
+  - el CHECK de `dias_semana` usa `cardinality(dias_semana) >= 1` (corrección de Ignacio): la base rechaza el arreglo vacío, no solo la API.
 
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;

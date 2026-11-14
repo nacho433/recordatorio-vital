@@ -18,9 +18,12 @@ CREATE TABLE reminders.controles_presion (
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (
     (frecuencia_tipo = 'cada_n_dias'  AND cada_n_dias IS NOT NULL AND cada_n_dias >= 1 AND dias_semana IS NULL) OR
-    (frecuencia_tipo = 'dias_semana'  AND dias_semana IS NOT NULL AND array_length(dias_semana,1) >= 1 AND cada_n_dias IS NULL)
+    (frecuencia_tipo = 'dias_semana'  AND dias_semana IS NOT NULL AND cardinality(dias_semana) >= 1 AND cada_n_dias IS NULL)
   )
 );
+-- cardinality y no array_length: array_length('{}', 1) es NULL, y un CHECK en
+-- NULL deja pasar; cardinality('{}') es 0, así la base rechaza el arreglo vacío
+-- sin depender solo de la API (corrección de Ignacio, 2026-11-14).
 CREATE INDEX idx_controles_presion_user ON reminders.controles_presion (user_id);
 
 -- Las instancias suman el tipo medicion_presion. El canal automatico marca un
