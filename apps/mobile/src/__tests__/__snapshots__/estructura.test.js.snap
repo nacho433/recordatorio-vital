@@ -990,6 +990,104 @@ exports[`estructura de la interfaz (regla 7.6) pedido_de_ayuda: igual a la refer
 }
 `;
 
+exports[`estructura de la interfaz (regla 7.6) permiso_ubicacion: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "Si le das permiso a un acompañante, puede pedir dónde está tu teléfono. También se comparte si se detecta una caída. El teléfono busca la ubicación solo en ese momento: no te sigue todo el tiempo. Siempre te avisamos quién la consultó.",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Para que funcione con la app cerrada, Android pide elegir «Permitir todo el tiempo» en los ajustes de ubicación de la app.",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Solo mientras usás la app. Con la app cerrada, el teléfono no puede responder.",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "etiqueta": "Permitir todo el tiempo",
+          "hijos": [
+            {
+              "hijos": [
+                "Permitir todo el tiempo",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+      ],
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "Últimos pedidos respondidos",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                "18/11/2026 07:00:00 a. m. — Enviada",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "hijos": [
+                "pedido · expo:background · actual · posición 4.2 s · total 4.8 s · #3f2a9c1e",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "Actualizar",
+          "hijos": [
+            {
+              "hijos": [
+                "Actualizar",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "Borrar el diario",
+          "hijos": [
+            {
+              "hijos": [
+                "Borrar el diario",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+      ],
+      "tipo": "View",
+    },
+  ],
+  "tipo": "View",
+}
+`;
+
 exports[`estructura de la interfaz (regla 7.6) presion_reloj: igual a la referencia y en los 3 niveles 1`] = `
 {
   "hijos": [

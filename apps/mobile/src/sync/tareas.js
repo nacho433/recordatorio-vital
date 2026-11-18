@@ -2,12 +2,17 @@
 // Deben definirse al cargar el módulo (alcance global), antes de montar la UI.
 // - rv-sync: sincronización periódica (Android decide el momento; mínimo 60 min)
 //   para refrescar el feed y reprogramar alarmas aunque no se abra la app.
-// - rv-notificaciones: recibe la acción "Ya la tomé" con la app cerrada.
+// - rv-notificaciones: recibe la acción "Ya la tomé" con la app cerrada y, desde
+//   la 6U.4a, el push de datos que pide la ubicación del teléfono.
+// Se importa desde index.js (la entrada de la app), antes que expo-router: con la
+// app cerrada, Android carga el bundle sin montar la UI y solo existe lo que se
+// evalúa al cargar la entrada.
 import * as TaskManager from 'expo-task-manager';
 import * as BackgroundTask from 'expo-background-task';
 import * as Notifications from 'expo-notifications';
 import { motor } from './index';
 import { manejarRespuesta } from './respuestas';
+import { receptorUbicacion } from '../ubicacion';
 
 export const TAREA_SYNC = 'rv-sync';
 export const TAREA_NOTIFICACIONES = 'rv-notificaciones';
@@ -23,8 +28,18 @@ TaskManager.defineTask(TAREA_SYNC, async () => {
 
 TaskManager.defineTask(TAREA_NOTIFICACIONES, async ({ data, error }) => {
   if (error || !data) return;
-  // Solo interesan las respuestas del usuario (tienen actionIdentifier)
-  if ('actionIdentifier' in data) await manejarRespuesta(data, motor);
+  // Respuestas del usuario a una notificación (tienen actionIdentifier)
+  if ('actionIdentifier' in data) {
+    await manejarRespuesta(data, motor);
+    return;
+  }
+  // Fase 6U.4a: push de datos "pedir_ubicacion" (app abierta, en fondo o cerrada).
+  // Cualquier otro mensaje se ignora.
+  try {
+    await receptorUbicacion.alRecibirMensaje(data);
+  } catch {
+    // la respuesta ya anota sus fallas en el diario; la tarea nunca rompe
+  }
 });
 
 export async function registrarTareas() {

@@ -2,7 +2,7 @@
 // El adulto mayor decide quién lo acompaña y qué puede hacer (autonomía).
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { endpoints } from '../../services';
 import { mensajeDeError } from '@rv/client';
 import { Boton, Mensaje, Opciones, Pantalla, Parrafo, Titulo } from '../../ui/components';
@@ -63,6 +63,8 @@ export default function Vinculos() {
           <Boton titulo="Quitar acceso" variante="peligro" onPress={() => endpoints.revokeRelationship(r.id).then(cargar, onError)} />
         </View>
       ))}
+      {/* Fase 6U.4a: permiso de ubicación del teléfono y diagnóstico */}
+      {activos.length > 0 ? <Boton titulo="Mi ubicación" variante="secundario" onPress={() => router.push('/ubicacion')} /> : null}
     </Pantalla>
   );
 }

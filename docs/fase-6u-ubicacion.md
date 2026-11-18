@@ -126,7 +126,7 @@ La ubicación es siempre la del **teléfono** de la persona, nunca la del reloj.
   - aviso "consultó tu ubicación";
   - realtime `health.ubicacion_lista`.
 - **6U.4, app:**
-  - **primero, la prueba de confiabilidad en el A52** (U7);
+  - **primero, la prueba de confiabilidad en el A52** (U7), con la versión mínima 6U.4a (§6 bis);
   - permiso "Permitir todo el tiempo", con una pantalla de explicación previa;
   - interruptor por acompañante, con la procedencia;
   - "Quién consultó tu ubicación";
@@ -142,8 +142,70 @@ La ubicación es siempre la del **teléfono** de la persona, nunca la del reloj.
   - contrato, e2e y checklists;
   - fila 4h en la línea base de dispositivo del A52.
 
+## 6 bis. 6U.4a: versión mínima y prueba de confiabilidad en el A52 (U7)
+Antes de escribir el resto de la 6U.4 se arma solo lo necesario para medir, en el A52, si el teléfono responde con la app cerrada.
+
+**Qué incluye:**
+- **Permiso "Permitir todo el tiempo":**
+  - `app.config.js` con `isAndroidBackgroundLocationEnabled: true` y `ACCESS_BACKGROUND_LOCATION`;
+  - la pantalla "Mi ubicación" (desde "Mis acompañantes"), con la explicación previa que exige Android y el estado del permiso.
+  - No hay rastreo continuo: la posición se busca solo cuando llega un pedido.
+- **Respuesta en segundo plano:**
+  - la tarea `rv-notificaciones` recibe el push de datos `pedir_ubicacion`;
+  - obtiene la posición actual, con un máximo de unos 20 s, o si no llega, la última conocida, cada una con su hora real;
+  - responde con `POST /salud/ubicacion`.
+- **Entrada propia de la app (`apps/mobile/index.js`):**
+  - define las tareas de fondo antes que expo-router;
+  - con la app cerrada, Android carga el bundle sin montar la UI, y solo existe lo que se evalúa en la entrada.
+  - Beneficia también a la acción "Ya la tomé" con la app cerrada.
+- **Diario de diagnóstico local:**
+  - las últimas 50 respuestas, sin coordenadas, visibles en "Mi ubicación";
+  - cada entrada registra la vía (estado de la app), el permiso, la fuente (actual o última conocida), los tiempos y el resultado.
+- **Script de medición:** `scripts/prueba-ubicacion.mjs`.
+  - Hace pedidos como el acompañante y mide `respondido_en − solicitado_en`.
+  - Las credenciales de la cuenta de prueba van solo por variables de entorno.
+  - Nunca imprime coordenadas.
+
+**Interfaz del receptor (Expo ↔ nativo es un reemplazo, no una reescritura).** `src/ubicacion/receptor.js` define el contrato:
+- `nombre`;
+- `alRecibirMensaje(mensaje)`;
+- `diario.leer()` y `diario.vaciar()`, con un formato de entrada único.
+
+Hoy lo implementa `crearReceptorExpo`, sobre el núcleo puro `crearRespuestaUbicacion`. Un receptor nativo (Kotlin con `FusedLocationProvider`) implementaría el mismo contrato:
+- responde sin cargar JS;
+- `alRecibirMensaje` devuelve true sin hacer nada;
+- el diario lee lo que escribe el módulo nativo.
+
+No cambian el servidor, el push (`{tipo:'pedir_ubicacion', pedido_id, motivo}` → `POST /salud/ubicacion`) ni las pantallas. Para el nativo habría que sumar `POST /salud/ubicacion` a la lista blanca del token de caídas, o darle su propio token de alcance limitado.
+
+**Protocolo en el A52** (cuando Ignacio autorice compilar):
+- **Preparación:**
+  - sesión de la persona de prueba en el teléfono;
+  - "Permitir todo el tiempo" desde "Mi ubicación";
+  - el permiso "Puede ver mi ubicación" activo para el acompañante de prueba. La UI del interruptor llega en el resto de la 6U.4; hasta entonces lo activa el script con `RV_PRUEBA_ACTIVAR_PERMISO=1` y `gestion_completa`.
+- **Escenarios:** 6 pedidos cada 5 minutos en cada uno (`RV_PRUEBA_ESCENARIO` etiqueta la salida).
+
+| Escenario | Cómo se prepara |
+|---|---|
+| E1 control | App abierta en primer plano |
+| E2 segundo plano | App en segundo plano, pantalla apagada |
+| E3 app cerrada | Deslizada desde Recientes |
+| E4 Doze forzado | App cerrada, pantalla apagada; `adb shell dumpsys battery unplug` y `adb shell dumpsys deviceidle force-idle`. Al terminar, `deviceidle unforce` y `battery reset` |
+| E5 ahorro de Samsung | App cerrada, con "Ahorro de energía" activado y la batería de la app en "Optimizada" (el valor por defecto) |
+| E6 reposo real | Teléfono quieto, sin cargar y con la pantalla apagada al menos 1 h; 3 pedidos espaciados |
+| E7 informativo | Batería de la app en "Restringida" o la app en "Suspensión profunda". Se espera que falle; se documenta |
+
+- **Criterio:**
+  - si en **E1–E6** responden **al menos 5 de 6 pedidos en ≤ 60 s** y ninguno se pierde a los 5 minutos, el receptor Expo queda como el camino;
+  - si no, el receptor nativo pasa a ser el camino principal (U7).
+- **Cómo leer las fallas con el diario:**
+  - **pedido sin entrada en el diario:** el push no llegó o la tarea no arrancó. Es un límite de la entrega de FCM o del sistema, y un receptor nativo también depende de esa entrega;
+  - **entrada con `sin_posicion` o con un `ms_posicion` alto:** el push llegó, pero falló el GPS o el arranque del JS. Ahí el nativo con `FusedLocationProvider` sí ayuda.
+  - Esa distinción decide si cambiar el mecanismo sirve o si el límite es del sistema operativo.
+
 ## 7. Riesgos y límites a declarar
 - **Android puede demorar la respuesta:** Doze y las optimizaciones de batería de Samsung pueden retrasarla. Se mitiga con el push de alta prioridad y la última ubicación conocida, y se mide en el A52 (U7).
+- **FCM puede bajar la prioridad** de los mensajes de datos de prioridad alta que no terminan en una notificación visible. El pedido manual va acompañado del aviso visible "consultó tu ubicación", pero es otro mensaje. Se vigila en la prueba del A52 (§6 bis).
 - **El permiso "Permitir todo el tiempo"** no se otorga desde el diálogo del sistema: hay que ir a Ajustes, y la pantalla de explicación lo guía.
 - **Si el teléfono está apagado, sin señal o sin batería,** solo queda la última ubicación conocida.
 - **La ubicación es la del teléfono:** si la persona sale sin él, el sistema no la ubica.

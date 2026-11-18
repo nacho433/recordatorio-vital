@@ -19,6 +19,7 @@ import { Conversacion } from '../asistente/Conversacion';
 import { TarjetaSugerencia } from '../accesibilidad/TarjetaSugerencia';
 import { TarjetaCambioRemoto } from '../accesibilidad/TarjetaCambioRemoto';
 import { SelectorDeNivel } from '../accesibilidad/SelectorDeNivel';
+import { PermisoUbicacion } from '../ubicacion/PermisoUbicacion';
 import { Campo, Mensaje, Opciones } from '../ui/components';
 
 jest.mock('expo-router', () => {
@@ -140,6 +141,17 @@ const CASOS = {
     listo: 'Así está bien',
   },
   selector_de_nivel: { ui: () => <SelectorDeNivel nivel='asistido' onElegir={nada} />, listo: 'Elegido' },
+  // Fase 6U.4a: permiso "todo el tiempo" y diario de diagnóstico
+  permiso_ubicacion: {
+    ui: () => (
+      <PermisoUbicacion
+        permiso="solo_en_uso"
+        diario={[{ en: '2026-11-18T10:00:00.000Z', pedido: '3f2a9c1e', motivo: 'pedido', via: 'expo:background', permiso: 'todo_el_tiempo', resultado: 'enviada', fuente: 'actual', ms_posicion: 4200, ms_total: 4800 }]}
+        onPedirPermiso={nada} onActualizar={nada} onVaciar={nada}
+      />
+    ),
+    listo: 'Permitir todo el tiempo',
+  },
   componentes_base: {
     ui: () => (
       <>

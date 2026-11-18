@@ -33,7 +33,9 @@ module.exports = {
       // - SCHEDULE_EXACT_ALARM: recordatorios de medicación a horario exacto (Android 12+)
       // (Health Connect y health.READ_BLOOD_PRESSURE se retiraron en la 6R.1b:
       // la presión se carga a mano, docs/decision-fase6.md)
-      permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
+      // - ACCESS_BACKGROUND_LOCATION (6U.4a): responder pedidos de ubicación con la
+      //   app cerrada (también lo agrega el plugin de expo-location; se explicita)
+      permissions: ['android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.ACCESS_BACKGROUND_LOCATION'],
       ...(hasGoogleServices && { googleServicesFile: GOOGLE_SERVICES }),
     },
     web: { favicon: './assets/favicon.png' },
@@ -51,11 +53,16 @@ module.exports = {
         microphonePermission: 'Recordatorio Vital usa el micrófono para que puedas responder con la voz si ya tomaste tu remedio. El audio no sale del teléfono.',
         speechRecognitionPermission: 'Recordatorio Vital reconoce tu respuesta en el teléfono para confirmar las tomas.',
       }],
-      // Botón de ayuda (Fase 6.3): ubicación opcional, solo con la app en uso;
-      // nunca en segundo plano. Se pide una vez, en la explicación del botón.
+      // Ubicación:
+      // - botón de ayuda (Fase 6.3): opcional, se pide en la explicación del botón;
+      // - Fase 6U.4a: "Permitir todo el tiempo" para responder, con la app cerrada,
+      //   los pedidos de los acompañantes a los que la persona dio el permiso, y en
+      //   una caída (docs/fase-6u-ubicacion.md). No hay rastreo continuo: el
+      //   teléfono obtiene la posición solo al llegar un pedido.
       ['expo-location', {
         locationWhenInUsePermission: 'Si pedís ayuda, Recordatorio Vital puede incluir dónde estás en el aviso a tus acompañantes.',
-        isAndroidBackgroundLocationEnabled: false,
+        locationAlwaysAndWhenInUsePermission: 'Recordatorio Vital usa tu ubicación solo cuando un acompañante al que le diste permiso la pide o cuando se detecta una caída, aunque la app esté cerrada. Siempre te avisa quién la consultó.',
+        isAndroidBackgroundLocationEnabled: true,
         isIosBackgroundLocationEnabled: false,
       }],
     ],

@@ -120,7 +120,7 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
   - el tema sale de `src/ui/tema.js` (`TemaProvider`, `useTema`, `useEstilos`); no queda ningún color ni tamaño fijo en los componentes;
   - **pantalla "Tamaño y contraste"** (desde "Hoy" o, para el acompañante, desde su lista): cada nivel con una vista previa real, renderizada en ese mismo nivel. Elegir a mano marca `ajuste_manual`;
   - **offline-first:** el nivel se aplica y se guarda en el teléfono al instante; el sync lo concilia con auth. Los conflictos se resuelven sin comparar relojes, salvo cuando cambiaron los dos lados. Al cerrar sesión vuelve al estándar;
-  - **test de estructura** (`src/__tests__/estructura.test.js`): 9 pantallas y componentes con el mismo árbol en los 3 niveles y contra una referencia fijada antes del refactor;
+  - **test de estructura** (`src/__tests__/estructura.test.js`): las pantallas y componentes principales con el mismo árbol en los 3 niveles y contra una referencia fijada antes del refactor;
   - **contraste validado por función** (`src/ui/__tests__/contraste.test.js`).
 - **Motor de accesibilidad por reglas (Fase 8.2a):**
   - la **telemetría queda solo en el teléfono**: contadores por día de los últimos 7 días en `sync_meta`. Nunca se envía y se borra al cerrar sesión. Se registra:
@@ -137,6 +137,12 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
   - tablas locales `estudio_sesiones` / `estudio_eventos` (migración v4), que **no se borran al cerrar sesión**;
   - exportación a CSV;
   - la descripción completa del instrumento, para el anexo de metodología, está en [`docs/instrumento-piloto.md`](../../docs/instrumento-piloto.md).
+- **Ubicación del teléfono para los acompañantes (Fase 6U.4a, versión mínima para la prueba en el A52):**
+  - pantalla **"Mi ubicación"** (desde "Mis acompañantes"): explica para qué se usa y lleva a **"Permitir todo el tiempo"**. Android no lo ofrece en un diálogo, sino en los ajustes de la app;
+  - un pedido del acompañante o una caída llega como push **solo de datos** (`pedir_ubicacion`). La tarea `rv-notificaciones` lo atiende con la app abierta, en fondo o cerrada: busca la posición actual (hasta ~20 s) o, si no llega, la última conocida, y la envía con su hora real. No hay rastreo continuo;
+  - el mecanismo queda detrás del contrato de `src/ubicacion/receptor.js`. Si la prueba lo exige, se reemplaza por un receptor nativo sin tocar el resto;
+  - un **diario de diagnóstico** local (últimas 50 respuestas, **sin coordenadas**) muestra en "Mi ubicación" la vía, el permiso, la fuente, los tiempos y el resultado de cada respuesta;
+  - las tareas de fondo se definen en la entrada propia `index.js`, antes que expo-router: con la app cerrada, Android carga el bundle sin montar la UI.
 - **Orden del motor de sync:** pedidos de ayuda → confirmaciones → métricas de voz → lecturas de presión cargadas a mano → feed y acompañantes → alarmas.
 
 ## Prueba manual en dispositivos (checklist de la Fase 3)
@@ -353,6 +359,19 @@ Requiere la app **recompilada** y una cuenta de prueba con un acompañante con `
 | 12 | Dos controles a las 17:00 y a las 18:00, medirse a las 17:30 | Se cumple **solo** el de las 17:00: una medición cuenta para un único control y, a la misma distancia, gana el más temprano |
 | 13 | Revisar el reporte de adherencia del panel | No cambió: los controles de presión no cuentan como tomas |
 
+## Prueba de confiabilidad de la ubicación en segundo plano (Fase 6U.4a)
+
+Requiere la app **recompilada** (permiso nuevo y entrada `index.js`), con el push real (FCM) y una cuenta de prueba de la persona con un acompañante de prueba con `gestion_completa`. El protocolo completo, con los escenarios E1 a E7 y el criterio de decisión, está en [`docs/fase-6u-ubicacion.md`](../../docs/fase-6u-ubicacion.md) §6 bis.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | "Mis acompañantes" → "Mi ubicación" → "Permitir todo el tiempo" | Primero el diálogo "mientras se usa la app"; después los ajustes de ubicación de la app, donde se elige "Permitir todo el tiempo". Al volver, la pantalla dice "Permitido todo el tiempo" |
+| 2 | En la PC: `node scripts/prueba-ubicacion.mjs` con `RV_CUIDADOR_EMAIL`, `RV_CUIDADOR_PASSWORD` (por entorno), `RV_PRUEBA_ACTIVAR_PERMISO=1` y `RV_PRUEBA_ESCENARIO=E1`, con la app abierta | Cada pedido se responde en pocos segundos. En el teléfono aparece "X consultó tu ubicación" y, en "Mi ubicación", una entrada **Enviada** por pedido |
+| 3 | Repetir con E2 a E6 (segundo plano, app cerrada, Doze forzado, ahorro de energía de Samsung y reposo real) | Se guardan el resumen y las líneas CSV de cada escenario |
+| 4 | E7: batería de la app en "Restringida" | Se espera que falle; se documenta |
+| 5 | Revisar "Mi ubicación" después de cada escenario | Un pedido **sin entrada** indica que el push no llegó (límite de FCM o del sistema). **"Sin posición"** o una posición lenta indican una falla del GPS o del arranque del JS, que un receptor nativo sí mejora |
+| 6 | Decidir según el criterio (≥ 5 de 6 en ≤ 60 s en E1 a E6) | Receptor Expo o receptor nativo como camino principal (U7) |
+
 ## Estructura
 
 La lógica que no depende de la plataforma vive en **`packages/client` (`@rv/client`)** y la comparte con el panel web: cliente API con refresh automático, endpoints, sesión, controlador de auth, validaciones, mapeo del feed y lógica del cuidador. La app la usa como dependencia `file:` y Metro vigila esa carpeta (`metro.config.js`).
@@ -360,7 +379,7 @@ La lógica que no depende de la plataforma vive en **`packages/client` (`@rv/cli
 ```
 src/
 ├── app/       # pantallas (Expo Router: cada archivo es una ruta)
-│   ├── (adulto)/    hoy, ayuda, medicamento-nuevo, cita-nueva, vinculos
+│   ├── (adulto)/    hoy, ayuda, medicamento-nuevo, cita-nueva, vinculos, ubicacion
 │   ├── (cuidador)/  personas, alertas, persona/[id]
 │   └── login, registro, alerta (detalle de un push)
 ├── auth/      # contexto de React de la sesión y navegación por rol
@@ -371,6 +390,7 @@ src/
 ├── estudio/   # instrumentación del piloto: sesión, tareas, toques fallidos, CSV (Fase 8.2b)
 ├── accesibilidad/ # nivel local y conciliación con auth, selector con vista previa (Fase 8)
 ├── asistente/ # conversación con el asistente (Fase 7.6) y contexto mínimo
+├── ubicacion/ # respuesta a pedidos de ubicación en segundo plano: núcleo, receptor (Expo hoy), diario y "Mi ubicación" (Fase 6U.4a)
 ├── salud/     # botón de ayuda, ubicación opcional, carga manual de presión (FormularioPresion), presión con el reloj (PresionReloj), guía de preparación (GuiaPresion), plataforma
 ├── feed/      # componentes de la lista del día y aviso de sincronización
 ├── contrato/  # test de contrato contra el backend real (npm run test:contrato)

@@ -31,6 +31,9 @@ jest.mock('expo-location', () => ({
   getForegroundPermissionsAsync: jest.fn(async () => ({ granted: false })),
   getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: -34.6037, longitude: -58.3816 } })),
   getLastKnownPositionAsync: jest.fn(async () => null),
+  // 6U.4a: permiso "todo el tiempo"
+  getBackgroundPermissionsAsync: jest.fn(async () => ({ granted: false })),
+  requestBackgroundPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
 }));
 
 // expo-crypto: UUID de id_origen (6R.1b). El motor lo recibe inyectado; este

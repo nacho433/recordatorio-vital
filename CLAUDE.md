@@ -361,6 +361,13 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - si el acompañante perdió el permiso antes del evento, no se despierta al teléfono;
   - el reproceso no repite nada y no se registra en `notification_log`;
   - el gateway reenvía `health.ubicacion_lista` solo a los acompañantes que tienen hoy el permiso de ubicación (consultado a auth sin caché), con identificadores; un lector no recibe ni el metadato.
+- Hecho en código: 6U.4a (versión mínima para la prueba en el A52, `docs/fase-6u-ubicacion.md` §6 bis):
+  - permiso "Permitir todo el tiempo" (`ACCESS_BACKGROUND_LOCATION`) y pantalla "Mi ubicación" con la explicación previa y un diario de diagnóstico sin coordenadas;
+  - la tarea `rv-notificaciones` responde el push `pedir_ubicacion` con la app abierta, en fondo o cerrada (posición actual hasta ~20 s, o la última conocida con su hora);
+  - el mecanismo queda detrás del contrato de receptor (`src/ubicacion/receptor.js`): pasar a un receptor nativo en Kotlin es un reemplazo;
+  - entrada propia `apps/mobile/index.js`: las tareas de fondo se definen antes que expo-router;
+  - `scripts/prueba-ubicacion.mjs` mide la latencia por escenario (E1 a E7) con el criterio de decisión de U7.
+  - Pendiente: compilar cuando Ignacio lo autorice y correr la prueba en el A52; después, el resto de la 6U.4.
 
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;

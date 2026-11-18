@@ -22,6 +22,9 @@ export const CLAVES = {
   // medianas de 30 días que calcula health). Solo ese valor, para verificar sin
   // red la calidad de una lectura del reloj (verificarLecturaReloj, criterio a).
   REFERENCIA_BRAZALETE: 'referencia_brazalete',
+  // Fase 6U.4a: diario de diagnóstico de las respuestas a pedidos de ubicación
+  // (JSON, últimas 50, SIN coordenadas; ver src/ubicacion/diario.js)
+  DIARIO_UBICACION: 'diario_ubicacion',
 };
 
 export async function leer(db, clave) {
