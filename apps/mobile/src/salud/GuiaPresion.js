@@ -1,9 +1,10 @@
 // Guía de preparación para medirse la presión (Fase 6R.6b, decisiones B3 y B4).
 //
 // Fuente (verificada, docs/decision-fase6.md §13.8 y docs/fase-6r5-presion-reloj.md):
-// - Consenso Argentino de Hipertensión Arterial 2025, FAC-SAHA-SAC (Rev Fed Arg
-//   Cardiol 2025; 54 Supl. 6): tensiómetro oscilométrico validado DE BRAZO y la
-//   Tabla 3 de medición domiciliaria (vejiga vacía antes de medir);
+// - Consenso Argentino de Hipertensión Arterial 2025, FAC-SAHA-SAC (Rev Argent
+//   Cardiol 2025; 93 Supl. 10, DOI 10.7775/rac.es.v93.s10): tensiómetro
+//   oscilométrico validado DE BRAZO y la tabla de medición domiciliaria (vejiga
+//   vacía antes de medir; "Tabla 3" en la edición de la FAC, que se leyó primero);
 // - Guías de la Sociedad Argentina de Hipertensión (p. 17 y 19) y Libro SAHA,
 //   cap. 83: 5 min de reposo; 30 min sin tabaco, infusiones ni ejercicio; sentado
 //   con la espalda apoyada, piernas sin cruzar, pies en el piso; brazo descubierto

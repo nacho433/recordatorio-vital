@@ -409,7 +409,7 @@ No es un recurso de un solo teléfono, sino un camino que escala:
 ### 13.8 Respaldo del consenso local: registro sí, evaluación no (2026-11-14)
 Al verificar la fuente de la guía de preparación de la 6R.6 se leyó el texto original del consenso argentino vigente. Precisa el rol del reloj, sin cambiar la decisión de §13.2 (la carga manual es la base y el reloj el agregado).
 
-**Qué dice el consenso** (Consenso Argentino de Hipertensión Arterial 2025, FAC-SAHA-SAC; Vissani S y otros, *Rev Fed Arg Cardiol* 2025; 54 (Supl. 6): 5-64):
+**Qué dice el consenso** (Consenso Argentino de Hipertensión Arterial 2025, FAC-SAHA-SAC; Vissani S y otros, *Rev Argent Cardiol* 2025; 93 (Supl. 10): 1-70, DOI 10.7775/rac.es.v93.s10. Es la única edición que se cita desde el 2026-11-18. Antes se citaba la de la FAC, *Rev Fed Arg Cardiol* 2025; 54 (Supl. 6): 5-64, y las referencias a tablas y páginas de esta sección salen de esa lectura: hay que confirmarlas en la edición de la SAC):
 - **Equipo recomendado:** el "tensiómetro automático oscilométrico validado (stridebp.org), de brazo, con brazalete adecuado" (p. 11).
 - **Medición domiciliaria (Tabla 3):** equipos validados y brazalete adecuado; al menos 3 días, idealmente 7, con 2 mediciones a la mañana y 2 a la tarde, separadas por 1 a 2 minutos.
 - **Medición sin brazalete (p. 10):** la de relojes y smartphones es "muy prometedora", pero "no existe aún un estándar internacionalmente aceptado para determinar la exactitud de las mediciones (...) las tecnologías de medición de la PA sin brazalete no deberían usarse para la evaluación o el manejo de la HTA en la práctica clínica".
