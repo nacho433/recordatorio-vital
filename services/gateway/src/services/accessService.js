@@ -19,8 +19,13 @@ function createAccessService({ redis, authUrl, internalToken, ttlS, keyPrefix = 
     return body.allowed === true;
   }
 
+  // El permiso de ubicación no se cachea (Fase 6U.1): revocarlo tiene que valer
+  // al instante, no después del TTL. Son pocas consultas, así que el costo es bajo.
+  const SIN_CACHE = new Set(['ubicacion']);
+
   async function isAllowed(actor, target, need) {
     if (actor === target) return true;
+    if (SIN_CACHE.has(need)) return askAuth(actor, target, need);
     const key = `${keyPrefix}${actor}:${target}:${need}`;
     const cached = await redis.get(key);
     if (cached !== null) return cached === '1';

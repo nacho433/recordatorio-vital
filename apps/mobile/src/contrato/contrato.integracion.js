@@ -85,6 +85,18 @@ describe('contrato app ↔ backend', () => {
     expect(acc.estado).toBe('activo');
   });
 
+  it('permiso de ubicación (6U.1): la persona lo da por acompañante, con procedencia; un lector no lo puede tocar', async () => {
+    // Juan tiene solo lectura: no puede darse el permiso a sí mismo
+    await expect(cuidador.endpoints.cambiarPermisoUbicacion(relId, true)).rejects.toMatchObject({ status: 403 });
+    const dado = await adulto.endpoints.cambiarPermisoUbicacion(relId, true);
+    expect(dado).toMatchObject({ puede_ver_ubicacion: true, consentimiento_por: rosa.id });
+    const [vista] = await cuidador.endpoints.relationships();
+    expect(vista).toMatchObject({ puede_ver_ubicacion: true, consentimiento_por_nombre: 'Rosa Contrato' });
+    // la persona siempre puede revocarlo
+    const quitado = await adulto.endpoints.cambiarPermisoUbicacion(relId, false);
+    expect(quitado).toMatchObject({ puede_ver_ubicacion: false, consentimiento_por: rosa.id });
+  });
+
   it('carga de remedio y cita, y el feed se mapea a filas locales', async () => {
     await adulto.endpoints.createMedication(rosa.id, { nombre: 'Enalapril', dosis: '10 mg', horarios: [{ hora: '08:00' }, { hora: '20:00' }] });
     await adulto.endpoints.createAppointment(rosa.id, {

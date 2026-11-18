@@ -19,8 +19,9 @@ Errores con formato `{ error: { code, message } }`.
 | POST | `/relationships` | cuidador | Invita: `{ adulto_mayor_email, nivel_permiso? }` |
 | POST | `/relationships/:id/accept` | adulto_mayor | Acepta y puede fijar `nivel_permiso` |
 | PATCH | `/relationships/:id` | adulto_mayor | Cambia `nivel_permiso` |
-| POST | `/relationships/:id/revoke` | JWT (parte) | Revoca |
-| GET | `/internal/access?actor&target&need` | interno | `{ allowed, motivo }`. Lo usa el gateway |
+| PUT | `/relationships/:id/ubicacion` | la persona, o un acompañante suyo con `gestion_completa` | Fase 6U.1: `{ puede_ver_ubicacion }`. El permiso "Puede ver mi ubicación" es por acompañante e independiente de `nivel_permiso`. Registra la procedencia (`consentimiento_por`, tomado del JWT, y `consentimiento_en`). La persona **siempre** puede revocarlo (política de autonomía primero, `docs/fase-6u-ubicacion.md` §4). Un acompañante con solo lectura recibe 403; uno ajeno, 404. El vínculo tiene que estar activo (409 si no) |
+| POST | `/relationships/:id/revoke` | JWT (parte) | Revoca. Si tenía el permiso de ubicación, lo apaga con la procedencia de quien revocó; un vínculo reabierto nunca lo hereda |
+| GET | `/internal/access?actor&target&need` | interno | `{ allowed, motivo }`. Lo usa el gateway. `need` puede ser `lectura`, `gestion_completa` o `ubicacion` |
 | GET | `/internal/users/:id` | interno | `{ id, nombre_completo, rol, zona_horaria, cuidadores[] }`. Lo usan reminders y notifications |
 
 Los endpoints `/internal/*` requieren el header `X-Internal-Token` y el gateway los bloquea.

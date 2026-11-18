@@ -33,6 +33,8 @@ router.post('/relationships/:id/accept', requireAuth, requireRole(ROLES.ADULTO_M
   validate({ params: s.idParam, body: s.accept }), rel.accept);
 router.patch('/relationships/:id', requireAuth, requireRole(ROLES.ADULTO_MAYOR),
   validate({ params: s.idParam, body: s.changePermission }), rel.changePermission);
+// Fase 6U.1: la persona o un acompañante con gestion_completa (lo decide el servicio)
+router.put('/relationships/:id/ubicacion', requireAuth, validate({ params: s.idParam, body: s.changeUbicacion }), rel.changeUbicacion);
 router.post('/relationships/:id/revoke', requireAuth, validate({ params: s.idParam }), rel.revoke);
 
 router.get('/internal/access', requireInternal, validate({ query: s.accessQuery }), rel.checkAccess);

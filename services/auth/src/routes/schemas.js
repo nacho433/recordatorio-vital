@@ -43,9 +43,10 @@ module.exports = {
   invite: z.strictObject({ adulto_mayor_email: email, nivel_permiso: nivelPermiso.default('lectura') }),
   accept: z.strictObject({ nivel_permiso: nivelPermiso.optional() }),
   changePermission: z.strictObject({ nivel_permiso: nivelPermiso }),
+  changeUbicacion: z.strictObject({ puede_ver_ubicacion: z.boolean() }),
   accessQuery: z.object({
     actor: z.uuid(),
     target: z.uuid(),
-    need: z.enum(['lectura', 'gestion_completa']),
+    need: z.enum(['lectura', 'gestion_completa', 'ubicacion']),
   }),
 };

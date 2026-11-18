@@ -159,7 +159,7 @@ test('internos: exigen token interno y devuelven zona horaria y cuidadores activ
     nombre_completo: adulto.user.nombre_completo,
     rol: 'adulto_mayor',
     zona_horaria: 'America/Montevideo',
-    cuidadores: [{ id: cuidador.user.id, nivel_permiso: 'lectura' }],
+    cuidadores: [{ id: cuidador.user.id, nivel_permiso: 'lectura', puede_ver_ubicacion: false }],
   });
 });
 

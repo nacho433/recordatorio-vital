@@ -11,6 +11,7 @@ Entrada única de la app y del panel. No tiene lógica de negocio: autentica, au
    - el propio usuario siempre pasa;
    - cualquier otro se consulta a `auth /internal/access` y se cachea 30 s en Redis;
    - GET necesita `lectura` y el resto `gestion_completa`;
+   - **ubicación** (Fase 6U.1): `/salud/users/:id/ubicacion...` exige el permiso propio `ubicacion` ("Puede ver mi ubicación"), sea cual sea el método. No alcanza con `lectura` ni con `gestion_completa`. Esta respuesta **no se cachea**, para que una revocación valga al instante;
    - si auth no responde, se deniega con 503 (falla cerrado).
 5. **Proxy** por prefijo:
 

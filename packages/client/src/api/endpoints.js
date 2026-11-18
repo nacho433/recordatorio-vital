@@ -53,6 +53,8 @@ export function createEndpoints(api) {
     acceptRelationship: (id, nivel_permiso) => api.post(`/relationships/${id}/accept`, { nivel_permiso }),
     revokeRelationship: (id) => api.post(`/relationships/${id}/revoke`, {}),
     changePermission: (id, nivel_permiso) => api.patch(`/relationships/${id}`, { nivel_permiso }),
+    // Fase 6U.1: "Puede ver mi ubicación" (la persona o un acompañante con gestion_completa)
+    cambiarPermisoUbicacion: (id, puede_ver_ubicacion) => api.put(`/relationships/${id}/ubicacion`, { puede_ver_ubicacion }),
 
     // notificaciones
     registerDevice: (plataforma, push_token) => api.post('/notifications/device-tokens', { plataforma, push_token }),

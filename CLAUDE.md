@@ -336,6 +336,14 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 - Si el teléfono no responde, se muestra la última ubicación conocida con su hora.
 - Etapas 6U.0 a 6U.6. La 6U.4 empieza por la prueba de confiabilidad en el A52, con la app cerrada, en Doze y con el ahorro de batería de Samsung. Si falla, el receptor nativo en Kotlin pasa a ser el camino principal.
 - Hecho: 6U.0 (documentación).
+- Hecho: 6U.1 (auth y gateway):
+  - `puede_ver_ubicacion`, `consentimiento_por` y `consentimiento_en` en `auth.caregiver_relationships` (migración 013), con un CHECK que exige la procedencia completa si el permiso está habilitado;
+  - `PUT /relationships/:id/ubicacion`: lo usan la persona o un acompañante con `gestion_completa`, la procedencia sale del JWT y la persona siempre puede revocarlo;
+  - revocar el vínculo apaga el permiso y reabrirlo no lo hereda;
+  - `need=ubicacion` en `/internal/access`;
+  - el gateway exige ese permiso en `/salud/users/:id/ubicacion...`, sea cual sea el método, sin caché (la revocación vale al instante);
+  - `cambiarPermisoUbicacion` en `@rv/client`;
+  - caso de contrato.
 
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;

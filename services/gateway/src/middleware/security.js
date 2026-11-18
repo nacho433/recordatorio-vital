@@ -34,6 +34,16 @@ function authUnlessPublic(req, res, next) {
 // Lectura (GET/HEAD) requiere permiso 'lectura'; el resto, 'gestion_completa'.
 const TARGET_RE = /^\/(reminders|notifications|reports|voice|salud|accessibility-profile)\/users\/([^/]+)(?:\/|$)/;
 
+// Fase 6U.1: la ubicación del teléfono (/salud/users/:id/ubicacion...) exige el
+// permiso propio "Puede ver mi ubicación", sea cual sea el método. No alcanza con
+// lectura ni con gestion_completa (docs/fase-6u-ubicacion.md, U2).
+const UBICACION_RE = /^\/salud\/users\/[^/]+\/ubicacion(?:\/|$)/;
+
+function necesitaPara(method, path) {
+  if (UBICACION_RE.test(path)) return 'ubicacion';
+  return method === 'GET' || method === 'HEAD' ? 'lectura' : 'gestion_completa';
+}
+
 function accessControl(accessService) {
   return asyncHandler(async (req, res, next) => {
     const m = TARGET_RE.exec(req.path);
@@ -42,7 +52,7 @@ function accessControl(accessService) {
     if (!UUID_RE.test(target)) {
       throw new AppError('VALIDATION_ERROR', 'Identificador de usuario inválido', 400);
     }
-    const need = req.method === 'GET' || req.method === 'HEAD' ? 'lectura' : 'gestion_completa';
+    const need = necesitaPara(req.method, req.path);
     if (!(await accessService.isAllowed(req.user.id, target.toLowerCase(), need))) throw forbidden();
     next();
   });
@@ -62,4 +72,4 @@ function rateLimit({ redis, max, windowS, name }) {
   });
 }
 
-module.exports = { blockInternal, authUnlessPublic, accessControl, rateLimit, PUBLIC_ROUTES, RUTAS_TOKEN_CAIDAS };
+module.exports = { blockInternal, authUnlessPublic, accessControl, necesitaPara, rateLimit, PUBLIC_ROUTES, RUTAS_TOKEN_CAIDAS };

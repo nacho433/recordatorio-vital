@@ -14,6 +14,9 @@ module.exports = {
   changePermission: asyncHandler(async (req, res) => {
     res.json(await relationshipService.changePermission(req.user, req.valid.params.id, req.valid.body));
   }),
+  changeUbicacion: asyncHandler(async (req, res) => {
+    res.json(await relationshipService.changeUbicacion(req.user, req.valid.params.id, req.valid.body));
+  }),
   revoke: asyncHandler(async (req, res) => {
     res.json(await relationshipService.revoke(req.user, req.valid.params.id));
   }),

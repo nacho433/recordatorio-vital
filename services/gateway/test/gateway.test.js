@@ -23,10 +23,13 @@ const ADULTO = crypto.randomUUID();
 const LECTOR = crypto.randomUUID();
 const GESTOR = crypto.randomUUID();
 const AJENO = crypto.randomUUID();
+const UBICADOR = crypto.randomUUID(); // lector con el permiso de ubicación (Fase 6U)
 const matrix = {
   [`${LECTOR}:${ADULTO}:lectura`]: true,
   [`${GESTOR}:${ADULTO}:lectura`]: true,
   [`${GESTOR}:${ADULTO}:gestion_completa`]: true,
+  [`${UBICADOR}:${ADULTO}:lectura`]: true,
+  [`${UBICADOR}:${ADULTO}:ubicacion`]: true,
 };
 let accessCalls = 0;
 let authDown = false;
@@ -210,6 +213,38 @@ test('voice: se rutea; el resumen de otra persona exige vínculo', async () => {
   assert.equal((await request(app).get(resumen).set(as(AJENO))).status, 403);
   const propio = await request(app).post('/voice/interactions').set(as(ADULTO, 'adulto_mayor')).send({ intencion: 'confirmar' });
   assert.equal(propio.body.url, '/voice/interactions');
+});
+
+// --- Fase 6U.1: ubicación del teléfono ----------------------------------------
+
+test('ubicación: exige su permiso propio, sea cual sea el método; no alcanza con lectura ni con gestion_completa', async () => {
+  const base = `/salud/users/${ADULTO}/ubicacion`;
+  for (const url of [base, `${base}/pedidos`]) {
+    assert.equal((await request(app).get(url).set(as(LECTOR))).status, 403);
+    assert.equal((await request(app).post(url).set(as(GESTOR)).send({})).status, 403);
+    assert.equal((await request(app).get(url).set(as(UBICADOR))).status, 200);
+    // pedir la ubicación (POST) alcanza con el permiso de ubicación, aunque el vínculo sea de lectura
+    assert.equal((await request(app).post(url).set(as(UBICADOR)).send({})).status, 200);
+  }
+  // la propia persona, siempre
+  assert.equal((await request(app).get(base).set(as(ADULTO, 'adulto_mayor'))).status, 200);
+  // una ruta parecida no se confunde: sigue la regla general
+  assert.equal((await request(app).get(`/salud/users/${ADULTO}/ubicaciones`).set(as(LECTOR))).status, 200);
+});
+
+test('ubicación: el permiso no se cachea, revocarlo vale al instante', async () => {
+  const url = `/salud/users/${ADULTO}/ubicacion`;
+  const clave = `${UBICADOR}:${ADULTO}:ubicacion`;
+  assert.equal((await request(app).get(url).set(as(UBICADOR))).status, 200);
+  assert.equal(accessCalls, 1);
+  matrix[clave] = false; // la persona lo revoca en auth
+  try {
+    assert.equal((await request(app).get(url).set(as(UBICADOR))).status, 403);
+    assert.equal(accessCalls, 2);
+    assert.equal(await redis.exists(`rv:access:${clave}`), 0);
+  } finally {
+    matrix[clave] = true;
+  }
 });
 
 test('salud: lectura con vínculo; resolver una caída exige gestion_completa', async () => {
