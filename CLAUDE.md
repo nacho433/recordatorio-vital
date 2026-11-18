@@ -360,7 +360,7 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - en un pedido manual, le avisa a la persona "Juan consultó tu ubicación"; en una caída no avisa;
   - si el acompañante perdió el permiso antes del evento, no se despierta al teléfono;
   - el reproceso no repite nada y no se registra en `notification_log`;
-  - el gateway reenvía `health.ubicacion_lista` a la sala de la persona, solo con identificadores.
+  - el gateway reenvía `health.ubicacion_lista` solo a los acompañantes que tienen hoy el permiso de ubicación (consultado a auth sin caché), con identificadores; un lector no recibe ni el metadato.
 
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;

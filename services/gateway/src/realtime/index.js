@@ -102,10 +102,28 @@ function createRealtime({ io, bus, accessService, revalidarCadaMs = 60000, logge
     socket.on('disconnect', () => clearInterval(timer));
   });
 
+  // Fase 6U.3: "pedido de ubicación respondido" solo para quienes HOY tienen el
+  // permiso de ubicación (incluye a quien pidió, si lo conserva). Ni siquiera el
+  // metadato llega a un acompañante de solo lectura. El permiso se consulta a
+  // auth sin caché, como en la API; si auth no responde, ese socket no lo recibe.
+  async function reenviarUbicacionLista(evento) {
+    const sockets = await io.in(salaAdulto(evento.adulto_id)).fetchSockets();
+    for (const s of sockets) {
+      const quien = s.data.user?.id;
+      try {
+        if (quien && (await accessService.isAllowed(quien, evento.adulto_id, 'ubicacion'))) s.emit('evento', evento);
+      } catch {
+        logger.error('[gateway] no se pudo verificar el permiso de ubicación para el tiempo real');
+      }
+    }
+  }
+
   async function reenviar(envelope) {
     const evento = resumirEvento(envelope);
     if (!evento) return;
-    if (envelope.type === EVENTS.NOTIFICACION_ENVIADA) {
+    if (envelope.type === EVENTS.UBICACION_LISTA) {
+      await reenviarUbicacionLista(evento);
+    } else if (envelope.type === EVENTS.NOTIFICACION_ENVIADA) {
       io.to(salaUsuario(envelope.payload.destinatario_id)).emit('evento', evento);
     } else if (evento.adulto_id) {
       io.to(salaAdulto(evento.adulto_id)).emit('evento', evento);

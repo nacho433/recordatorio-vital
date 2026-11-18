@@ -16,10 +16,16 @@ const ADULTO = crypto.randomUUID();
 const OTRO_ADULTO = crypto.randomUUID();
 const CUIDADOR = crypto.randomUUID();
 const AJENO = crypto.randomUUID();
+const LECTOR = crypto.randomUUID(); // vínculo de lectura, SIN el permiso de ubicación (Fase 6U)
 
 // Vínculos vigentes (mutable para simular una revocación)
-const permitidos = new Set([`${CUIDADOR}:${ADULTO}`]);
-const accessService = { isAllowed: async (actor, target) => actor === target || permitidos.has(`${actor}:${target}`) };
+const permitidos = new Set([`${CUIDADOR}:${ADULTO}`, `${LECTOR}:${ADULTO}`]);
+// Permiso de ubicación (Fase 6U.3): CUIDADOR lo tiene, LECTOR no
+const conUbicacion = new Set([`${CUIDADOR}:${ADULTO}`]);
+const accessService = {
+  isAllowed: async (actor, target, need) => actor === target
+    || (need === 'ubicacion' ? conUbicacion : permitidos).has(`${actor}:${target}`),
+};
 
 let handler;
 const bus = { subscribe: async (group, types, h) => { handler = h; } };
@@ -92,18 +98,39 @@ test('el cuidador recibe los eventos de la persona que acompaña, con datos mín
   assert.equal(eventos[0].medication_id, undefined); // datos mínimos
 });
 
-test('ubicación lista (6U.3): llega a la sala de la persona solo con identificadores', async () => {
-  const c = cliente({ token: token(CUIDADOR) });
-  await conectado(c);
-  await suscribir(c, ADULTO);
-  const eventos = recibidos(c);
+test('ubicación lista (6U.3): solo a quien tiene el permiso de ubicación, nunca a un lector, y solo con identificadores', async () => {
+  const conPermiso = cliente({ token: token(CUIDADOR) });
+  const lector = cliente({ token: token(LECTOR) });
+  await Promise.all([conectado(conPermiso), conectado(lector)]);
+  await suscribir(conPermiso, ADULTO);
+  assert.deepEqual(await suscribir(lector, ADULTO), { ok: true }); // está en la sala de la persona
+  const eventos = recibidos(conPermiso);
+  const delLector = recibidos(lector);
+
   await handler(env(EVENTS.UBICACION_LISTA, { user_id: ADULTO, pedido_id: 'p1', lat: -34.6, lon: -58.4 }));
-  await esperar(50);
+  await esperar(80);
   assert.equal(eventos.length, 1);
   assert.equal(eventos[0].tipo, EVENTS.UBICACION_LISTA);
   assert.equal(eventos[0].pedido_id, 'p1');
   // aunque el payload trajera coordenadas por error, nunca se reenvían
   assert.equal(JSON.stringify(eventos[0]).includes('-34.6'), false);
+  // el lector no recibe ni el metadato
+  assert.equal(delLector.length, 0);
+
+  // el lector sí recibe los demás eventos de la persona
+  await handler(env(EVENTS.CAIDA_DETECTADA, { user_id: ADULTO }));
+  await esperar(50);
+  assert.equal(delLector.length, 1);
+
+  // si el permiso se revoca, deja de recibirlo al instante
+  conUbicacion.delete(`${CUIDADOR}:${ADULTO}`);
+  try {
+    await handler(env(EVENTS.UBICACION_LISTA, { user_id: ADULTO, pedido_id: 'p2' }));
+    await esperar(50);
+    assert.equal(eventos.filter((e) => e.tipo === EVENTS.UBICACION_LISTA).length, 1);
+  } finally {
+    conUbicacion.add(`${CUIDADOR}:${ADULTO}`);
+  }
 });
 
 test('no recibe eventos de personas que no acompaña', async () => {
