@@ -186,7 +186,7 @@ La lógica de cliente (API, sesión, contexto de React, validaciones, formulario
 Pruebas:
 - `npm test` en la raíz;
 - `npm run test:contrato` en `apps/mobile` (contra el backend real);
-- `node scripts/e2e-tiempo-real.mjs`;
+- `node scripts/e2e-tiempo-real.mjs` (y, desde la 6U.6, `node scripts/e2e-ubicacion.mjs`; conviene reconstruir los servicios tocados antes de correrlas);
 - checklist manual en `apps/web/README.md`.
 
 **Fase 5 (voz) completa en código, pendiente de prueba en dispositivo.** Plan aprobado:
@@ -379,6 +379,7 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - "Ver ubicación del teléfono": espera en vivo con un sondeo de respaldo, hasta 60 s, y después la última conocida con su antigüedad;
   - una caída sin ubicación se completa sola en Salud, también para un lector.
   - Los tests del panel registran a mano los matchers de jest-dom (fallas intermitentes por la versión CJS).
+- Hecho en código: 6U.6 (integración): caso de contrato con el motor real (U8 y U10), `scripts/e2e-ubicacion.mjs` y la fila 4h de la línea base del dispositivo. **La Fase 6U queda completa en código**; falta la fila 4h en el A52, en la compilación conjunta.
 - **Límite a declarar en la tesina:** con la app cerrada, la ubicación es de **mejor esfuerzo**, con la última conocida como respaldo, y no puede ser el único resguardo de una persona que deambula. Está implementada pero **NO medida en dispositivo**: queda pendiente para la compilación conjunta, como 6R.5 y 6R.6.
 
 **Pendientes de la Fase 6 en dispositivo:**

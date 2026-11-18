@@ -35,6 +35,7 @@
 | 4e | Fase 6R.4b: caídas del reloj con la app del teléfono cerrada | `apps/mobile/README.md` | Reloj, teléfono recompilado, cuenta de prueba y el panel abierto | ☐ |
 | 4f | Fase 6R.5: presión automática desde el reloj (Samsung Health Data SDK) | `apps/mobile/README.md` | A52, Galaxy Watch 4 calibrado y modo desarrollador de lectura | ☐ |
 | 4g | Fase 6R.6: recordatorio de medición de presión | `apps/mobile/README.md` | Android | ☐ |
+| 4h | Fase 6U: ubicación del teléfono. Primero la prueba de confiabilidad con la app cerrada (6U.4a, escenarios E1 a E7 con `scripts/prueba-ubicacion.mjs`), que decide entre el receptor Expo y el nativo (U7). Después, los pasos 7 a 10 de la app y el checklist 6U.5 del panel | `apps/mobile/README.md` y `apps/web/README.md` | A52 recompilado con FCM, cuenta de prueba de la persona y dos acompañantes (`gestion_completa` y `lectura`), y `adb` para el Doze forzado | ☐ |
 | 5 | Fase 6.4: salud en el panel (con lecturas reales cargadas a mano) | `apps/web/README.md` | Navegador | ☐ |
 | 6 | Fase 7.6: asistente con la clave real | `apps/mobile/README.md` | Android y la clave | ☐ |
 | 7 | Fase 8.1: tamaño y contraste | `apps/mobile/README.md` | Android | ☐ |
@@ -53,6 +54,7 @@ La 6.4 y la 8.3 se corren en el navegador, pero entran acá porque dependen de d
 - **Capturas para el anexo:** "Hoy" en los 3 niveles (cierre de la Fase 8).
 
 ## Criterio de "en verde"
+- La fila 4h registra además, por escenario, el resumen y las líneas CSV del script, y la decisión Expo/nativo. Hasta que se corra, la ubicación con la app cerrada está **implementada pero no medida** (`docs/fase-6u-ubicacion.md` §7).
 - Los 10 checklists pasan en la misma compilación, o en una posterior que solo corrige fallas encontradas acá.
 - Un paso que no se pudo correr (por ejemplo, sin reloj) se anota como **no ejecutado**, con el motivo, y no cuenta como verde. Seguir sin él es una decisión explícita de Ignacio, que se registra acá.
 - Cuando todo esté en verde, se anota en CLAUDE.md y recién ahí se propone el plan de la Fase 9.

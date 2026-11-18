@@ -366,7 +366,7 @@ Requiere la app **recompilada** y una cuenta de prueba con un acompañante con `
 | 12 | Dos controles a las 17:00 y a las 18:00, medirse a las 17:30 | Se cumple **solo** el de las 17:00: una medición cuenta para un único control y, a la misma distancia, gana el más temprano |
 | 13 | Revisar el reporte de adherencia del panel | No cambió: los controles de presión no cuentan como tomas |
 
-## Prueba de confiabilidad de la ubicación en segundo plano (Fase 6U.4a)
+## Prueba de confiabilidad de la ubicación en segundo plano (Fase 6U.4a, fila 4h de la línea base)
 
 Requiere la app **recompilada** (permiso nuevo y entrada `index.js`), con el push real (FCM) y una cuenta de prueba de la persona con un acompañante de prueba con `gestion_completa`. El protocolo completo, con los escenarios E1 a E7 y el criterio de decisión, está en [`docs/fase-6u-ubicacion.md`](../../docs/fase-6u-ubicacion.md) §6 bis.
 

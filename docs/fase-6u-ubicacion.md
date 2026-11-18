@@ -236,6 +236,20 @@ No cambian el servidor, el push (`{tipo:'pedir_ubicacion', pedido_id, motivo}` �
   - el botón está junto a los anuncios en vivo (toma omitida, caída) de la ficha y de Salud;
   - la app del acompañante en el teléfono no lo tiene todavía; queda como trabajo futuro.
 
+## 6 quinquies. 6U.6: integración
+- **Contrato** (`npm run test:contrato`, contra el backend real), con el motor de sync real:
+  - sin nadie con el permiso, el sync no envía la posición; con el permiso, queda como última conocida (`origen: sync`) (U10);
+  - el pedido de ayuda sin GPS trae `pedido_ubicacion_id` y la respuesta completa la caída (U8).
+- **E2E** (`node scripts/e2e-ubicacion.mjs`), con el teléfono simulado por la API:
+  - consentimiento como apoyo, con su procedencia;
+  - pedido procesado por notifications;
+  - "pedido respondido" en vivo solo para quien tiene el permiso, sin coordenadas;
+  - 403 para el lector;
+  - excepción de emergencia en la caída;
+  - auditoría y revocación al instante.
+  - La primera corrida encontró que el contenedor del gateway en desarrollo era anterior a la refinación del tiempo real (`26d9158`); reconstruido, pasa completa.
+- **Checklists:** `apps/mobile/README.md` (6U.4a y pasos 7 a 10) y `apps/web/README.md` (6U.5). En la línea base del dispositivo es la fila **4h**, en la compilación conjunta.
+
 ## 7. Riesgos y límites a declarar
 - **Mejor esfuerzo, nunca una garantía.** Con la app cerrada, que el teléfono responda depende de que Android entregue el push y deje correr la tarea. Doze, el ahorro de batería de Samsung o la app restringida pueden impedirlo, y lo mismo pasa con el teléfono apagado, sin señal o sin batería.
   - **El respaldo es la última ubicación conocida con su hora** (U4, U10).

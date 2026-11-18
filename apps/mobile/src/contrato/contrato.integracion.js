@@ -118,6 +118,41 @@ describe('contrato app ↔ backend', () => {
     await expect(cuidador.endpoints.ubicacion(rosa.id)).rejects.toMatchObject({ status: 403 });
   });
 
+  it('ubicación con el motor real (6U.4b): sync solo con permiso (U10) y pedido de la caída sin GPS respondido en primer plano (U8)', async () => {
+    let db;
+    const POS = { lat: -34.6, lon: -58.38 };
+    const motor = createMotor({
+      getDb: async () => { db ??= await crearDbDePrueba(); return db; },
+      endpoints: adulto.endpoints,
+      alarmas: { reprogramar: async (f) => f.length, cancelar: async () => {}, cancelarTodas: async () => {} },
+      getUsuario: async () => rosa,
+      ubicacion: { posicion: async () => ({ ...POS, obtenida_en: new Date().toISOString() }) },
+    });
+
+    // U10: sin nadie con el permiso, el sync no envía la posición
+    expect((await motor.sincronizar()).ubicacion).toBe(false);
+    // con el permiso (dado por la propia persona), sí: queda como última conocida
+    await adulto.endpoints.cambiarPermisoUbicacion(relId, true);
+    expect((await motor.sincronizar()).ubicacion).toBe(true);
+    expect((await cuidador.endpoints.ubicacion(rosa.id)).ubicacion).toMatchObject({ origen: 'sync', lat: POS.lat });
+    const [rel] = (await adulto.endpoints.relationships()).filter((r) => r.id === relId);
+    expect(rel).toMatchObject({ puede_ver_ubicacion: true, consentimiento_por: rosa.id });
+
+    // U8: el pedido de ayuda sin GPS trae el pedido automático, y la respuesta en
+    // primer plano completa la ubicación de la caída
+    const { enviada, pedidoUbicacionId } = await motor.pedirAyuda({});
+    expect(enviada).toBe(true);
+    expect(pedidoUbicacionId).toEqual(expect.any(String));
+    const respuesta = await adulto.endpoints.enviarUbicacion({ lat: -34.61, lon: -58.41 }, new Date().toISOString(), pedidoUbicacionId);
+    expect(respuesta.pedido).toMatchObject({ motivo: 'caida', estado: 'respondido' });
+    const [caida] = await cuidador.endpoints.caidas(rosa.id);
+    expect(caida.ubicacion).toEqual({ lat: -34.61, lon: -58.41 });
+
+    // la auditoría que ve la persona incluye la caída
+    expect((await adulto.endpoints.pedidosUbicacion(rosa.id))[0]).toMatchObject({ id: pedidoUbicacionId, motivo: 'caida' });
+    await adulto.endpoints.cambiarPermisoUbicacion(relId, false);
+  });
+
   it('carga de remedio y cita, y el feed se mapea a filas locales', async () => {
     await adulto.endpoints.createMedication(rosa.id, { nombre: 'Enalapril', dosis: '10 mg', horarios: [{ hora: '08:00' }, { hora: '20:00' }] });
     await adulto.endpoints.createAppointment(rosa.id, {
