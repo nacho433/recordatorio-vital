@@ -25,6 +25,7 @@ Consume eventos del bus, aplica las reglas de escalamiento, envía avisos push y
 | `prediction.riesgo_adherencia` | `riesgo_adherencia` | `notificar_usuario`, sin demora, prioridad normal. Alerta proactiva (Fase 7.4): "En un rato te toca tu …", **solo a la persona**, con nivel 0; no se envía si la toma ya se confirmó. La siembra la migración de datos `1700000000008` |
 | `health.tendencia_pa_riesgo` | `tendencia_pa_riesgo` | `notificar_usuario` (nivel 1) **y** `notificar_cuidadores` (nivel 2), sin demora, prioridad alta. Texto neutro: "Notamos un cambio en las mediciones de presión de … Conviene comentarlo con su médico." (desde la 6R.1 ya no menciona el reloj, porque la presión se carga a mano) Sin valores ni dirección. Lo siembra la migración de datos `1700000000009` |
 | `reminders.toma_confirmada` | — | marca la toma como confirmada y cancela escalamientos pendientes |
+| `health.ubicacion_solicitada` | — (Fase 6U.3) | No usa reglas de escalamiento. Despierta al teléfono de la persona con un **push solo de datos** `{tipo: pedir_ubicacion, pedido_id, motivo}`. En un pedido manual (`motivo: pedido`), primero verifica que el acompañante siga teniendo el permiso de ubicación (si no, no hace nada) y después le avisa a la persona "Juan consultó tu ubicación". En una caída (`motivo: caida`) no avisa ni exige el permiso: es la excepción de emergencia (`docs/fase-6u-ubicacion.md` §4 bis). No se registra en `notification_log`, y el reproceso del mismo pedido no repite nada |
 
 Por cada envío publica `notifications.enviada`.
 
@@ -53,6 +54,7 @@ INSERT INTO notifications.escalation_rules (user_id, condicion, demora_minutos, 
 
 ## Push
 - La interfaz es `send({ tokens, titulo, cuerpo, prioridad, data }) → { estado_entrega, tokensInvalidos }`.
+- `sendData({ tokens, data })` (Fase 6U.3): mensaje **solo de datos**, sin bloque visible, que Android entrega a la app. En FCM lleva prioridad alta (para despertar al teléfono en reposo) y vence a los 5 minutos.
 - `PUSH_PROVIDER=stub` (por defecto): no envía nada real; registra `enviado`, o `fallido` si no hay dispositivos.
 - `PUSH_PROVIDER=fcm`: Firebase Cloud Messaging con `firebase-admin`.
   - Las credenciales de la cuenta de servicio se leen de `GOOGLE_APPLICATION_CREDENTIALS`. En Docker, ese archivo va en `./secrets/firebase-service-account.json` (montado en `/run/secrets`, fuera del repo).

@@ -20,7 +20,10 @@ const salaUsuario = (id) => `usuario:${id}`;
 const salaAdulto = (id) => `adulto:${id}`;
 
 // Eventos sobre una persona → sala de esa persona
-const EVENTOS_DE_PERSONA = [EVENTS.TOMA_CONFIRMADA, EVENTS.TOMA_OMITIDA, EVENTS.CITA_PROXIMA, EVENTS.CAIDA_DETECTADA];
+// Fase 6U.3: health.ubicacion_lista avisa que el teléfono respondió un pedido. Solo
+// identificadores: el panel la pide por GET, donde el gateway exige el permiso.
+const EVENTOS_DE_PERSONA = [EVENTS.TOMA_CONFIRMADA, EVENTS.TOMA_OMITIDA, EVENTS.CITA_PROXIMA, EVENTS.CAIDA_DETECTADA,
+  EVENTS.UBICACION_LISTA];
 
 // Datos mínimos que viajan al panel
 function resumirEvento({ type, occurredAt, payload }) {
@@ -34,6 +37,8 @@ function resumirEvento({ type, occurredAt, payload }) {
       return { ...base, adulto_id: payload.user_id, appointment_id: payload.appointment_id, fecha_hora: payload.fecha_hora };
     case EVENTS.CAIDA_DETECTADA:
       return { ...base, adulto_id: payload.user_id };
+    case EVENTS.UBICACION_LISTA:
+      return { ...base, adulto_id: payload.user_id, pedido_id: payload.pedido_id };
     case EVENTS.NOTIFICACION_ENVIADA:
       return { ...base, notification_id: payload.id, condicion: payload.condicion, estado_entrega: payload.estado_entrega };
     default:

@@ -92,6 +92,20 @@ test('el cuidador recibe los eventos de la persona que acompaña, con datos mín
   assert.equal(eventos[0].medication_id, undefined); // datos mínimos
 });
 
+test('ubicación lista (6U.3): llega a la sala de la persona solo con identificadores', async () => {
+  const c = cliente({ token: token(CUIDADOR) });
+  await conectado(c);
+  await suscribir(c, ADULTO);
+  const eventos = recibidos(c);
+  await handler(env(EVENTS.UBICACION_LISTA, { user_id: ADULTO, pedido_id: 'p1', lat: -34.6, lon: -58.4 }));
+  await esperar(50);
+  assert.equal(eventos.length, 1);
+  assert.equal(eventos[0].tipo, EVENTS.UBICACION_LISTA);
+  assert.equal(eventos[0].pedido_id, 'p1');
+  // aunque el payload trajera coordenadas por error, nunca se reenvían
+  assert.equal(JSON.stringify(eventos[0]).includes('-34.6'), false);
+});
+
 test('no recibe eventos de personas que no acompaña', async () => {
   const c = cliente({ token: token(CUIDADOR) });
   await conectado(c);

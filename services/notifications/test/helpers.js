@@ -12,6 +12,7 @@ const { createEscalationService } = require('../src/services/escalationService')
 const { createStubPushProvider } = require('../src/services/pushProvider');
 const { createDelayQueue, createConfirmedStore } = require('../src/services/delayQueue');
 const { createRulesService } = require('../src/services/rulesService');
+const { createUbicacionService } = require('../src/services/ubicacionService');
 
 const TEST_REDIS_URL = process.env.TEST_REDIS_URL_NOTIF || 'redis://localhost:6380/14';
 const silent = { error() {}, info() {} };
@@ -58,14 +59,19 @@ function createContext() {
   };
   const sends = [];
   const stub = createStubPushProvider({ logger: silent });
-  const pushProvider = { send: async (msg) => { sends.push(msg); return stub.send(msg); } };
+  const datos = []; // pushes solo de datos (Fase 6U.3)
+  const pushProvider = {
+    send: async (msg) => { sends.push(msg); return stub.send(msg); },
+    sendData: async (msg) => { datos.push(msg); return stub.sendData(msg); },
+  };
   const escalation = createEscalationService({
     authClient, pushProvider, bus, now, logger: silent,
     delayQueue: createDelayQueue(redis()),
     confirmed: createConfirmedStore(redis()),
+    ubicacion: createUbicacionService({ authClient, pushProvider, redis: redis(), logger: silent }),
   });
   const app = createApp({ rules: createRulesService({ authClient }) });
-  return { app, escalation, clock, published, users, auth, sends };
+  return { app, escalation, clock, published, users, auth, sends, datos };
 }
 
 // Adulto mayor con cuidadores activos, registrado en el auth falso
@@ -76,7 +82,7 @@ function addAdult(ctx, { cuidadores = [] } = {}) {
     nombre_completo: 'Rosa Pérez',
     rol: 'adulto_mayor',
     zona_horaria: 'America/Argentina/Buenos_Aires',
-    cuidadores: cuidadores.map((c) => ({ id: c.id, nivel_permiso: 'lectura' })),
+    cuidadores: cuidadores.map((c) => ({ id: c.id, nivel_permiso: 'lectura', puede_ver_ubicacion: Boolean(c.puede_ver_ubicacion) })),
   });
   return adulto;
 }

@@ -28,6 +28,9 @@ La ubicación es siempre la del **teléfono** de la persona, nunca la del reloj.
 | U4 | **Política de revocación con la autonomía primero** (agregado (b)), detallada en §4 |
 | U5 | **Cada consulta a pedido le avisa a la persona,** con una notificación visible: "Juan consultó tu ubicación". Las caídas no avisan, porque ya son una emergencia |
 | U6 | **Si el teléfono no responde,** el panel muestra la **última ubicación conocida con su hora** ("hace X min"). El teléfono la actualiza en cada sincronización, solo mientras algún acompañante tenga el permiso. Se guarda **una sola posición por persona**, la más reciente, sin historial |
+| U8 | **El botón de ayuda sin GPS también dispara el pedido** (decisión del 2026-11-18, al cerrar la 6U.2). En la app, ese reintento se hace **primero en primer plano**, mientras la pantalla de ayuda sigue abierta, antes de dejarlo en manos de la tarea de fondo (6U.4). El aviso de la caída nunca espera ni uno ni otro |
+| U9 | **Excepción de emergencia, explícita y transparente** (decisión del 2026-11-18), detallada en §4 bis |
+| U10 | **Las posiciones de sincronización:** `health` las acepta sin consultar a `auth` (regla 3), y solo las leen quienes tienen el permiso, porque lo controla el gateway. **La app deja de actualizar la última conocida cuando ningún acompañante tiene el permiso** (6U.4) |
 | U7 | **Prioridad de la prueba de confiabilidad:** al comenzar la 6U.4 se prueba en el A52 el pedido a demanda con la app cerrada, en reposo prolongado (Doze) y con el ahorro de batería de Samsung. Si resulta poco confiable, el **receptor nativo en Kotlin con `FusedLocationProvider`** pasa a ser el camino principal, porque en el caso de una persona que deambula la confiabilidad es el propósito de la función |
 
 ## 4. Política de revocación: la autonomía primero
@@ -50,6 +53,23 @@ La ubicación es siempre la del **teléfono** de la persona, nunca la del reloj.
 - En esta variante, la revocación requiere la confirmación de quien asiste a la persona, por ejemplo un acompañante con `gestion_completa` o un apoyo designado.
 - Podría corresponder a contextos donde existe una decisión de apoyo formal, por ejemplo con los sistemas de apoyo del Código Civil y Comercial (art. 43), o una indicación profesional.
 - Se deja documentada como una **configuración de despliegue**, que activaría la institución o el equipo de salud y no la familia por su cuenta. **No es el comportamiento por defecto** y no se implementa en esta fase.
+
+## 4 bis. Excepción de emergencia: las caídas comparten la ubicación (U9)
+**Qué se implementa:**
+- La ubicación de una **caída** (la del botón "Necesito ayuda", o la que el teléfono informa después de una caída del reloj) se muestra a **todos los acompañantes con vínculo activo**, incluidos los de solo lectura, **aunque la persona no haya activado "Puede ver mi ubicación"**.
+- El pedido automático después de una caída se envía siempre, sin consultar ese permiso.
+- El permiso "Puede ver mi ubicación" sigue gobernando todo lo demás: el pedido a demanda, la última ubicación conocida y la auditoría.
+
+**Justificación:**
+- Una caída es una situación en la que la persona puede no estar en condiciones de comunicar dónde está, y en la que unos minutos cambian el resultado. Encontrarla es el propósito mismo del aviso.
+- El botón de ayuda ya compartía la ubicación con todos los acompañantes desde la Fase 6.3a. La 6U no amplía ese criterio: lo hace explícito.
+- Es una excepción **acotada**: solo la ubicación del momento de la caída, solo en el registro de esa caída y solo para quienes ya acompañan a la persona.
+
+**Transparencia hacia la persona (se implementa en la app, 6U.4):**
+- La explicación del botón de ayuda y la pantalla "Mis acompañantes" dicen, con palabras simples, que **en una caída o un pedido de ayuda su ubicación se comparte con sus acompañantes aunque no haya activado el permiso**.
+- Ese texto aparece antes de que la persona use la función, no después.
+
+**Trabajo futuro:** un **opt-out total**, para que la persona pueda decidir no compartir su ubicación ni siquiera en una emergencia, con una advertencia clara de lo que pierde. No se implementa en esta fase.
 
 ## 5. Diseño
 **Flujo a pedido:**
@@ -111,7 +131,9 @@ La ubicación es siempre la del **teléfono** de la persona, nunca la del reloj.
   - interruptor por acompañante, con la procedencia;
   - "Quién consultó tu ubicación";
   - respuesta en segundo plano;
-  - posición en cada sincronización.
+  - posición en cada sincronización, **solo si algún acompañante tiene el permiso** (U10);
+  - reintento en primer plano del botón de ayuda sin GPS antes del segundo plano (U8);
+  - textos de transparencia de la excepción de emergencia en la explicación del botón de ayuda y en "Mis acompañantes" (U9).
 - **6U.5, panel:**
   - "Ver ubicación" en la ficha, en Salud y en los avisos de toma omitida y de caída;
   - espera en vivo de hasta 60 s y la última conocida con su hora;

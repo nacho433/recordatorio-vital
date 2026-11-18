@@ -27,7 +27,7 @@ const NIVEL_INICIAL = { riesgo_adherencia: 0 };
 const ACCIONES = ['notificar_usuario', 'notificar_cuidadores'];
 const RETRY_DELAY_MS = 60 * 1000;
 
-function createEscalationService({ authClient, pushProvider, bus, delayQueue, confirmed, now, logger = console }) {
+function createEscalationService({ authClient, pushProvider, bus, delayQueue, confirmed, now, ubicacion, logger = console }) {
   async function recipientsFor(accion, usuario) {
     if (accion === 'notificar_usuario') return [usuario.id];
     return usuario.cuidadores.map((c) => c.id);
@@ -82,6 +82,11 @@ function createEscalationService({ authClient, pushProvider, bus, delayQueue, co
       await confirmed.mark(payload.instance_id);
       return;
     }
+    // Fase 6U.3: no es un aviso por reglas de escalamiento, sino el pedido de ubicación
+    if (type === EVENTS.UBICACION_SOLICITADA) {
+      if (ubicacion) await ubicacion.handle(payload);
+      return;
+    }
     const condicion = CONDICION_POR_EVENTO[type];
     if (!condicion) return;
 
@@ -116,7 +121,7 @@ function createEscalationService({ authClient, pushProvider, bus, delayQueue, co
 
 const SUBSCRIBED_EVENTS = [
   EVENTS.TOMA_OMITIDA, EVENTS.TOMA_CONFIRMADA, EVENTS.CITA_PROXIMA, EVENTS.CAIDA_DETECTADA, EVENTS.RIESGO_ADHERENCIA,
-  EVENTS.TENDENCIA_PA_RIESGO,
+  EVENTS.TENDENCIA_PA_RIESGO, EVENTS.UBICACION_SOLICITADA,
 ];
 
 module.exports = { createEscalationService, SUBSCRIBED_EVENTS };

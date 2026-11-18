@@ -5,6 +5,7 @@ const { createPushProviderFromEnv } = require('./services/pushProvider');
 const { createDelayQueue, createConfirmedStore } = require('./services/delayQueue');
 const { startSubscriber } = require('./events/subscriber');
 const { createRulesService } = require('./services/rulesService');
+const { createUbicacionService } = require('./services/ubicacionService');
 
 const PORT = process.env.PORT || 3003;
 
@@ -13,10 +14,12 @@ const authClient = createAuthClient({
   baseUrl: process.env.AUTH_URL || 'http://auth:3001',
   internalToken: process.env.INTERNAL_TOKEN,
 });
+const pushProvider = createPushProviderFromEnv();
 const escalation = createEscalationService({
   bus,
   authClient,
-  pushProvider: createPushProviderFromEnv(),
+  pushProvider,
+  ubicacion: createUbicacionService({ authClient, pushProvider, redis: bus.redis }),
   delayQueue: createDelayQueue(bus.redis),
   confirmed: createConfirmedStore(bus.redis),
   now: () => new Date(),

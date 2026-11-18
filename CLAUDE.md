@@ -116,14 +116,15 @@ Estas reglas provienen del anteproyecto y de su defensa. Si alguna tarea las con
 - Cifrado de datos sensibles, con tratamiento reforzado del esquema `health`.
 - Control de acceso por rol (adulto_mayor, cuidador, admin) y permisos diferenciados en las relaciones de cuidado.
 - Minimizar la retención de datos del asistente conversacional; si se registran conversaciones, tratarlas como datos sensibles.
-- Consentimiento informado y anonimización según las consideraciones éticas de la tesina.
+- Consentimiento informado y anonimización según las consideraciones éticas de la tesina (fuente: [`docs/consideraciones-eticas.md`](docs/consideraciones-eticas.md)).
 - **Ubicación del teléfono** (Fase 6U, `docs/fase-6u-ubicacion.md`):
   - solo con el permiso "Puede ver mi ubicación", dado por acompañante;
   - con la procedencia registrada (`consentimiento_por`, `consentimiento_en`), tomada del JWT;
   - lo activa o lo desactiva la persona o un acompañante con `gestion_completa`, y **la persona siempre puede revocarlo**;
   - cada consulta a pedido le avisa a la persona;
   - se guarda una sola posición por persona, cifrada en `health`;
-  - **nunca viaja por el bus**, y en el panel el mapa se abre solo con un clic explícito.
+  - **nunca viaja por el bus**, y en el panel el mapa se abre solo con un clic explícito;
+  - **excepción de emergencia explícita:** en una caída o un pedido de ayuda, la ubicación de ese momento se comparte con todos los acompañantes con vínculo activo, aunque no tengan el permiso. La app se lo explica a la persona antes de usar el botón. El opt-out total queda como trabajo futuro.
 
 ## 10. Plan de fases
 
@@ -353,6 +354,13 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - eventos `health.ubicacion_solicitada` y `health.ubicacion_lista`, solo con identificadores;
   - una caída sin ubicación pide la del teléfono después del aviso, sin demorarlo;
   - endpoints en `@rv/client` y caso de contrato.
+- Decisiones al cerrar la 6U.2 (`docs/fase-6u-ubicacion.md`, U8 a U10): el botón sin GPS también pide la ubicación (en la app, primero en primer plano); la excepción de emergencia queda explícita y documentada en `docs/consideraciones-eticas.md`; la app deja de actualizar la última conocida cuando nadie tiene el permiso.
+- Hecho: 6U.3 (notifications y gateway):
+  - `notifications` consume `health.ubicacion_solicitada` y despierta al teléfono con un **push solo de datos** (`sendData`: sin bloque visible, prioridad alta de Android, vence a los 5 minutos);
+  - en un pedido manual, le avisa a la persona "Juan consultó tu ubicación"; en una caída no avisa;
+  - si el acompañante perdió el permiso antes del evento, no se despierta al teléfono;
+  - el reproceso no repite nada y no se registra en `notification_log`;
+  - el gateway reenvía `health.ubicacion_lista` a la sala de la persona, solo con identificadores.
 
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;

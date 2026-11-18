@@ -32,7 +32,7 @@ Mismo puerto que la API. Lo usa el panel del cuidador.
 - **Salas:** cada socket entra a `usuario:<id>`. Con `suscribir { adultoId }` entra a `adulto:<id>`, solo si tiene permiso de **lectura** (mismo `accessService` y cache que la API).
 - **Revocación:** cada 60 s se revalidan las suscripciones. Si el vínculo se revocó, el socket deja la sala y recibe `acceso_revocado`.
 - **Eventos:** el gateway escucha el bus (grupo `gateway-realtime`) y emite `evento` con datos mínimos:
-  - a la sala de la persona: `toma_confirmada`, `toma_omitida`, `cita_proxima` y `caida_detectada`;
+  - a la sala de la persona: `toma_confirmada`, `toma_omitida`, `cita_proxima`, `caida_detectada` y `ubicacion_lista` (Fase 6U.3: solo `pedido_id`; la ubicación se pide por GET, donde se exige el permiso);
   - solo al destinatario: `notifications.enviada`.
 - **Prueba e2e:** `node scripts/e2e-tiempo-real.mjs` (con el compose levantado).
 - **Límite:** con más de una instancia del gateway hace falta el adaptador de Redis de Socket.IO (Fase 9).
