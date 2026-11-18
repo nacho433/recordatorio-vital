@@ -15,7 +15,8 @@ TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgres://rv_user:rv_pass@postgres:5432/recordatorio_vital_test"
 )
 MIGRACIONES = Path(__file__).resolve().parent.parent / "migrations"
-TABLAS = ["health.vital_readings", "health.fall_events", "health.health_alerts"]
+TABLAS = ["health.vital_readings", "health.fall_events", "health.health_alerts",
+          "health.ultima_ubicacion", "health.pedidos_ubicacion"]
 
 
 def _asegurar_base():

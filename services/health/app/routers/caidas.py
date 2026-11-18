@@ -21,6 +21,7 @@ from app.datos import repos
 from app.dependencias import bus, cifrador, conexion
 from app.errores import AppError
 from app.models.esquemas import CaidaEntrada
+from app.routers.ubicacion import pedir_ubicacion_de_caida
 from app.seguridad.tokens import ALCANCE_CAIDAS, Usuario, requiere_rol, usuario_actual
 
 router = APIRouter()
@@ -64,7 +65,7 @@ def registrar_caida(entrada: CaidaEntrada, response: Response,
         response.status_code = 200
     c.commit()  # la caída queda registrada aunque el aviso falle (y libera el lock)
 
-    id_, _uid, origen, _ubic, estado, detectado_en, ingresado_en = caida
+    id_, _uid, origen, ubic, estado, detectado_en, ingresado_en = caida
     if estado == "detectado":
         try:
             # Datos mínimos: la ubicación no viaja por el bus (queda cifrada acá)
@@ -80,6 +81,11 @@ def registrar_caida(entrada: CaidaEntrada, response: Response,
         repos.marcar_caida_notificada(c, id_, uid, ingresado_en)
         c.commit()
         estado = "notificado"
+
+    # Fase 6U.2: una caída sin ubicación (la del reloj, o el botón sin GPS) pide
+    # la del teléfono DESPUÉS de avisar: el aviso nunca la espera
+    if ubic is None:
+        pedir_ubicacion_de_caida(c, b, uid, id_)
 
     return {"id": str(id_), "estado": estado, "detectado_en": instante_iso(detectado_en)}
 

@@ -7,6 +7,9 @@ const EVENTS = Object.freeze({
   RIESGO_ADHERENCIA: 'prediction.riesgo_adherencia',
   TENDENCIA_PA_RIESGO: 'health.tendencia_pa_riesgo',
   CAIDA_DETECTADA: 'health.caida_detectada',
+  // Fase 6U: solo identificadores, la ubicación nunca viaja por el bus
+  UBICACION_SOLICITADA: 'health.ubicacion_solicitada',
+  UBICACION_LISTA: 'health.ubicacion_lista',
   NOTIFICACION_ENVIADA: 'notifications.enviada',
 });
 

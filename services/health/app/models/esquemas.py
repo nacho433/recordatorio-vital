@@ -92,3 +92,16 @@ class CaidaEntrada(Estricto):
     @classmethod
     def _instante(cls, valor):
         return _no_futuro(_con_zona(valor))
+
+
+class UbicacionEntrada(Estricto):
+    """Fase 6U.2: posición del teléfono de la persona. Responde un pedido
+    (pedido_id) o, sin pedido, actualiza la última conocida al sincronizar."""
+    ubicacion: Ubicacion
+    obtenida_en: datetime
+    pedido_id: UUID | None = None
+
+    @field_validator("obtenida_en")
+    @classmethod
+    def _instante(cls, valor):
+        return _no_futuro(_con_zona(valor))

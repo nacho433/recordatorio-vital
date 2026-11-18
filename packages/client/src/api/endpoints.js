@@ -89,6 +89,14 @@ export function createEndpoints(api) {
     // Mediana de 30 días de las lecturas de brazalete (6R.6b): referencia de calidad
     // del dato para verificarLecturaReloj; la app la cachea en sync_meta
     referenciaPresion: (userId) => api.get(`/salud/users/${userId}/referencia-presion`),
+    // Fase 6U.2: ubicación del teléfono (el gateway exige "Puede ver mi ubicación")
+    pedirUbicacion: (userId) => api.post(`/salud/users/${userId}/ubicacion/pedidos`, {}),
+    ubicacion: (userId, { pedidoId } = {}) =>
+      api.get(`/salud/users/${userId}/ubicacion${pedidoId ? `?pedido_id=${encodeURIComponent(pedidoId)}` : ''}`),
+    pedidosUbicacion: (userId) => api.get(`/salud/users/${userId}/ubicacion/pedidos`),
+    // El teléfono de la persona informa su posición (respuesta a un pedido o sync)
+    enviarUbicacion: ({ lat, lon }, obtenida_en, pedidoId) =>
+      api.post('/salud/ubicacion', { ubicacion: { lat, lon }, obtenida_en, ...(pedidoId && { pedido_id: pedidoId }) }),
     // origen: 'automatico' para la caída que detectó el reloj (6R.4); sin él, el
     // servidor la toma como botón de ayuda. detectado_en va TAL CUAL lo midió el
     // reloj (nunca la hora de llegada): la idempotencia es por (user_id, detectado_en)

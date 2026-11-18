@@ -8,6 +8,10 @@ Rutas públicas (a través del gateway, prefijo /salud):
   POST /salud/caidas                                 botón de ayuda (adulto mayor)
   POST /salud/users/{id}/caidas/{caida}/resolver     caída atendida
   GET  /salud/users/{id}/caidas | /alertas
+  POST /salud/users/{id}/ubicacion/pedidos           pedir la ubicación del teléfono (Fase 6U)
+  POST /salud/ubicacion                              el teléfono informa su posición (adulto mayor)
+  GET  /salud/users/{id}/ubicacion[?pedido_id]       última conocida y estado del pedido
+  GET  /salud/users/{id}/ubicacion/pedidos           auditoría de pedidos (30 días)
 
 Fase 7.5: job de tendencia de presión cada TENDENCIA_INTERVALO_H horas (24 por
 defecto). POST /internal/tendencia (X-Internal-Token) lo corre a demanda.
@@ -25,7 +29,7 @@ from app.bus import Bus
 from app.config import Config
 from app.dependencias import crear_pool
 from app.errores import AppError, registrar_manejadores
-from app.routers import caidas, lecturas
+from app.routers import caidas, lecturas, ubicacion
 from app.seguridad.cifrado import Cifrador
 
 SERVICE = "health"
@@ -85,6 +89,7 @@ def create_app(config: Config | None = None, *, pool=None, bus=None, cifrador=No
 
     app.include_router(lecturas.router)
     app.include_router(caidas.router)
+    app.include_router(ubicacion.router)
     return app
 
 

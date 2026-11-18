@@ -344,6 +344,15 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - el gateway exige ese permiso en `/salud/users/:id/ubicacion...`, sea cual sea el método, sin caché (la revocación vale al instante);
   - `cambiarPermisoUbicacion` en `@rv/client`;
   - caso de contrato.
+- Hecho: 6U.2 (health):
+  - tablas `health.ultima_ubicacion` (una fila por persona, cifrada, solo la reemplaza una posición más reciente) y `health.pedidos_ubicacion` (auditoría sin coordenadas; manual o por caída, nunca ambos), migración 014;
+  - `POST /salud/users/:id/ubicacion/pedidos`, con límite de 2 minutos por acompañante, que devuelve el mismo pedido;
+  - `POST /salud/ubicacion` (respuesta o sync, también tardía);
+  - `GET /salud/users/:id/ubicacion` (última conocida con su hora y el estado del pedido; `sin_respuesta` a los 60 s);
+  - `GET .../ubicacion/pedidos` (auditoría);
+  - eventos `health.ubicacion_solicitada` y `health.ubicacion_lista`, solo con identificadores;
+  - una caída sin ubicación pide la del teléfono después del aviso, sin demorarlo;
+  - endpoints en `@rv/client` y caso de contrato.
 
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;

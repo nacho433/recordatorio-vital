@@ -288,7 +288,7 @@ def test_caida_es_idempotente_por_instante(cliente, db, bus_falso):
     assert r.status_code == 200 and r.json()["estado"] == "notificado"
     assert db.execute("SELECT count(*) FROM health.fall_events").fetchone()[0] == 1
     assert db.execute("SELECT count(*) FROM health.health_alerts").fetchone()[0] == 1
-    assert len(bus_falso.publicados) == 1  # el reintento no avisa dos veces
+    assert [t for t, _ in bus_falso.publicados].count(CAIDA_DETECTADA) == 1  # el reintento no avisa dos veces
 
 
 def test_si_el_bus_falla_la_caida_queda_y_el_reintento_avisa(cliente, db, bus_falso):
@@ -304,7 +304,7 @@ def test_si_el_bus_falla_la_caida_queda_y_el_reintento_avisa(cliente, db, bus_fa
     bus_falso.falla = False
     r = cliente.post("/salud/caidas", json=cuerpo, headers=auth(uid))
     assert r.status_code == 200 and r.json()["estado"] == "notificado"
-    assert len(bus_falso.publicados) == 1
+    assert [t for t, _ in bus_falso.publicados].count(CAIDA_DETECTADA) == 1
     assert db.execute("SELECT notificado FROM health.health_alerts").fetchone() == (True,)
 
 

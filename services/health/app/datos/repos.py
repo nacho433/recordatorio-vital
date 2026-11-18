@@ -106,3 +106,104 @@ def listar_alertas(c, user_id: str, desde: datetime):
              FROM health.health_alerts WHERE user_id = %s AND generado_en >= %s ORDER BY generado_en DESC""",
         (user_id, desde),
     ).fetchall()
+
+
+# --- Ubicación del teléfono (Fase 6U.2) --------------------------------------
+
+COLUMNAS_PEDIDO = "id, user_id, solicitado_por, fall_event_id, estado, solicitado_en, respondido_en"
+
+
+def insertar_pedido_manual(c, user_id: str, solicitado_por: str):
+    return c.execute(
+        f"""INSERT INTO health.pedidos_ubicacion (user_id, solicitado_por)
+            VALUES (%s, %s) RETURNING {COLUMNAS_PEDIDO}""",
+        (user_id, solicitado_por),
+    ).fetchone()
+
+
+def pedido_reciente(c, user_id: str, solicitado_por: str, desde: datetime):
+    """El último pedido vigente del mismo acompañante en la ventana (límite de
+    frecuencia). Uno que no se pudo avisar (sin_respuesta) no cuenta."""
+    return c.execute(
+        f"""SELECT {COLUMNAS_PEDIDO} FROM health.pedidos_ubicacion
+             WHERE user_id = %s AND solicitado_por = %s AND solicitado_en >= %s AND estado <> 'sin_respuesta'
+             ORDER BY solicitado_en DESC LIMIT 1""",
+        (user_id, solicitado_por, desde),
+    ).fetchone()
+
+
+def insertar_pedido_de_caida(c, user_id: str, fall_event_id):
+    """A lo sumo uno por caída: si ya existe, no devuelve nada."""
+    return c.execute(
+        f"""INSERT INTO health.pedidos_ubicacion (user_id, fall_event_id) VALUES (%s, %s)
+            ON CONFLICT (fall_event_id) WHERE fall_event_id IS NOT NULL DO NOTHING
+            RETURNING {COLUMNAS_PEDIDO}""",
+        (user_id, fall_event_id),
+    ).fetchone()
+
+
+def buscar_pedido(c, user_id: str, pedido_id):
+    return c.execute(
+        f"SELECT {COLUMNAS_PEDIDO} FROM health.pedidos_ubicacion WHERE id = %s AND user_id = %s FOR UPDATE",
+        (pedido_id, user_id),
+    ).fetchone()
+
+
+def marcar_pedido(c, pedido_id, estado: str):
+    return c.execute(
+        f"""UPDATE health.pedidos_ubicacion
+               SET estado = %s, respondido_en = CASE WHEN %s = 'respondido' THEN now() END
+             WHERE id = %s RETURNING {COLUMNAS_PEDIDO}""",
+        (estado, estado, pedido_id),
+    ).fetchone()
+
+
+def vencer_pedidos(c, user_id: str, antes: datetime):
+    """Los pendientes que no se respondieron a tiempo pasan a sin_respuesta. Una
+    respuesta tardía igual se acepta (vuelve a respondido)."""
+    c.execute(
+        """UPDATE health.pedidos_ubicacion SET estado = 'sin_respuesta'
+            WHERE user_id = %s AND estado = 'pendiente' AND solicitado_en < %s""",
+        (user_id, antes),
+    )
+
+
+def listar_pedidos(c, user_id: str, desde: datetime):
+    return c.execute(
+        f"""SELECT {COLUMNAS_PEDIDO} FROM health.pedidos_ubicacion
+             WHERE user_id = %s AND solicitado_en >= %s ORDER BY solicitado_en DESC""",
+        (user_id, desde),
+    ).fetchall()
+
+
+def guardar_ultima_ubicacion(c, user_id: str, ubicacion_enc: bytes, obtenida_en: datetime, origen: str) -> bool:
+    """Una sola fila por persona (U6). Solo la reemplaza una posición MÁS
+    reciente: una respuesta demorada no pisa una mejor. Devuelve si la guardó."""
+    fila = c.execute(
+        """INSERT INTO health.ultima_ubicacion (user_id, ubicacion_enc, obtenida_en, origen)
+           VALUES (%s, %s, %s, %s)
+           ON CONFLICT (user_id) DO UPDATE
+             SET ubicacion_enc = EXCLUDED.ubicacion_enc, obtenida_en = EXCLUDED.obtenida_en,
+                 origen = EXCLUDED.origen, actualizada_en = now()
+             WHERE health.ultima_ubicacion.obtenida_en < EXCLUDED.obtenida_en
+           RETURNING user_id""",
+        (user_id, ubicacion_enc, obtenida_en, origen),
+    ).fetchone()
+    return fila is not None
+
+
+def leer_ultima_ubicacion(c, user_id: str):
+    return c.execute(
+        "SELECT ubicacion_enc, obtenida_en, origen FROM health.ultima_ubicacion WHERE user_id = %s",
+        (user_id,),
+    ).fetchone()
+
+
+def completar_ubicacion_de_caida(c, user_id: str, fall_event_id, ubicacion_enc: bytes):
+    """La posición que llega por el pedido automático completa la caída, si
+    todavía no tenía (nunca pisa la del botón de ayuda)."""
+    c.execute(
+        """UPDATE health.fall_events SET ubicacion_enc = %s
+            WHERE id = %s AND user_id = %s AND ubicacion_enc IS NULL""",
+        (ubicacion_enc, fall_event_id, user_id),
+    )

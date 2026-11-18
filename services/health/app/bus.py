@@ -15,6 +15,10 @@ FUENTE = "health"
 
 CAIDA_DETECTADA = "health.caida_detectada"
 TENDENCIA_PA_RIESGO = "health.tendencia_pa_riesgo"
+# Fase 6U: pedido de ubicación del teléfono y su respuesta. Solo identificadores:
+# la ubicación nunca viaja por el bus.
+UBICACION_SOLICITADA = "health.ubicacion_solicitada"
+UBICACION_LISTA = "health.ubicacion_lista"
 
 
 def instante_iso(dt: datetime | None = None) -> str:

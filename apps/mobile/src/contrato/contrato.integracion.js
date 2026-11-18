@@ -97,6 +97,27 @@ describe('contrato app ↔ backend', () => {
     expect(quitado).toMatchObject({ puede_ver_ubicacion: false, consentimiento_por: rosa.id });
   });
 
+  it('ubicación a pedido (6U.2): con el permiso se pide, el teléfono responde y se consulta; sin permiso, 403', async () => {
+    await expect(cuidador.endpoints.pedirUbicacion(rosa.id)).rejects.toMatchObject({ status: 403 });
+    await adulto.endpoints.cambiarPermisoUbicacion(relId, true);
+    const pedido = await cuidador.endpoints.pedirUbicacion(rosa.id);
+    expect(pedido).toMatchObject({ motivo: 'pedido', solicitado_por: juan.id, estado: 'pendiente' });
+
+    // el teléfono responde (en la app lo hará la tarea de fondo, 6U.4)
+    const resp = await adulto.endpoints.enviarUbicacion({ lat: -34.6037, lon: -58.3816 }, new Date().toISOString(), pedido.id);
+    expect(resp.pedido.estado).toBe('respondido');
+    const consulta = await cuidador.endpoints.ubicacion(rosa.id, { pedidoId: pedido.id });
+    expect(consulta).toMatchObject({ ubicacion: { lat: -34.6037, lon: -58.3816, origen: 'pedido' }, pedido: { estado: 'respondido' } });
+
+    // la persona ve quién consultó su ubicación
+    const auditoria = await adulto.endpoints.pedidosUbicacion(rosa.id);
+    expect(auditoria[0]).toMatchObject({ id: pedido.id, solicitado_por: juan.id });
+
+    // revocado, vale al instante (sin caché en el gateway)
+    await adulto.endpoints.cambiarPermisoUbicacion(relId, false);
+    await expect(cuidador.endpoints.ubicacion(rosa.id)).rejects.toMatchObject({ status: 403 });
+  });
+
   it('carga de remedio y cita, y el feed se mapea a filas locales', async () => {
     await adulto.endpoints.createMedication(rosa.id, { nombre: 'Enalapril', dosis: '10 mg', horarios: [{ hora: '08:00' }, { hora: '20:00' }] });
     await adulto.endpoints.createAppointment(rosa.id, {
