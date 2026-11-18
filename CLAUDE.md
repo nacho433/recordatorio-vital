@@ -117,6 +117,13 @@ Estas reglas provienen del anteproyecto y de su defensa. Si alguna tarea las con
 - Control de acceso por rol (adulto_mayor, cuidador, admin) y permisos diferenciados en las relaciones de cuidado.
 - Minimizar la retención de datos del asistente conversacional; si se registran conversaciones, tratarlas como datos sensibles.
 - Consentimiento informado y anonimización según las consideraciones éticas de la tesina.
+- **Ubicación del teléfono** (Fase 6U, `docs/fase-6u-ubicacion.md`):
+  - solo con el permiso "Puede ver mi ubicación", dado por acompañante;
+  - con la procedencia registrada (`consentimiento_por`, `consentimiento_en`), tomada del JWT;
+  - lo activa o lo desactiva la persona o un acompañante con `gestion_completa`, y **la persona siempre puede revocarlo**;
+  - cada consulta a pedido le avisa a la persona;
+  - se guarda una sola posición por persona, cifrada en `health`;
+  - **nunca viaja por el bus**, y en el panel el mapa se abre solo con un clic explícito.
 
 ## 10. Plan de fases
 
@@ -322,6 +329,13 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - **6R.6b2, app:** cumplido automático en el teléfono (B1 y B2, también sobre un control ya omitido); alarma propia; tarjeta en "Hoy"; guía de preparación con la fuente SAHA y Consenso 2025, voz y descanso de 5 minutos salteable;
   - **6R.6b3, panel:** sección "Controles de presión" con alta, edición y baja solo con `gestion_completa`, formulario sin frecuencia por defecto, historial de 14 días con y sin registro, y aviso permanente en las lecturas del reloj.
 - Checklists 6R.6 en `apps/mobile/README.md` y `apps/web/README.md`. Falta compilar el APK y correr la línea base en el A52.
+
+**Fase 6U: ubicación del teléfono para el cuidador (aprobada el 2026-11-18), en curso.** El plan está en [`docs/fase-6u-ubicacion.md`](docs/fase-6u-ubicacion.md), y la evolución en `docs/decision-fase6.md` §14.
+- La ubicación va automáticamente con las caídas (el botón de ayuda y la caída del reloj) y se puede pedir a demanda desde el panel.
+- El permiso se da por acompañante, con procedencia y con la autonomía primero.
+- Si el teléfono no responde, se muestra la última ubicación conocida con su hora.
+- Etapas 6U.0 a 6U.6. La 6U.4 empieza por la prueba de confiabilidad en el A52, con la app cerrada, en Doze y con el ahorro de batería de Samsung. Si falla, el receptor nativo en Kotlin pasa a ser el camino principal.
+- Hecho: 6U.0 (documentación).
 
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;

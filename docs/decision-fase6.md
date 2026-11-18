@@ -7,6 +7,8 @@
 
 > Este documento reemplaza la ruta Samsung Health Monitor + Health Connect de [`docs/fase-6-salud.md`](fase-6-salud.md). El resto de ese plan (servicio health, cifrado, caídas, panel) sigue vigente salvo lo indicado en la sección 11.
 
+> **Evolución del 2026-11-18 (sección 14):** la ubicación del teléfono llega al cuidador con las caídas y a pedido. Requiere la ubicación en segundo plano, con consentimiento por acompañante. Modifica la decisión de la Fase 6 original de "nunca en segundo plano".
+
 > **Evolución del 2026-11-12 (sección 13):** se suma la **presión automática** por el Samsung Health Data SDK, como agregado en los Samsung compatibles. La carga manual sigue siendo la base garantizada. Las secciones 1 a 12 se conservan tal como se decidieron el 2026-11-08, como historial. Donde la sección 13 las modifica, manda la sección 13.
 
 ---
@@ -421,3 +423,28 @@ Al verificar la fuente de la guía de preparación de la 6R.6 se leyó el texto 
 | C3 | Esta cita y el criterio **"registro sí, evaluación no"** quedan en la regla 7.5 de CLAUDE.md |
 
 **Cómo se defiende:** la app no evalúa ni maneja la hipertensión (regla 7.1). Con el reloj solo registra y muestra, y declara que la medición es aproximada. La única función que se parece a una evaluación, la alerta de tendencia, usa solo mediciones con brazalete, como pide el consenso. **La referencia es siempre el tensiómetro de brazo**, nunca el de muñeca.
+
+## 14. Evolución del 2026-11-18: ubicación del teléfono para el cuidador (Fase 6U)
+Ignacio pidió que el acompañante pueda saber dónde está la persona en dos casos:
+- junto a una caída;
+- a pedido, cuando no responde (por ejemplo, ante remedios sin confirmar).
+
+El plan completo, con las decisiones U1 a U7 y la política de revocación, está en [`docs/fase-6u-ubicacion.md`](fase-6u-ubicacion.md).
+
+**Qué cambia respecto de la Fase 6 original** (`docs/fase-6-salud.md`):
+- **La app pasa a usar la ubicación en segundo plano.** Hasta ahora era "nunca en segundo plano" y solo el botón de ayuda, en primer plano. El cambio está acotado:
+  - solo con el permiso "Puede ver mi ubicación", dado por acompañante, con la procedencia registrada (quién consintió y cuándo);
+  - solo para responder un pedido o una caída, y para actualizar la última posición al sincronizar mientras exista ese permiso.
+- **La caída del reloj gana ubicación:** `health` pide la posición al teléfono después de registrarla. **El aviso al acompañante no la espera.**
+- **Se suma un push solo de datos con prioridad alta,** para despertar al teléfono.
+
+**Qué no cambia:**
+- la ubicación **nunca viaja por el bus**: solo identificadores;
+- se guarda cifrada en `health`;
+- en el panel, el mapa se abre solo con un clic explícito;
+- la tendencia de presión no lleva ubicación (regla 7.1: no es una emergencia).
+
+**Política de revocación, con la autonomía primero:**
+- la persona siempre puede revocar su consentimiento;
+- se asume el trade-off de que la función la puede desactivar quien busca proteger;
+- la variante "apoyo protegido" queda como configuración de despliegue y trabajo futuro (`docs/fase-6u-ubicacion.md` §4).
