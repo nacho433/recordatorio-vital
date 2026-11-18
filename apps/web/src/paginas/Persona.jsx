@@ -15,6 +15,7 @@ import { useEventosDe } from '../tiempoReal/TiempoReal';
 import { textoDeEvento } from '../tiempoReal/textosDeEventos';
 import { Anuncios } from '../tiempoReal/Anuncios';
 import { TamanoYContraste } from './TamanoYContraste';
+import { SeccionUbicacion } from '../ubicacion/Ubicacion';
 
 // Estado visible de una fila del día; una toma confirmada por voz lo indica
 function estadoDeFila(f) {
@@ -94,6 +95,9 @@ export function Persona() {
         <Link to={`/personas/${rel.adulto_mayor_id}/avisos`}>Cómo y cuándo se avisa</Link>
       </p>
       <Mensaje>{errorAccion}</Mensaje>
+
+      {/* Fase 6U.5: junto a los avisos en vivo (toma omitida, caída) */}
+      <SeccionUbicacion rel={rel} yoId={user.id} gestiona={gestiona} onCambio={recargar} />
 
       <section aria-labelledby="titulo-hoy" className="tarjeta">
         <h2 id="titulo-hoy">Hoy</h2>

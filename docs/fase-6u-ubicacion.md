@@ -221,6 +221,21 @@ No cambian el servidor, el push (`{tipo:'pedir_ubicacion', pedido_id, motivo}` �
   - los textos de `src/ubicacion/textos.js` (qué hace el permiso, la excepción de emergencia y el límite de mejor esfuerzo);
   - se muestran en la explicación del botón de ayuda, en "Mis acompañantes" y en "Mi ubicación".
 
+## 6 quater. 6U.5: el panel
+- **Sección "Ubicación del teléfono"** en la ficha de la persona y en Salud (`apps/web/src/ubicacion/Ubicacion.jsx`):
+  - el permiso con su procedencia;
+  - con `gestion_completa`, activarlo como apoyo o desactivarlo, con una confirmación que explica que queda registrado y que la persona puede desactivarlo.
+- **"Ver ubicación del teléfono"** (solo con el permiso):
+  - espera hasta 60 s, en vivo y con un sondeo de respaldo cada 5 s;
+  - después muestra la última conocida con su antigüedad;
+  - el mapa es solo un enlace a OpenStreetMap;
+  - un 403 (permiso revocado) se explica.
+- **Caídas en Salud:** una caída reciente sin ubicación se vuelve a consultar cada 10 s durante 3 minutos. Así se completa también para un acompañante de solo lectura, que no recibe `health.ubicacion_lista` pero sí ve la ubicación de la caída (excepción de emergencia).
+- **Dónde va el botón:**
+  - la lista de alertas no lo lleva: `notification_log` no guarda la persona, por minimización;
+  - el botón está junto a los anuncios en vivo (toma omitida, caída) de la ficha y de Salud;
+  - la app del acompañante en el teléfono no lo tiene todavía; queda como trabajo futuro.
+
 ## 7. Riesgos y límites a declarar
 - **Mejor esfuerzo, nunca una garantía.** Con la app cerrada, que el teléfono responda depende de que Android entregue el push y deje correr la tarea. Doze, el ahorro de batería de Samsung o la app restringida pueden impedirlo, y lo mismo pasa con el teléfono apagado, sin señal o sin batería.
   - **El respaldo es la última ubicación conocida con su hora** (U4, U10).

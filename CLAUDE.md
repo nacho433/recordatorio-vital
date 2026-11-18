@@ -374,6 +374,11 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - el sync envía la última conocida solo si alguien tiene el permiso, como mucho cada 15 minutos (U10);
   - health devuelve `pedido_ubicacion_id` en la caída sin ubicación, y la pantalla de ayuda lo responde en primer plano (U8);
   - textos de transparencia y de mejor esfuerzo (U9).
+- Hecho en código: 6U.5 (panel, `docs/fase-6u-ubicacion.md` §6 quater):
+  - "Ubicación del teléfono" en la ficha y en Salud: permiso con su procedencia y, con `gestion_completa`, activarlo como apoyo o desactivarlo;
+  - "Ver ubicación del teléfono": espera en vivo con un sondeo de respaldo, hasta 60 s, y después la última conocida con su antigüedad;
+  - una caída sin ubicación se completa sola en Salud, también para un lector.
+  - Los tests del panel registran a mano los matchers de jest-dom (fallas intermitentes por la versión CJS).
 - **Límite a declarar en la tesina:** con la app cerrada, la ubicación es de **mejor esfuerzo**, con la última conocida como respaldo, y no puede ser el único resguardo de una persona que deambula. Está implementada pero **NO medida en dispositivo**: queda pendiente para la compilación conjunta, como 6R.5 y 6R.6.
 
 **Pendientes de la Fase 6 en dispositivo:**

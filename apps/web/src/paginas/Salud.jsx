@@ -21,7 +21,8 @@ import { useAuth } from '@rv/client/react';
 import { useEndpoints } from '../servicios-contexto';
 import { useDatos } from '../useDatos';
 import { buscarVinculo, puedeGestionar } from '../usarVinculo';
-import { fechaHora } from '../formato';
+import { enlaceMapa, fechaHora } from '../formato';
+import { SeccionUbicacion, useCompletarUbicacionDeCaidas } from '../ubicacion/Ubicacion';
 import { Boton, Mensaje } from '../ui/componentes';
 import { useEventosDe } from '../tiempoReal/TiempoReal';
 import { textoDeEvento } from '../tiempoReal/textosDeEventos';
@@ -54,9 +55,8 @@ const TIPOS_ALERTA = { caida: 'Pedido de ayuda', tendencia_pa: 'Tendencia de pre
 // nivel_riesgo prioriza el aviso; no es un diagnóstico
 const PRIORIDADES = { alto: 'alta', medio: 'media', bajo: 'baja' };
 
-// Enlace a OpenStreetMap. Las coordenadas salen del panel SOLO si el cuidador
-// hace clic: la página no carga mapas, imágenes ni scripts de OSM.
-export const enlaceMapa = ({ lat, lon }) => `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`;
+// enlaceMapa vive en formato.js (lo usa también la ubicación del teléfono, 6U.5)
+export { enlaceMapa } from '../formato';
 
 const fmtDia = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit' });
 const diaCorto = (t) => fmtDia.format(new Date(t));
@@ -209,6 +209,9 @@ export function Salud() {
     if (evento.tipo?.startsWith('health.')) recargar();
   });
 
+  // 6U.5: una caída reciente sin ubicación se completa cuando responde el teléfono
+  useCompletarUbicacionDeCaidas(datos?.caidas, recargar);
+
   async function darDeBaja(control) {
     if (!window.confirm('¿Dar de baja este control de presión? El historial se conserva.')) return;
     setErrorAccion(null);
@@ -272,6 +275,9 @@ export function Salud() {
       </section>
 
       <SeccionControles controles={controles} historial={historial} rel={rel} yoId={user.id} onBaja={darDeBaja} />
+
+      {/* Fase 6U.5: ubicación del teléfono, junto a los pedidos de ayuda */}
+      <SeccionUbicacion rel={rel} yoId={user.id} gestiona={gestiona} onCambio={recargar} />
 
       <section aria-labelledby="titulo-caidas" className="tarjeta">
         <h2 id="titulo-caidas">Pedidos de ayuda (últimos 90 días)</h2>

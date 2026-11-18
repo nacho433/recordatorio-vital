@@ -27,3 +27,7 @@ export const ESTADOS_TOMA = {
   confirmado: { texto: 'Tomada', clase: 'estado-ok' },
   omitido: { texto: 'No se confirmó', clase: 'estado-omitido' },
 };
+
+// Enlace a OpenStreetMap. Las coordenadas salen del panel SOLO si el cuidador
+// hace clic: la página no carga mapas, imágenes ni scripts de OSM.
+export const enlaceMapa = ({ lat, lon }) => `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`;

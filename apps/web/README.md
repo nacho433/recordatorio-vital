@@ -22,6 +22,15 @@ SPA en React + Vite. Habla solo con el gateway.
   - **ubicación:** el enlace "Ver en el mapa" abre OpenStreetMap en una pestaña nueva (`rel="noopener noreferrer"`). **Las coordenadas solo se envían a OSM si el cuidador hace clic**; la página no incrusta mapas ni hace pedidos con la ubicación;
   - **alertas de salud** con su prioridad como texto (prioriza el aviso; no es un diagnóstico);
   - las fechas se muestran en la hora local del navegador, como en el resto del panel.
+- **Ubicación del teléfono** (Fase 6U.5, en el detalle de la persona y en Salud):
+  - el permiso "Puede ver mi ubicación" de este acompañante, con su procedencia ("Lo activó Rosa el …", "Lo activaste vos, como apoyo, el …");
+  - con `gestion_completa`, "Activar como apoyo" o "Desactivar el permiso", con confirmación. La persona siempre puede desactivarlo desde su app;
+  - con el permiso, **"Ver ubicación del teléfono"**: pide la posición (la persona recibe "X consultó tu ubicación") y espera hasta 60 s, en vivo (`health.ubicacion_lista`) y con un sondeo de respaldo cada 5 s;
+  - si no llega, muestra la **última ubicación conocida con su antigüedad** ("hace 2 h") o que no hay ninguna;
+  - el mapa es solo un enlace a OpenStreetMap: las coordenadas no se muestran en texto ni se cargan mapas;
+  - una caída reciente sin ubicación se vuelve a consultar cada 10 s durante 3 minutos, así también la ve un acompañante de solo lectura (excepción de emergencia);
+  - la lista de alertas no lleva el botón: por minimización no guarda de qué persona es cada aviso. El botón está junto a los anuncios en vivo de la ficha y de Salud;
+  - **es de mejor esfuerzo, nunca una garantía**: el panel lo aclara ("Es la ubicación del teléfono, no necesariamente la de la persona…") y no reemplaza otras medidas de cuidado.
 - **En vivo:** el panel se conecta por Socket.IO al gateway.
   - El dashboard, el detalle de una persona y las alertas se actualizan solos.
   - Un anuncio accesible informa la novedad; si es una posible caída, el anuncio es urgente y queda fijo hasta cerrarlo.
@@ -51,6 +60,8 @@ En desarrollo, `/api/*` y `/socket.io` pasan por el proxy de Vite al gateway (`l
 ```bash
 npm test -w @rv/web   # Vitest + Testing Library (jsdom)
 ```
+
+Los matchers de jest-dom se registran a mano en `src/testing/setup.js`: `@testing-library/jest-dom/vitest` a veces se resolvía a su versión CJS, que los registraba en otra instancia de `expect` (fallas intermitentes "Invalid Chai property").
 
 ## Prueba manual en el navegador (checklist de la Fase 4)
 
@@ -111,3 +122,17 @@ Requiere una persona vinculada con `gestion_completa` y otra con permiso de `lec
 | 7 | Una lectura del reloj en la presión | En la tabla y en el tooltip: "Medición aproximada del reloj; para mayor precisión, se recomienda un tensiómetro de brazo." |
 | 8 | "Dar de baja" un control | Desaparece de la lista y el historial se conserva |
 | 9 | Reporte de adherencia | No cambió: los controles no cuentan como tomas |
+
+## Prueba manual de la ubicación del teléfono (checklist de la Fase 6U.5)
+
+Se corre en la compilación conjunta con el A52, junto con el checklist 6U.4a de la app. Requiere una cuenta de prueba de la persona y dos acompañantes de prueba, uno con `gestion_completa` y otro con `lectura`.
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Sin el permiso, abrir el detalle de la persona | "Ubicación del teléfono": dice que no dio permiso y que lo puede activar desde su app. **No** aparece "Ver ubicación" |
+| 2 | Con `gestion_completa`: "Activar como apoyo" y confirmar | Aparece "Lo activaste vos, como apoyo, el …". En la app de la persona, "Lo activó …, que te acompaña" |
+| 3 | "Ver ubicación del teléfono" con la app de la persona cerrada | "Buscando…"; en menos de 60 s, "Ubicación del teléfono: hace …" y el enlace al mapa. La persona recibe "… consultó tu ubicación" |
+| 4 | Repetir con el teléfono en modo avión | A los 60 s: "El teléfono no respondió todavía" y la última conocida con su antigüedad |
+| 5 | La persona desactiva el permiso desde su app; en el panel, "Ver ubicación" | "Ya no tenés permiso para ver su ubicación." Al recargar, ya no aparece el botón |
+| 6 | Con la cuenta de `lectura`, una caída del reloj | La caída aparece "Sin ubicación" y, cuando responde el teléfono, se completa sola con "Ver en el mapa" (excepción de emergencia), aunque no tenga el permiso |
+| 7 | Revisar la página | No hay mapas incrustados ni coordenadas en texto; el aviso de mejor esfuerzo está visible |
