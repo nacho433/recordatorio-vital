@@ -35,3 +35,14 @@
 - **Justificación:** en una caída la persona puede no poder decir dónde está, y encontrarla es el propósito del aviso. La excepción es acotada: solo la ubicación de ese momento, solo en el registro de esa caída y solo para quienes ya la acompañan.
 - **Transparencia:** la app se lo explica a la persona antes de que use el botón de ayuda y en "Mis acompañantes".
 - **Trabajo futuro:** un opt-out total de compartir la ubicación en emergencias, con una advertencia clara de lo que se pierde.
+
+**Límite: mejor esfuerzo, nunca una garantía:**
+- Con la app cerrada, la ubicación del teléfono es de **mejor esfuerzo**. Android puede demorar o no entregar el aviso que la pide (Doze, el ahorro de batería de Samsung, la app restringida), y el teléfono puede estar apagado, sin señal o sin batería.
+- **El respaldo es la última ubicación conocida, con su hora**, para que el acompañante sepa cuán vieja es.
+- **No puede ser el único resguardo de una persona que deambula.** Es un apoyo para el acompañante, no un sistema de localización de emergencia. Tampoco reemplaza las medidas de cuidado ni los servicios de emergencia.
+- La app se lo dice a la persona en "Mi ubicación".
+
+**Estado de la validación (nota para la tesina):**
+- La respuesta con la app cerrada está **implementada pero NO medida en un dispositivo**.
+- La prueba de confiabilidad en el Galaxy A52 (`docs/fase-6u-ubicacion.md` §6 bis) queda pendiente para la compilación conjunta, igual que los checklists 6R.5 y 6R.6.
+- **Hasta entonces, la tesina no puede afirmar tiempos ni tasas de respuesta.** Solo puede afirmar el diseño, las pruebas automatizadas y la prueba de punta a punta contra el backend con un teléfono simulado.

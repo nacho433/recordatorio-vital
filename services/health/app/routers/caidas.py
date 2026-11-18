@@ -84,10 +84,13 @@ def registrar_caida(entrada: CaidaEntrada, response: Response,
 
     # Fase 6U.2: una caída sin ubicación (la del reloj, o el botón sin GPS) pide
     # la del teléfono DESPUÉS de avisar: el aviso nunca la espera
+    respuesta = {"id": str(id_), "estado": estado, "detectado_en": instante_iso(detectado_en)}
     if ubic is None:
-        pedir_ubicacion_de_caida(c, b, uid, id_)
-
-    return {"id": str(id_), "estado": estado, "detectado_en": instante_iso(detectado_en)}
+        pedido_id = pedir_ubicacion_de_caida(c, b, uid, id_)
+        # U8: con el id, la app abierta responde en primer plano antes que el push
+        if pedido_id:
+            respuesta["pedido_ubicacion_id"] = pedido_id
+    return respuesta
 
 
 @router.post("/salud/users/{user_id}/caidas/{caida_id}/resolver")

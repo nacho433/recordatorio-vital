@@ -9,7 +9,8 @@
 //   2) sube la cola de confirmaciones,
 //   3) sube las métricas de voz,
 //   4) sube las lecturas (presión cargada a mano y pulso del reloj),
-//   5) baja el feed de la ventana (hoy + 48 h) y los teléfonos de los acompañantes,
+//   5) baja el feed de la ventana (hoy + 48 h) y los teléfonos de los acompañantes;
+//      si alguno puede ver la ubicación, actualiza la última conocida (6U.4b),
 //   6) reprograma las alarmas locales con lo que haya en el teléfono.
 // El paso 6 se hace siempre, aun sin conexión.
 //
@@ -38,6 +39,8 @@ const SAMSUNG_VENTANA_MS = 7 * 24 * 3600 * 1000;
 const RETENCION_H = 48; // lo anterior a esto se borra del teléfono
 // Token de caídas: 7 días de vigencia; se renueva cuando le quedan menos de 6
 const RENOVAR_TOKEN_CAIDAS_SI_QUEDAN_MS = 6 * 24 * 3600 * 1000;
+// Última ubicación conocida en el sync (6U.4b, U10): como mucho cada 15 minutos
+export const UBICACION_SYNC_CADA_MS = 15 * 60 * 1000;
 
 function inicioDelDia(d) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -48,10 +51,12 @@ function inicioDelDia(d) {
 // reloj: adaptador de la Data Layer y del lado nativo de las caídas
 // (modules/rv-reloj), o null donde no hay reloj (iOS) y en los tests que no lo usan.
 // apiUrl: el gateway, para el envío nativo de las caídas con la app cerrada.
+// ubicacion: { posicion() } → { lat, lon, obtenida_en } o null, para la última
+// conocida del sync (6U.4b); null en los tests que no la usan.
 // samsung: adaptador de Samsung Health (modules/rv-samsung-salud), o null donde
 // no existe (iOS, tests que no lo usan): queda la carga manual, que es la base.
 export function createMotor({
-  getDb, endpoints, alarmas, getUsuario, generarId, reloj = null, samsung = null, apiUrl = null,
+  getDb, endpoints, alarmas, getUsuario, generarId, reloj = null, samsung = null, apiUrl = null, ubicacion = null,
   ahora = () => new Date(), logger = console,
 }) {
   let corriendo = null;
@@ -135,6 +140,9 @@ export function createMotor({
   async function guardarAcompanantes(db) {
     try {
       const vinculos = await endpoints.relationships();
+      // 6U.4b (U10): ¿algún acompañante activo puede ver la ubicación?
+      const alguienVe = vinculos.some((v) => v.estado === 'activo' && v.puede_ver_ubicacion);
+      await metaRepo.escribir(db, metaRepo.CLAVES.UBICACION_COMPARTIDA, alguienVe ? '1' : '0');
       const lista = vinculos
         .filter((v) => v.estado === 'activo' && v.cuidador_telefono)
         .map((v) => ({ nombre: v.cuidador_nombre, telefono: v.cuidador_telefono }));
@@ -145,6 +153,29 @@ export function createMotor({
     } catch (err) {
       if (err.code === 'SESSION_EXPIRED') throw err;
       logger.warn?.('[sync] no se pudieron actualizar los acompañantes:', err.code || err.message);
+    }
+  }
+
+  // 6U.4b (U10): la última ubicación conocida se actualiza en el sync SOLO
+  // mientras algún acompañante tenga el permiso (lo dice el último sync de los
+  // vínculos), y como mucho cada UBICACION_SYNC_CADA_MS. No es crítico: si falla,
+  // queda la anterior. Nunca pide permisos: sin "todo el tiempo" o sin posición,
+  // no envía nada.
+  async function actualizarUbicacion(db) {
+    if (!ubicacion) return false;
+    if ((await metaRepo.leer(db, metaRepo.CLAVES.UBICACION_COMPARTIDA)) !== '1') return false;
+    const ultima = Date.parse((await metaRepo.leer(db, metaRepo.CLAVES.ULTIMA_UBICACION_SYNC)) ?? '');
+    if (Number.isFinite(ultima) && ahora().getTime() - ultima < UBICACION_SYNC_CADA_MS) return false;
+    try {
+      const pos = await ubicacion.posicion();
+      if (!pos) return false;
+      await endpoints.enviarUbicacion({ lat: pos.lat, lon: pos.lon }, pos.obtenida_en);
+      await metaRepo.escribir(db, metaRepo.CLAVES.ULTIMA_UBICACION_SYNC, ahora().toISOString());
+      return true;
+    } catch (err) {
+      if (err.code === 'SESSION_EXPIRED') throw err;
+      logger.warn?.('[sync] no se pudo actualizar la ubicación:', err.code || err.message);
+      return false;
     }
   }
 
@@ -482,6 +513,7 @@ export function createMotor({
       await bajarFeed(db, usuario);
       res.feedActualizado = true;
       await guardarAcompanantes(db);
+      res.ubicacion = await actualizarUbicacion(db);
       await actualizarReferenciaBrazalete(db, usuario);
       await renovarTokenCaidas();
       await conciliarPerfil(db);
@@ -554,10 +586,14 @@ export function createMotor({
       avisar();
       const c = await caidasRepo.obtener(db, id);
       let enviada = false;
+      let pedidoUbicacionId = null;
       try {
-        await enviarCaida(c);
+        const r = await enviarCaida(c);
         await caidasRepo.marcarSubida(db, id);
         enviada = true;
+        // 6U.4b (U8): sin ubicación, health pidió la del teléfono; con este id
+        // la pantalla de ayuda lo responde en primer plano, sin esperar al push
+        pedidoUbicacionId = r?.pedido_ubicacion_id ?? null;
       } catch (err) {
         if (err.isPermanent && err.code !== 'SESSION_EXPIRED') {
           await caidasRepo.marcarRechazada(db, id, `${err.status} ${err.code}: ${err.message}`);
@@ -569,7 +605,7 @@ export function createMotor({
       avisar();
       // Si no salió, el resto del sync lo reintenta cuando vuelva la red
       if (!enviada) motor.avisarTrabajoNuevo();
-      return { enviada };
+      return pedidoUbicacionId ? { enviada, pedidoUbicacionId } : { enviada };
     },
 
     // Nivel de accesibilidad del teléfono (Fase 8.1): se aplica al instante,

@@ -147,6 +147,7 @@ const CASOS = {
       <PermisoUbicacion
         permiso="solo_en_uso"
         diario={[{ en: '2026-11-18T10:00:00.000Z', pedido: '3f2a9c1e', motivo: 'pedido', via: 'expo:background', permiso: 'todo_el_tiempo', resultado: 'enviada', fuente: 'actual', ms_posicion: 4200, ms_total: 4800 }]}
+        consultas={[{ id: 'p1', motivo: 'pedido', quien: 'Juan', estado: 'respondido', solicitado_en: '2026-11-18T10:00:00.000Z' }]}
         onPedirPermiso={nada} onActualizar={nada} onVaciar={nada}
       />
     ),

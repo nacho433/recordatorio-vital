@@ -25,6 +25,10 @@ export const CLAVES = {
   // Fase 6U.4a: diario de diagnóstico de las respuestas a pedidos de ubicación
   // (JSON, últimas 50, SIN coordenadas; ver src/ubicacion/diario.js)
   DIARIO_UBICACION: 'diario_ubicacion',
+  // Fase 6U.4b (U10): '1' si algún acompañante activo tiene el permiso de
+  // ubicación (del último sync) y cuándo se envió la última del sync
+  UBICACION_COMPARTIDA: 'ubicacion_compartida',
+  ULTIMA_UBICACION_SYNC: 'ultima_ubicacion_sync',
 };
 
 export async function leer(db, clave) {

@@ -214,6 +214,8 @@ def test_caida_sin_ubicacion_pide_la_del_telefono_despues_del_aviso(cliente, db,
     assert tipos == [CAIDA_DETECTADA, UBICACION_SOLICITADA]  # el aviso de la caída sale primero
     (pedido_evento,) = bus_falso.de(UBICACION_SOLICITADA)
     assert pedido_evento["motivo"] == "caida" and pedido_evento["fall_event_id"] == r.json()["id"]
+    # U8: la respuesta trae el pedido, para que la app abierta lo responda enseguida
+    assert r.json()["pedido_ubicacion_id"] == pedido_evento["pedido_id"]
 
     # la respuesta del teléfono completa la ubicación de la caída
     cliente.post("/salud/ubicacion", json=posicion(pedido_id=pedido_evento["pedido_id"]), headers=auth(adulto))
@@ -226,16 +228,18 @@ def test_caida_sin_ubicacion_pide_la_del_telefono_despues_del_aviso(cliente, db,
 def test_caida_con_ubicacion_no_pide_otra_y_el_pedido_no_la_pisa(cliente, bus_falso, personas):
     adulto, _ = personas
     cuerpo = {"detectado_en": hace(1), "ubicacion": {"lat": -31.4, "lon": -64.18}}
-    cliente.post("/salud/caidas", json=cuerpo, headers=auth(adulto))
+    r = cliente.post("/salud/caidas", json=cuerpo, headers=auth(adulto))
     assert bus_falso.de(UBICACION_SOLICITADA) == []
+    assert "pedido_ubicacion_id" not in r.json()
 
 
 def test_reintento_de_caida_no_duplica_el_pedido(cliente, bus_falso, db, personas):
     adulto, _ = personas
     cuerpo = {"detectado_en": hace(1), "origen": "automatico"}
-    cliente.post("/salud/caidas", json=cuerpo, headers=auth(adulto))
-    cliente.post("/salud/caidas", json=cuerpo, headers=auth(adulto))
+    primera = cliente.post("/salud/caidas", json=cuerpo, headers=auth(adulto)).json()
+    segunda = cliente.post("/salud/caidas", json=cuerpo, headers=auth(adulto)).json()
     assert len(bus_falso.de(UBICACION_SOLICITADA)) == 1
+    assert segunda["pedido_ubicacion_id"] == primera["pedido_ubicacion_id"]
     assert db.execute("SELECT count(*) FROM health.pedidos_ubicacion").fetchone() == (1,)
 
 
@@ -246,6 +250,8 @@ def test_si_falla_el_pedido_de_ubicacion_la_caida_igual_se_avisa(cliente, bus_fa
     assert r.status_code == 201
     assert r.json()["estado"] == "notificado"
     assert len(bus_falso.de(CAIDA_DETECTADA)) == 1
+    # el push no salió, pero la app abierta todavía puede responder el pedido
+    assert r.json()["pedido_ubicacion_id"]
 
 
 # --- Auditoría ----------------------------------------------------------------

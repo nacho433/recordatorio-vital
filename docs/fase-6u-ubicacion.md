@@ -145,6 +145,8 @@ La ubicación es siempre la del **teléfono** de la persona, nunca la del reloj.
 ## 6 bis. 6U.4a: versión mínima y prueba de confiabilidad en el A52 (U7)
 Antes de escribir el resto de la 6U.4 se arma solo lo necesario para medir, en el A52, si el teléfono responde con la app cerrada.
 
+> **Cambio de orden (2026-11-18):** Ignacio no tiene el A52 ahora. Se termina el desarrollo (6U.4b, 6U.5 y 6U.6) sin compilar, y la prueba queda para la **compilación conjunta**, junto con los checklists 6R.5 y 6R.6. El contrato del receptor permite cambiar el mecanismo después sin reescribir el resto. Mientras tanto, la confiabilidad con la app cerrada está **implementada pero no medida** (§7).
+
 **Qué incluye:**
 - **Permiso "Permitir todo el tiempo":**
   - `app.config.js` con `isAndroidBackgroundLocationEnabled: true` y `ACCESS_BACKGROUND_LOCATION`;
@@ -203,7 +205,29 @@ No cambian el servidor, el push (`{tipo:'pedir_ubicacion', pedido_id, motivo}` �
   - **entrada con `sin_posicion` o con un `ms_posicion` alto:** el push llegó, pero falló el GPS o el arranque del JS. Ahí el nativo con `FusedLocationProvider` sí ayuda.
   - Esa distinción decide si cambiar el mecanismo sirve o si el límite es del sistema operativo.
 
+## 6 ter. 6U.4b: el resto de la app
+- **"Puede pedir dónde está tu teléfono"**, por acompañante, en "Mis acompañantes":
+  - con la procedencia: "Lo activaste vos el …" o "Lo activó Juan, que te acompaña, el …. Podés desactivarlo cuando quieras.";
+  - usa `PUT /relationships/:id/ubicacion`, y el servidor toma `consentimiento_por` del JWT.
+- **"Quién consultó tu ubicación"** en "Mi ubicación":
+  - la auditoría de 30 días de health, con los nombres de los acompañantes;
+  - las caídas figuran como "Caída: se compartió con tus acompañantes".
+- **U10:** el sync envía la última conocida **solo si algún acompañante activo tiene el permiso** (lo dice el último sync de los vínculos), como mucho cada 15 minutos y sin pedir permisos. Al revocarse el último permiso, deja de enviarla en el sync siguiente.
+- **U8, reintento en primer plano:**
+  - `POST /salud/caidas` devuelve `pedido_ubicacion_id` cuando la caída llegó sin ubicación (el pedido nuevo o el que ya existía, aunque el push no haya salido);
+  - la pantalla de ayuda lo responde enseguida con `responderEnPrimerPlano` (hasta ~20 s), sin demorar el aviso;
+  - si después llega el push del mismo pedido, no se responde dos veces.
+- **U9, transparencia:**
+  - los textos de `src/ubicacion/textos.js` (qué hace el permiso, la excepción de emergencia y el límite de mejor esfuerzo);
+  - se muestran en la explicación del botón de ayuda, en "Mis acompañantes" y en "Mi ubicación".
+
 ## 7. Riesgos y límites a declarar
+- **Mejor esfuerzo, nunca una garantía.** Con la app cerrada, que el teléfono responda depende de que Android entregue el push y deje correr la tarea. Doze, el ahorro de batería de Samsung o la app restringida pueden impedirlo, y lo mismo pasa con el teléfono apagado, sin señal o sin batería.
+  - **El respaldo es la última ubicación conocida con su hora** (U4, U10).
+  - **La función no puede ser el único resguardo de una persona que deambula.** Es un apoyo para el acompañante, no un sistema de localización de emergencia. La app lo dice en "Mi ubicación" (`TEXTO_LIMITE`) y la tesina debe decirlo igual.
+- **Implementado, pero NO medido en dispositivo.** La confiabilidad con la app cerrada no está medida todavía (§6 bis, decisión de Ignacio del 2026-11-18).
+  - Queda pendiente para la compilación conjunta en el A52, igual que los checklists 6R.5 y 6R.6.
+  - **Nota para la tesina:** no se pueden afirmar tiempos ni tasas de respuesta en dispositivo; solo el diseño, las pruebas automatizadas y la prueba de punta a punta con un teléfono simulado. Si la prueba resulta poco confiable, el receptor nativo reemplaza al de Expo (U7) y la tesina lo documenta.
 - **Android puede demorar la respuesta:** Doze y las optimizaciones de batería de Samsung pueden retrasarla. Se mitiga con el push de alta prioridad y la última ubicación conocida, y se mide en el A52 (U7).
 - **FCM puede bajar la prioridad** de los mensajes de datos de prioridad alta que no terminan en una notificación visible. El pedido manual va acompañado del aviso visible "consultó tu ubicación", pero es otro mensaje. Se vigila en la prueba del A52 (§6 bis).
 - **El permiso "Permitir todo el tiempo"** no se otorga desde el diálogo del sistema: hay que ir a Ajustes, y la pantalla de explicación lo guía.

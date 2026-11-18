@@ -367,7 +367,14 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
   - el mecanismo queda detrás del contrato de receptor (`src/ubicacion/receptor.js`): pasar a un receptor nativo en Kotlin es un reemplazo;
   - entrada propia `apps/mobile/index.js`: las tareas de fondo se definen antes que expo-router;
   - `scripts/prueba-ubicacion.mjs` mide la latencia por escenario (E1 a E7) con el criterio de decisión de U7.
-  - Pendiente: compilar cuando Ignacio lo autorice y correr la prueba en el A52; después, el resto de la 6U.4.
+  - Pendiente: la prueba en el A52, en la compilación conjunta (decisión del 2026-11-18: primero se termina el desarrollo).
+- Hecho en código: 6U.4b (resto de la app, `docs/fase-6u-ubicacion.md` §6 ter):
+  - permiso por acompañante en "Mis acompañantes", con la procedencia del consentimiento;
+  - "Quién consultó tu ubicación" en "Mi ubicación";
+  - el sync envía la última conocida solo si alguien tiene el permiso, como mucho cada 15 minutos (U10);
+  - health devuelve `pedido_ubicacion_id` en la caída sin ubicación, y la pantalla de ayuda lo responde en primer plano (U8);
+  - textos de transparencia y de mejor esfuerzo (U9).
+- **Límite a declarar en la tesina:** con la app cerrada, la ubicación es de **mejor esfuerzo**, con la última conocida como respaldo, y no puede ser el único resguardo de una persona que deambula. Está implementada pero **NO medida en dispositivo**: queda pendiente para la compilación conjunta, como 6R.5 y 6R.6.
 
 **Pendientes de la Fase 6 en dispositivo:**
 - el checklist 6.3a (botón de ayuda) en `apps/mobile/README.md`;

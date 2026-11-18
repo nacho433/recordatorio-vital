@@ -48,14 +48,19 @@ def _pedido_a_json(fila) -> dict:
     }
 
 
-def pedir_ubicacion_de_caida(c, b, user_id: str, fall_event_id) -> None:
+def pedir_ubicacion_de_caida(c, b, user_id: str, fall_event_id) -> str | None:
     """Pedido automático de una caída sin ubicación. Nunca demora ni rompe el
-    aviso de la caída: si algo falla, se registra y se sigue."""
+    aviso de la caída: si algo falla, se registra y se sigue.
+    Devuelve el id del pedido (nuevo o el que ya existía) para que la app, si
+    está abierta, lo responda en primer plano sin esperar al push (U8)."""
+    pedido_id = None
     try:
         pedido = repos.insertar_pedido_de_caida(c, user_id, fall_event_id)
         c.commit()
-        if pedido is None:
-            return  # ya se había pedido (reintento de la caída)
+        if pedido is None:  # ya se había pedido (reintento de la caída)
+            existente = repos.pedido_de_caida(c, user_id, fall_event_id)
+            return str(existente[0]) if existente else None
+        pedido_id = str(pedido[0])
         b.publicar(UBICACION_SOLICITADA, {
             "user_id": user_id,
             "pedido_id": str(pedido[0]),
@@ -64,6 +69,8 @@ def pedir_ubicacion_de_caida(c, b, user_id: str, fall_event_id) -> None:
         })
     except Exception as error:  # noqa: BLE001 - la caída ya está avisada
         log.error("[health] no se pudo pedir la ubicación de la caída: %s", type(error).__name__)
+    # Aunque el push no haya salido, la app abierta todavía puede responderlo
+    return pedido_id
 
 
 @router.post("/salud/users/{user_id}/ubicacion/pedidos", status_code=201)

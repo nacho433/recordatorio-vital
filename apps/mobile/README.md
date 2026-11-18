@@ -143,6 +143,13 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
   - el mecanismo queda detrás del contrato de `src/ubicacion/receptor.js`. Si la prueba lo exige, se reemplaza por un receptor nativo sin tocar el resto;
   - un **diario de diagnóstico** local (últimas 50 respuestas, **sin coordenadas**) muestra en "Mi ubicación" la vía, el permiso, la fuente, los tiempos y el resultado de cada respuesta;
   - las tareas de fondo se definen en la entrada propia `index.js`, antes que expo-router: con la app cerrada, Android carga el bundle sin montar la UI.
+  - **6U.4b:**
+    - en "Mis acompañantes", "¿Puede pedir dónde está tu teléfono?" por acompañante, con quién lo activó y cuándo;
+    - en "Mi ubicación", "Quién consultó tu ubicación";
+    - el sync envía la última conocida solo si alguien tiene el permiso, como mucho cada 15 minutos;
+    - si un pedido de ayuda sale sin GPS, la pantalla responde en primer plano el pedido que creó health;
+    - los textos de la excepción de emergencia y del límite.
+  - **Es de mejor esfuerzo, nunca una garantía.** Con la app cerrada, Android puede no entregar el pedido; el respaldo es la última conocida con su hora. No puede ser el único resguardo de una persona que deambula. Está **sin medir en dispositivo** hasta la prueba del A52.
 - **Orden del motor de sync:** pedidos de ayuda → confirmaciones → métricas de voz → lecturas de presión cargadas a mano → feed y acompañantes → alarmas.
 
 ## Prueba manual en dispositivos (checklist de la Fase 3)
@@ -371,6 +378,10 @@ Requiere la app **recompilada** (permiso nuevo y entrada `index.js`), con el pus
 | 4 | E7: batería de la app en "Restringida" | Se espera que falle; se documenta |
 | 5 | Revisar "Mi ubicación" después de cada escenario | Un pedido **sin entrada** indica que el push no llegó (límite de FCM o del sistema). **"Sin posición"** o una posición lenta indican una falla del GPS o del arranque del JS, que un receptor nativo sí mejora |
 | 6 | Decidir según el criterio (≥ 5 de 6 en ≤ 60 s en E1 a E6) | Receptor Expo o receptor nativo como camino principal (U7) |
+| 7 | En "Mis acompañantes", activar "¿Puede pedir dónde está tu teléfono?" para un acompañante | Muestra "Lo activaste vos el …". Desde el panel, un acompañante con `gestion_completa` lo activa para otro → "Lo activó …" |
+| 8 | Con el permiso activo, abrir la app y esperar 15 min o más | La última conocida se actualiza (origen `sync`). Al quitar el último permiso, deja de actualizarse |
+| 9 | Sin GPS (modo avión de ubicación al pedir ayuda y activarla enseguida) → "Sí, pedir ayuda" | El aviso sale sin ubicación; en segundos, el diario muestra una entrada `primer_plano` y la caída en el panel completa su ubicación |
+| 10 | "Mi ubicación" → "Quién consultó tu ubicación" | Figuran los pedidos de la prueba con el nombre del acompañante y la caída del paso 9 |
 
 ## Estructura
 

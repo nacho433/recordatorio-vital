@@ -1,11 +1,13 @@
-// Fase 6U.4a (versión mínima para la prueba en el A52): estado del permiso
-// "Permitir todo el tiempo", la explicación previa que exige Android antes de
-// pedirlo, y el diario de diagnóstico de los últimos pedidos respondidos (sin
-// coordenadas). El interruptor por acompañante, "Quién consultó tu ubicación" y
-// los textos de transparencia completos llegan en el resto de la 6U.4.
+// Fase 6U.4: "Mi ubicación".
+// - 6U.4a: estado del permiso "Permitir todo el tiempo", con la explicación
+//   previa que exige Android, y el diario de diagnóstico (sin coordenadas).
+// - 6U.4b: "Quién consultó tu ubicación" (auditoría de health, 30 días) y los
+//   textos de transparencia: excepción de emergencia (U9) y mejor esfuerzo.
+// El permiso por acompañante se elige en "Mis acompañantes".
 import { StyleSheet, Text, View } from 'react-native';
 import { Boton, Parrafo } from '../ui/components';
 import { useEstilos } from '../ui/tema';
+import { TEXTO_EMERGENCIA, TEXTO_LIMITE, TEXTO_UBICACION } from './textos';
 
 const TEXTO_PERMISO = {
   todo_el_tiempo: 'Permitido todo el tiempo. El teléfono puede responder aunque la app esté cerrada.',
@@ -46,15 +48,34 @@ export function EntradaDiario({ entrada }) {
   );
 }
 
-export function PermisoUbicacion({ permiso, diario = [], onPedirPermiso, onActualizar, onVaciar }) {
+const TEXTO_ESTADO_PEDIDO = {
+  respondido: 'Se compartió',
+  pendiente: 'Buscando…',
+  sin_respuesta: 'El teléfono no respondió',
+};
+
+// consulta: { id, motivo: 'pedido'|'caida', quien (nombre o null), estado, solicitado_en }
+export function Consulta({ consulta }) {
+  const styles = useEstilos(crearEstilos);
+  const titulo = consulta.motivo === 'caida'
+    ? 'Caída: se compartió con tus acompañantes'
+    : `${consulta.quien ?? 'Un acompañante'} consultó tu ubicación`;
+  return (
+    <View style={styles.entrada}>
+      <Text style={styles.entradaTitulo}>{titulo}</Text>
+      <Text style={styles.entradaDetalle}>{`${hora(consulta.solicitado_en)} · ${TEXTO_ESTADO_PEDIDO[consulta.estado] ?? consulta.estado}`}</Text>
+    </View>
+  );
+}
+
+export function PermisoUbicacion({ permiso, diario = [], consultas = null, errorConsultas = null, onPedirPermiso, onActualizar, onVaciar }) {
   const styles = useEstilos(crearEstilos);
   return (
     <View style={styles.contenedor}>
       <View style={styles.tarjeta}>
-        <Parrafo>
-          Si le das permiso a un acompañante, puede pedir dónde está tu teléfono. También se comparte si se detecta una caída.
-          El teléfono busca la ubicación solo en ese momento: no te sigue todo el tiempo. Siempre te avisamos quién la consultó.
-        </Parrafo>
+        <Parrafo>{TEXTO_UBICACION}</Parrafo>
+        <Parrafo>{TEXTO_EMERGENCIA}</Parrafo>
+        <Parrafo suave>{TEXTO_LIMITE}</Parrafo>
         <Parrafo>
           Para que funcione con la app cerrada, Android pide elegir «Permitir todo el tiempo» en los ajustes de ubicación de la app.
         </Parrafo>
@@ -65,7 +86,15 @@ export function PermisoUbicacion({ permiso, diario = [], onPedirPermiso, onActua
       </View>
 
       <View style={styles.tarjeta}>
-        <Text style={styles.subtitulo}>Últimos pedidos respondidos</Text>
+        <Text style={styles.subtitulo}>Quién consultó tu ubicación</Text>
+        {errorConsultas ? <Parrafo suave>{errorConsultas}</Parrafo> : null}
+        {consultas === null && !errorConsultas ? <Parrafo suave>Cargando…</Parrafo> : null}
+        {consultas?.length === 0 ? <Parrafo suave>Nadie la consultó en los últimos 30 días.</Parrafo> : null}
+        {consultas?.map((c) => <Consulta key={c.id} consulta={c} />)}
+      </View>
+
+      <View style={styles.tarjeta}>
+        <Text style={styles.subtitulo}>Diagnóstico del teléfono</Text>
         {diario.length === 0 ? <Parrafo suave>Todavía no llegó ningún pedido.</Parrafo> : null}
         {diario.map((e, i) => <EntradaDiario key={`${e.en}-${i}`} entrada={e} />)}
         <Boton titulo="Actualizar" variante="secundario" onPress={onActualizar} />

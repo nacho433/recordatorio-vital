@@ -230,6 +230,12 @@ exports[`estructura de la interfaz (regla 7.6) explicacion_ayuda: igual a la ref
       "tipo": "Text",
     },
     {
+      "hijos": [
+        "Si pedís ayuda o el reloj detecta una caída, todos tus acompañantes ven dónde estabas en ese aviso, aunque no les hayas dado este permiso. Es una excepción por emergencia.",
+      ],
+      "tipo": "Text",
+    },
+    {
       "etiqueta": "Sí, incluir dónde estoy",
       "hijos": [
         {
@@ -540,6 +546,12 @@ exports[`estructura de la interfaz (regla 7.6) hoy: igual a la referencia y en l
             {
               "hijos": [
                 "¿Querés que el aviso incluya dónde estás?",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "hijos": [
+                "Si pedís ayuda o el reloj detecta una caída, todos tus acompañantes ven dónde estabas en ese aviso, aunque no les hayas dado este permiso. Es una excepción por emergencia.",
               ],
               "tipo": "Text",
             },
@@ -997,7 +1009,19 @@ exports[`estructura de la interfaz (regla 7.6) permiso_ubicacion: igual a la ref
       "hijos": [
         {
           "hijos": [
-            "Si le das permiso a un acompañante, puede pedir dónde está tu teléfono. También se comparte si se detecta una caída. El teléfono busca la ubicación solo en ese momento: no te sigue todo el tiempo. Siempre te avisamos quién la consultó.",
+            "Si le das permiso a un acompañante, puede pedir dónde está tu teléfono. Siempre te avisamos quién la consultó. El teléfono busca la ubicación solo en ese momento: no te sigue todo el tiempo.",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Si pedís ayuda o el reloj detecta una caída, todos tus acompañantes ven dónde estabas en ese aviso, aunque no les hayas dado este permiso. Es una excepción por emergencia.",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            "Con la app cerrada, el teléfono hace lo posible por responder, pero puede no lograrlo (sin batería, sin señal o por el ahorro de energía). En ese caso tu acompañante ve la última ubicación conocida, con su hora.",
           ],
           "tipo": "Text",
         },
@@ -1033,7 +1057,35 @@ exports[`estructura de la interfaz (regla 7.6) permiso_ubicacion: igual a la ref
       "hijos": [
         {
           "hijos": [
-            "Últimos pedidos respondidos",
+            "Quién consultó tu ubicación",
+          ],
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                "Juan consultó tu ubicación",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "hijos": [
+                "18/11/2026 07:00:00 a. m. · Se compartió",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "tipo": "View",
+        },
+      ],
+      "tipo": "View",
+    },
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "Diagnóstico del teléfono",
           ],
           "tipo": "Text",
         },

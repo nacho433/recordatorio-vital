@@ -8,6 +8,7 @@ import { createMotor } from './motor';
 import { reloj } from '../../modules/rv-reloj';
 import { samsungSalud } from '../../modules/rv-samsung-salud';
 import { API_URL } from '../config';
+import { posicionParaPedido } from '../salud/ubicacion';
 
 export const alarmas = createAlarmas(Notifications);
 
@@ -23,6 +24,8 @@ export const motor = createMotor({
   // presión del Galaxy Watch desde Samsung Health (6R.5b); null en iOS
   samsung: samsungSalud,
   apiUrl: API_URL,
+  // última ubicación conocida en el sync, solo si alguien tiene el permiso (6U.4b)
+  ubicacion: { posicion: () => posicionParaPedido({ esperaMaxMs: 10000 }) },
 });
 
 // Con la app abierta, las notificaciones también se muestran y suenan

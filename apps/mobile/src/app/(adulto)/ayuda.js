@@ -8,6 +8,7 @@ import { PedidoDeAyuda } from '../../salud/PedidoDeAyuda';
 import { BOTON_AYUDA_DISPONIBLE } from '../../salud/plataforma';
 import { ubicacionActual } from '../../salud/ubicacion';
 import { estudio } from '../../estudio';
+import { receptorUbicacion } from '../../ubicacion';
 
 export function llamar(telefono) {
   return Linking.openURL(`tel:${telefono.replace(/[^\d+]/g, '')}`).catch(() => {});
@@ -33,10 +34,17 @@ export default function Ayuda() {
     <>
       <Stack.Screen options={{ title: 'Pedir ayuda' }} />
       <PedidoDeAyuda
-        pedirAyuda={(datos) => {
+        pedirAyuda={async (datos) => {
           estudio.terminarTarea('pedir_ayuda', 1);
           estudio.descartarTarea('cancelar_ayuda');
-          return motor.pedirAyuda(datos);
+          const r = await motor.pedirAyuda(datos);
+          // U8 (6U.4b): salió sin ubicación → health pidió la del teléfono. Se
+          // reintenta ya, en primer plano (hasta ~20 s), sin demorar la pantalla
+          // ni el aviso; si no se logra, queda el push en segundo plano.
+          if (r.pedidoUbicacionId) {
+            receptorUbicacion.responderEnPrimerPlano({ pedidoId: r.pedidoUbicacionId, motivo: 'caida' }).catch(() => {});
+          }
+          return r;
         }}
         obtenerUbicacion={() => ubicacionActual()}
         acompanantes={() => motor.acompanantes()}

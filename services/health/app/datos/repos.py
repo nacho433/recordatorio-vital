@@ -142,6 +142,14 @@ def insertar_pedido_de_caida(c, user_id: str, fall_event_id):
     ).fetchone()
 
 
+def pedido_de_caida(c, user_id: str, fall_event_id):
+    """El pedido automático de una caída, si existe (a lo sumo uno)."""
+    return c.execute(
+        f"SELECT {COLUMNAS_PEDIDO} FROM health.pedidos_ubicacion WHERE user_id = %s AND fall_event_id = %s",
+        (user_id, fall_event_id),
+    ).fetchone()
+
+
 def buscar_pedido(c, user_id: str, pedido_id):
     return c.execute(
         f"SELECT {COLUMNAS_PEDIDO} FROM health.pedidos_ubicacion WHERE id = %s AND user_id = %s FOR UPDATE",
