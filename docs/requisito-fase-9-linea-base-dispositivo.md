@@ -56,6 +56,6 @@ La 6.4 y la 8.3 se corren en el navegador, pero entran acá porque dependen de d
 
 ## Criterio de "en verde"
 - La fila 4h registra además, por escenario, el resumen y las líneas CSV del script, y la decisión Expo/nativo. Hasta que se corra, la ubicación con la app cerrada está **implementada pero no medida** (`docs/fase-6u-ubicacion.md` §7).
-- Los 10 checklists pasan en la misma compilación, o en una posterior que solo corrige fallas encontradas acá.
+- Las 17 filas de la tabla (1 a 10, más 4b a 4h) pasan en la misma compilación, o en una posterior que solo corrige fallas encontradas acá.
 - Un paso que no se pudo correr (por ejemplo, sin reloj) se anota como **no ejecutado**, con el motivo, y no cuenta como verde. Seguir sin él es una decisión explícita de Ignacio, que se registra acá.
 - Cuando todo esté en verde, se anota en CLAUDE.md y recién ahí se propone el plan de la Fase 9.
