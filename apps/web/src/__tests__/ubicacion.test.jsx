@@ -1,5 +1,5 @@
 // Fase 6U.5: ubicación del teléfono en el panel.
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '@rv/client';
@@ -157,6 +157,12 @@ describe('permiso de ubicación en el panel', () => {
 });
 
 describe('la ficha y Salud muestran la sección', { timeout: 20000 }, () => {
+  // Salud es una página diferida (lazy) que trae la librería de gráficos. En
+  // Vitest, el primer import la transforma al vuelo y puede tardar varios
+  // segundos según la carga de la máquina; se precarga antes de las pruebas,
+  // como en salud.test.jsx, para que la espera no compita con ese costo.
+  beforeAll(async () => { await import('../paginas/Salud'); }, 60000);
+
   it('en la ficha de la persona, con el permiso', async () => {
     const { controller, endpoints } = crearControlador({
       usuarioGuardado: CUIDADOR,
@@ -185,6 +191,8 @@ describe('la ficha y Salud muestran la sección', { timeout: 20000 }, () => {
       },
     });
     renderPanel('/personas/a1/salud', controller, endpoints);
+    // Primero, la página resuelta (ya no el "Cargando…" de la carga diferida)
+    await screen.findByRole('heading', { name: 'Salud de Rosa Pérez' }, { timeout: 5000 });
     expect(await screen.findByRole('heading', { name: 'Ubicación del teléfono' }, { timeout: 5000 })).toBeInTheDocument();
   });
 });
