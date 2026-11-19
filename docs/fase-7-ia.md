@@ -226,6 +226,20 @@ El modelo de adherencia usa **exactamente 4 variables**, las columnas de `adhere
 - **Panel:** la ventana se sombrea en gris neutro sobre el gráfico, sin colores de riesgo.
 
 ### Evidencia para el piso de 1,5 (simulación de la 7.5)
+
+> **Actualización del 2026-11-19: la evidencia vigente es la del guion versionado.** La simulación de abajo se corrió al hacer la etapa, pero su código no quedó en el repositorio y su diseño no se registró completo. La reemplaza `services/health/app/simulacion_tendencia.py` (commit `dcae781`), que evalúa cada serie con el `analizar()` real del servicio. Diseño citado: `--desplazar sistolica` (solo la máxima se desplaza, el caso más conservador), una lectura por día, valores enteros, semilla 20261119 y 1000 series por escenario.
+>
+> | Escenario | Piso 1,5 | De ellas, nivel bajo | Piso 2,0 |
+> |---|---|---|---|
+> | sin cambio real (falsas alertas) | 27 (2,7 %) | 16 (1,6 %) | 11 (1,1 %) |
+> | +5 mmHg | 347 (34,7 %) | 171 (17,1 %) | 176 (17,6 %) |
+> | +8 mmHg | 796 (79,6 %) | 231 (23,1 %) | 565 (56,5 %) |
+> | +12 mmHg | 990 (99,0 %) | 56 (5,6 %) | 934 (93,4 %) |
+> | −8 mmHg (bajada) | 813 (81,3 %) | 223 (22,3 %) | 590 (59,0 %) |
+>
+> El piso de 2,0 es el de 1,5 menos el nivel bajo. Con `--desplazar ambas`, +8 mmHg se detecta en el 96,0 % de las series con el piso de 1,5. **El piso de 1,5 se mantiene:** suma 1,6 puntos de falsas alertas, todas de nivel bajo, y detecta +8 mmHg en el 79,6 % de las series, contra el 56,5 %. La tabla siguiente queda solo como historial.
+
+**Historial (simulación original, sin versionar):**
 Son 1000 series simuladas por escenario: 35 días de lecturas alrededor de 125/80 con ruido normal (desvío de 4 mmHg), y la última semana desplazada.
 
 | Escenario | Alertas con piso 1,5 | Alertas con piso 2,0 |
