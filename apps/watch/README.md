@@ -39,9 +39,9 @@ Los umbrales están en `UmbralesCaida`: son **valores de arranque, a calibrar en
 |---|---|---|
 | Caída real: caída libre, golpe y quietud | **Sí**, una vez, con el instante del golpe | Cumple las tres fases |
 | Dos caídas separadas | **Sí**, dos veces | Después de alertar vuelve a vigilar |
-| Sentarse de golpe | No | Hay golpe, pero no caída libre previa |
-| Caminar (0,6 a 1,8 g) | No | Nunca baja de 0,5 g ni pasa de 2,5 g |
-| Trotar (0,3 a 2,1 g) | No | Hay bajones, pero sin golpe fuerte |
+| Sentarse de golpe | No | Hay golpe, pero sin caída libre previa, y después se acomoda sin quietud |
+| Caminar (0,6 a 1,8 g) | No | Nunca baja de 0,5 g, nunca pasa de 2,5 g y nunca se queda quieto |
+| Trotar (0,3 a 2,1 g) | No | Bajones demasiado breves, sin golpe fuerte y sin quietud |
 | Aplaudir o golpear la muñeca | No | Picos sin caída libre |
 | Apoyar el reloj en la mesa | No | Sin caída libre ni golpe |
 | Caerse y levantarse enseguida | No | Falta la quietud (queda el botón de ayuda) |
@@ -51,7 +51,22 @@ Los umbrales están en `UmbralesCaida`: son **valores de arranque, a calibrar en
 | Golpe 1,5 s después de la caída libre | No | Fuera de la ventana de 1 s |
 | Quietud interrumpida a la mitad | No | Se movió |
 
-Además, cada rechazo lo produce **la fase que corresponde**: si se afloja el umbral de esa fase, el mismo escenario pasa a alertar. Así los "no alerta" no pasan por casualidad. Los umbrales se pueden calibrar, por ejemplo exigiendo 4 g de impacto.
+**Qué fase rechaza cada escenario** (tests de atribución en `DetectorDeCaidasTest`). Para cada "no alerta" se aflojan los umbrales de una fase, o de varias, y se comprueba qué hace falta para que el mismo escenario pase a alertar. Así los "no alerta" no pasan por casualidad. Aflojar una fase es: caída libre con umbral de 1,1 g y 40 ms; impacto con umbral de 1,2 g y ventana de 3 s; quietud con ±1,0 g durante 500 ms.
+
+| Escenario | Lo rechaza | Comprobado |
+|---|---|---|
+| Caída libre de 60 ms | Solo la caída libre (duración mínima) | Aflojar esa fase alcanza |
+| Golpe 1,5 s después | Solo el impacto (ventana) | Aflojar esa fase alcanza |
+| Caerse y levantarse enseguida | Solo la quietud | Aflojar esa fase alcanza |
+| Aplaudir (10 aplausos) | Solo la caída libre | Aflojar esa fase alcanza |
+| Quietud interrumpida | Solo la quietud | Aflojar esa fase alcanza |
+| Sentarse de golpe | La caída libre **y** la quietud | Ninguna fase sola alcanza; las dos juntas, sí |
+| Desmayo lento (límite) | La caída libre **y** el impacto | Ninguna fase sola alcanza; las dos juntas, sí |
+| Caminar | Las tres fases | Solo alerta si se aflojan las tres |
+| Trotar | Las tres fases | No alerta ni aflojando las tres: se aparta de 1 g más que la quietud aflojada |
+| Apoyar el reloj en la mesa | La caída libre y el impacto | No alerta ni aflojando las tres: su pico (1,1 g) queda debajo del impacto aflojado |
+
+Los umbrales se pueden calibrar, por ejemplo exigiendo 4 g de impacto.
 
 ## Servicio de detección de caídas (6R.3b)
 - **Opcional, con consentimiento explícito.** En la pantalla principal, "Detección de caídas" explica qué hace y **declara los límites**:
@@ -117,7 +132,7 @@ cd apps/watch
 | `ControladorMedicionTest` | Una medición = una lectura con un id generado una vez; el sensor se apaga; fuera de la muñeca; sin muestras suficientes (con tiempo virtual); error al guardar; pulso de prueba |
 | `TextosTest` | Ningún texto juzga el valor (regla 7.1); una lectura fuera de rango no se puede crear |
 | `ContratoPulsoTest` | El DataItem de pulso coincide con el contrato compartido con el teléfono (`contratos/datalayer/pulso-v1.json`) |
-| `DetectorDeCaidasTest` | Los 13 escenarios de la tabla del detector, más que cada rechazo lo produce su fase y que los umbrales se pueden calibrar (20 tests) |
+| `DetectorDeCaidasTest` | Los 13 escenarios de la tabla del detector, qué fase (o qué fases) rechaza cada "no alerta", la alerta al completar la quietud y que los umbrales se pueden calibrar (26 tests) |
 | `VigilanteDeCaidasTest` | El filtro de muñeca: el reloj suelto que se cae no alerta; sacarse el reloj a mitad del patrón lo reinicia; sin sensor de muñeca no se puede filtrar (límite) |
 | `ControladorAlertaTest` | Cuenta regresiva de 45 s: sin respuesta avisa una vez, con el instante del golpe; "Estoy bien" no envía nada; "Necesito ayuda" avisa enseguida; una detección durante la cuenta se ignora; reintento con el mismo evento; los contadores (con tiempo virtual) |
 | `ContratoCaidaTest` | El DataItem de caída coincide con el contrato compartido y no lleva datos del acelerómetro |

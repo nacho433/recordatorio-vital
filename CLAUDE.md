@@ -280,7 +280,7 @@ Las columnas de las dos tablas las definió Ignacio y están en el plan de la fa
 
 - Hecho: 6R.3a, detector de caídas (Kotlin puro, `apps/watch/.../caidas/`):
   - tres fases (caída libre < 0,5 g ≥ 100 ms, golpe > 2,5 g en ≤ 1 s, quietud de 1 g ± 0,3 g durante 2 s), con umbrales calibrables;
-  - 20 tests sobre escenarios sintéticos a 50 Hz (tabla en `apps/watch/README.md`); cada rechazo se verifica contra su fase;
+  - 26 tests sobre escenarios sintéticos a 50 Hz (tabla en `apps/watch/README.md`); para cada "no alerta" se verifica qué fase, o qué fases a la vez, lo rechazan;
   - límite declarado: apunta a caídas duras, pierde desmayos lentos y deslizamientos, y el reloj suelto lo filtra el servicio. Decisiones de la 6R.3b en `docs/decision-fase6.md`.
 
 - Hecho: 6R.3b, servicio de detección de caídas en el reloj:

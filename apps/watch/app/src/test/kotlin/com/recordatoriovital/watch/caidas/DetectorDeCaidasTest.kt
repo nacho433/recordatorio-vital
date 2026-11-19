@@ -1,6 +1,7 @@
 package com.recordatoriovital.watch.caidas
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // Tabla de escenarios sintéticos del detector (Fase 6R.3a). Cada test es una
@@ -117,9 +118,26 @@ class DetectorDeCaidasTest {
         assertEquals(1, detectar(s.quieto(3_100)).size) // 1 s de espera + 2 s de quietud
     }
 
-    // --- Cada rechazo lo produce la fase que corresponde ------------------------------
-    // Si se afloja el umbral de esa fase, el mismo escenario pasa a alertar: así
-    // los "no alerta" de arriba no pasan por casualidad.
+    // --- Qué fase rechaza cada escenario -----------------------------------------------
+    // Para cada "no alerta" de arriba se afloja el umbral de una fase (o de varias)
+    // y se comprueba qué hace falta para que el MISMO escenario pase a alertar. Así
+    // los "no alerta" no pasan por casualidad, y queda escrito cuándo los rechaza
+    // una sola fase y cuándo varias a la vez. Aflojar una fase:
+    //   caída libre: umbral 1,1 g (cualquier tramo cuenta) y duración mínima de 40 ms;
+    //   impacto: umbral 1,2 g y ventana de 3 s;
+    //   quietud: tolerancia de ±1,0 g y 500 ms de duración.
+
+    private fun aflojar(caidaLibre: Boolean = false, impacto: Boolean = false, quietud: Boolean = false) =
+        UmbralesCaida(
+            caidaLibreG = if (caidaLibre) 1.1 else 0.5,
+            caidaLibreMinMs = if (caidaLibre) 40 else 100,
+            impactoG = if (impacto) 1.2 else 2.5,
+            ventanaImpactoMs = if (impacto) 3_000 else 1_000,
+            toleranciaQuietudG = if (quietud) 1.0 else 0.3,
+            quietudMs = if (quietud) 500 else 2_000,
+        )
+
+    // Una sola fase rechaza el escenario: aflojarla alcanza
 
     @Test
     fun `la caida libre corta se rechaza por su duracion minima`() {
@@ -140,13 +158,83 @@ class DetectorDeCaidasTest {
     }
 
     @Test
-    fun `aplaudir se rechaza por la falta de caida libre`() {
+    fun `aplaudir (los 10 aplausos del escenario) se rechaza por la falta de caida libre`() {
         val s = Serie().quieto(1_000)
-        repeat(3) { s.impacto(3.0).quieto(400) }
+        repeat(10) { s.impacto(3.0).quieto(400) }
         s.quieto(3_000)
         // Con el umbral de caída libre por encima de 1 g, cualquier tramo "cuenta"
         // como caída libre: el mismo aplauso pasa a alertar
-        assertEquals(1, detectar(s, UmbralesCaida(caidaLibreG = 1.1, toleranciaQuietudG = 0.3)).size)
+        assertEquals(1, detectar(s, aflojar(caidaLibre = true)).size)
+    }
+
+    @Test
+    fun `la quietud interrumpida se rechaza por la quietud`() {
+        val s = Serie().quieto(1_000).caidaLibre(300).impacto().quieto(1_000 + 1_000)
+            .durante(300) { 1.6 }
+            .quieto(500)
+        assertEquals(1, detectar(s, aflojar(quietud = true)).size)
+    }
+
+    // Varias fases rechazan el escenario: aflojar una sola no alcanza
+
+    private fun sentarse() = Serie().quieto(1_000)
+        .durante(400) { 0.75 }
+        .impacto(2.8)
+        .durante(1_500) { 1.0 + 0.4 * kotlin.math.sin(it / 80.0) }
+        .quieto(3_000)
+
+    @Test
+    fun `sentarse de golpe lo rechazan la caida libre y la quietud a la vez`() {
+        assertEquals(0, detectar(sentarse(), aflojar(caidaLibre = true)).size)
+        assertEquals(0, detectar(sentarse(), aflojar(impacto = true)).size)
+        assertEquals(0, detectar(sentarse(), aflojar(quietud = true)).size)
+        assertEquals(1, detectar(sentarse(), aflojar(caidaLibre = true, quietud = true)).size)
+    }
+
+    private fun desmayo() = Serie().quieto(1_000)
+        .durante(3_000) { 1.0 - 0.3 * it / 3_000.0 }
+        .durante(800) { 1.3 }
+        .quieto(5_000)
+
+    @Test
+    fun `el desmayo lento lo rechazan la caida libre y el impacto a la vez`() {
+        assertEquals(0, detectar(desmayo(), aflojar(caidaLibre = true)).size)
+        assertEquals(0, detectar(desmayo(), aflojar(impacto = true)).size)
+        assertEquals(0, detectar(desmayo(), aflojar(quietud = true)).size)
+        assertEquals(1, detectar(desmayo(), aflojar(caidaLibre = true, impacto = true)).size)
+    }
+
+    @Test
+    fun `caminar lo rechazan las tres fases - solo alerta si se aflojan todas`() {
+        val s = { Serie().caminar(20_000) }
+        assertEquals(0, detectar(s(), aflojar(caidaLibre = true)).size)
+        assertEquals(0, detectar(s(), aflojar(impacto = true)).size)
+        assertEquals(0, detectar(s(), aflojar(quietud = true)).size)
+        assertEquals(0, detectar(s(), aflojar(caidaLibre = true, impacto = true)).size)
+        assertEquals(0, detectar(s(), aflojar(caidaLibre = true, quietud = true)).size)
+        assertEquals(0, detectar(s(), aflojar(impacto = true, quietud = true)).size)
+        assertTrue(detectar(s(), aflojar(caidaLibre = true, impacto = true, quietud = true)).isNotEmpty())
+    }
+
+    @Test
+    fun `trotar no alerta ni aflojando las tres fases - su movimiento supera la tolerancia de quietud aflojada`() {
+        // Oscila entre 0,3 y 2,1 g: se aparta de 1 g más de lo que tolera la quietud
+        // aflojada (±1,0 g). Ninguna fase sola, ni las tres juntas, lo hacen alertar.
+        val s = { Serie().trotar(20_000) }
+        assertEquals(0, detectar(s(), aflojar(caidaLibre = true)).size)
+        assertEquals(0, detectar(s(), aflojar(impacto = true)).size)
+        assertEquals(0, detectar(s(), aflojar(quietud = true)).size)
+        assertEquals(0, detectar(s(), aflojar(caidaLibre = true, impacto = true, quietud = true)).size)
+    }
+
+    @Test
+    fun `apoyar el reloj en la mesa no alerta ni aflojando las tres fases - nunca hay un golpe`() {
+        // El pico es de 1,1 g: por debajo incluso del impacto aflojado (1,2 g).
+        val s = { Serie().quieto(1_000).durante(500) { 1.1 }.quieto(5_000) }
+        assertEquals(0, detectar(s(), aflojar(caidaLibre = true)).size)
+        assertEquals(0, detectar(s(), aflojar(impacto = true)).size)
+        assertEquals(0, detectar(s(), aflojar(quietud = true)).size)
+        assertEquals(0, detectar(s(), aflojar(caidaLibre = true, impacto = true, quietud = true)).size)
     }
 
     // --- Umbrales calibrables -------------------------------------------------------
