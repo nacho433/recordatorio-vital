@@ -17,6 +17,7 @@
 2. **Una sola compilación** con `npm run android:compilar` en `apps/mobile` (Gradle desde `R:` con el JDK 21, Metro desde `C:` y túnel `adb reverse`; ver "Compilar en Windows" en `apps/mobile/README.md`), con:
    - `EXPO_PUBLIC_CODIGO_PILOTO` en `apps/mobile/.env`, fuera del repo;
    - FCM configurado para el push real: `google-services.json` en `apps/mobile/`, la cuenta de servicio en `secrets/firebase-service-account.json` y `PUSH_PROVIDER=fcm` en el `.env` de la raíz (el compose lo toma de ahí; el `.env.example` versionado no se toca);
+   - **reactivar `PUSH_PROVIDER`:** el 2026-11-19 se comentó esa línea en el `.env` de la raíz para la corrida de validación con el proveedor simulado (`stub`). Hay que descomentarla, aplicar el cambio con `docker compose up -d notifications` y comprobar que `docker compose exec notifications printenv PUSH_PROVIDER` responde `fcm`. Sin este paso, ningún push llega al teléfono;
    - `ANTHROPIC_API_KEY` solo en el entorno de `voice` (el `.env` de la raíz), para la 7.6;
    - `EXPO_PUBLIC_API_URL` con la IP de la PC en la red local. En Windows, la red Wi-Fi tiene que estar como **Privada**: en una red Pública, el firewall bloquea Docker Desktop y el teléfono no llega al gateway (se verifica abriendo `http://<IP>:3000/health` en el navegador del teléfono).
 3. El español descargado para el reconocimiento de voz.
