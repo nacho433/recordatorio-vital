@@ -3,6 +3,12 @@
 const KEY_DEVICE = 'rv.deviceTokenId';
 
 export function createPush({ Notifications, endpoints, secureStore, logger = console }) {
+  // Último token con el que se intentó registrar. Pedir el token hace que la
+  // librería vuelva a emitir "token nuevo" con el MISMO valor: sin este control,
+  // el oyente de usePush registraba, eso emitía otra vez, y así sin fin (sin red,
+  // ~85 intentos por segundo; encontrado en la línea base del A52, 2026-11-23).
+  let ultimoToken = null;
+
   // Registra el token FCM del teléfono en el backend (notifications/device-tokens).
   // Sin google-services.json o sin Google Play Services no hay token: la app
   // sigue funcionando y los recordatorios locales no se ven afectados.
@@ -10,6 +16,7 @@ export function createPush({ Notifications, endpoints, secureStore, logger = con
     try {
       // type indica el servicio del token: 'android' (FCM) o 'ios' (APNs)
       const { type, data: token } = await Notifications.getDevicePushTokenAsync();
+      ultimoToken = token;
       const plataforma = type === 'ios' ? 'ios' : 'android';
       const dispositivo = await endpoints.registerDevice(plataforma, token);
       await secureStore.setItemAsync(KEY_DEVICE, dispositivo.id);
@@ -20,8 +27,15 @@ export function createPush({ Notifications, endpoints, secureStore, logger = con
     }
   }
 
+  // FCM avisó un token: solo se registra si de verdad cambió
+  async function alRenovarToken(token) {
+    if (token && token === ultimoToken) return null;
+    return registrar();
+  }
+
   // Al cerrar sesión: este teléfono deja de recibir avisos de esa persona
   async function desregistrar() {
+    ultimoToken = null;
     const id = await secureStore.getItemAsync(KEY_DEVICE);
     if (!id) return;
     try {
@@ -44,7 +58,7 @@ export function createPush({ Notifications, endpoints, secureStore, logger = con
     }
   }
 
-  return { registrar, desregistrar, acusar };
+  return { registrar, alRenovarToken, desregistrar, acusar };
 }
 
 // Destino al tocar un push remoto (los recordatorios locales no tienen notification_id)

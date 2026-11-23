@@ -35,7 +35,8 @@ export function usePush(activo) {
       })
       .catch(() => {});
 
-    const tokenNuevo = Notifications.addPushTokenListener(() => { push.registrar(); });
+    // Solo si el token cambió: pedir el token vuelve a emitir este mismo aviso
+    const tokenNuevo = Notifications.addPushTokenListener((t) => { push.alRenovarToken(t?.data); });
 
     return () => {
       recibidos.remove();

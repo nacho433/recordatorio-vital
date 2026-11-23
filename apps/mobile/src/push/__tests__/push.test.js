@@ -37,6 +37,28 @@ describe('push remoto', () => {
     expect(store.m.get('rv.deviceTokenId')).toBe('dev-1');
   });
 
+  it('un aviso de token con el mismo valor no vuelve a registrar (sin bucle)', async () => {
+    const { push, endpoints } = setup();
+    await push.registrar();
+    expect(await push.alRenovarToken('fcm-token-123')).toBeNull();
+    expect(endpoints.registerDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it('sin red tampoco entra en bucle: el aviso del mismo token se ignora', async () => {
+    const { push, endpoints } = setup();
+    endpoints.registerDevice.mockRejectedValue(new Error('Sin conexión con el servidor'));
+    expect(await push.registrar()).toBeNull();
+    expect(await push.alRenovarToken('fcm-token-123')).toBeNull();
+    expect(endpoints.registerDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it('un token distinto sí se registra', async () => {
+    const { push, endpoints } = setup();
+    await push.registrar();
+    await push.alRenovarToken('fcm-token-nuevo');
+    expect(endpoints.registerDevice).toHaveBeenCalledTimes(2);
+  });
+
   it('sin FCM disponible no rompe el ingreso', async () => {
     const { push, endpoints } = setup({ fallaToken: true });
     expect(await push.registrar()).toBeNull();
