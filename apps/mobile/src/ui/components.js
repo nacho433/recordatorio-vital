@@ -2,7 +2,8 @@
 // Fase 8.1: los estilos salen del tema del nivel de accesibilidad (useEstilos):
 // cambian tamaños, contraste y espacios, nunca la estructura (regla 7.6).
 import { createContext, useContext, useEffect, useRef } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useEstilos, useTema } from './tema';
 import { useMargenInferior } from './margenes';
 
@@ -99,6 +100,67 @@ export function Campo({ etiqueta, error, ...props }) {
   );
 }
 
+// Hora ('HH:MM') o fecha ('AAAA-MM-DD') con el selector nativo de Android en
+// RUEDAS, como el de la alarma del teléfono (pedido de Ignacio en la línea base del
+// A52, 2026-11-23): no se tipea, así que no hay formatos inválidos. Fuera de
+// Android (fuera del alcance del piloto) queda el campo de texto de antes.
+const dosDigitos = (n) => String(n).padStart(2, '0');
+export const textoFecha = (v) => (v ? v.split('-').reverse().join('/') : '');
+
+function aFecha(modo, valor) {
+  const d = new Date();
+  if (modo === 'time' && /^\d{1,2}:\d{2}$/.test(valor ?? '')) {
+    const [h, m] = valor.split(':').map(Number);
+    d.setHours(h, m, 0, 0);
+  } else if (modo === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(valor ?? '')) {
+    const [a, me, di] = valor.split('-').map(Number);
+    d.setFullYear(a, me - 1, di);
+  }
+  return d;
+}
+
+function deFecha(modo, d) {
+  return modo === 'time'
+    ? `${dosDigitos(d.getHours())}:${dosDigitos(d.getMinutes())}`
+    : `${d.getFullYear()}-${dosDigitos(d.getMonth() + 1)}-${dosDigitos(d.getDate())}`;
+}
+
+export function CampoFechaHora({ etiqueta, valor, onChange, modo = 'time', error, placeholder }) {
+  const s = useEstilos(crearEstilos);
+  const { colors } = useTema();
+  if (Platform.OS !== 'android') {
+    return <Campo etiqueta={etiqueta} value={valor} onChangeText={onChange} placeholder={placeholder} error={error} keyboardType="numbers-and-punctuation" />;
+  }
+  const visible = modo === 'time' ? valor : textoFecha(valor);
+  const vacio = modo === 'time' ? 'Tocá para elegir la hora' : 'Tocá para elegir la fecha';
+  function abrir() {
+    DateTimePickerAndroid.open({
+      value: aFecha(modo, valor),
+      mode: modo,
+      display: 'spinner',
+      is24Hour: true,
+      ...(modo === 'date' && { minimumDate: new Date() }),
+      onChange: (evento, fecha) => {
+        if (evento?.type === 'set' && fecha) onChange(deFecha(modo, fecha));
+      },
+    });
+  }
+  return (
+    <View style={s.campo}>
+      <Text style={s.etiqueta}>{etiqueta}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${etiqueta}: ${visible || 'sin elegir'}. Tocá para cambiarla`}
+        onPress={abrir}
+        style={[s.input, s.selector, error && s.inputError]}
+      >
+        <Text style={[s.valorSelector, !visible && { color: colors.textoSuave }]}>{visible || vacio}</Text>
+      </Pressable>
+      {error ? <Text style={s.error}>{error}</Text> : null}
+    </View>
+  );
+}
+
 export function Mensaje({ tipo = 'error', children }) {
   const s = useEstilos(crearEstilos);
   if (!children) return null;
@@ -154,6 +216,8 @@ function crearEstilos({ colors, font, interlineado, TOUCH_MIN, espacio, bordeAnc
         paddingHorizontal: 14, fontSize: font.normal, color: colors.texto, backgroundColor: colors.fondo,
       },
       inputError: { borderColor: colors.alerta },
+      selector: { justifyContent: 'center', paddingVertical: 10 },
+      valorSelector: { fontSize: font.normal, color: colors.texto },
       error: { fontSize: font.chico, color: colors.alerta },
       mensaje: { padding: 14, borderRadius: 10 },
       opciones: { gap: 8 },

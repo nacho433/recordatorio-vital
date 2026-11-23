@@ -6,7 +6,7 @@ import { router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
 import { mensajeDeError, normalizarHora, validarMedicamento } from '@rv/client';
-import { Boton, Campo, Mensaje, Pantalla, Parrafo, Titulo } from '../../ui/components';
+import { Boton, Campo, CampoFechaHora, Mensaje, Pantalla, Parrafo, Titulo } from '../../ui/components';
 import { estudio } from '../../estudio';
 
 export default function MedicamentoNuevo() {
@@ -57,7 +57,7 @@ export default function MedicamentoNuevo() {
       <Parrafo>Horarios (todos los días)</Parrafo>
       {horarios.map((h, i) => (
         <View key={i} style={{ gap: 8 }}>
-          <Campo etiqueta={`Horario ${i + 1}`} value={h} onChangeText={setHora(i)} placeholder="08:00" keyboardType="numbers-and-punctuation" />
+          <CampoFechaHora etiqueta={`Horario ${i + 1}`} valor={h} onChange={setHora(i)} placeholder="08:00" />
           {horarios.length > 1 ? (
             <Boton titulo="Quitar este horario" variante="peligro" onPress={() => setHorarios((hs) => hs.filter((_, j) => j !== i))} />
           ) : null}

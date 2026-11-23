@@ -4,7 +4,7 @@ import { router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
 import { mensajeDeError, fechaHoraLocalAISO, validarCita } from '@rv/client';
-import { Boton, Campo, Mensaje, Opciones, Pantalla, Titulo } from '../../ui/components';
+import { Boton, Campo, CampoFechaHora, Mensaje, Opciones, Pantalla, Titulo } from '../../ui/components';
 
 export default function CitaNueva() {
   const { user } = useAuth();
@@ -51,8 +51,8 @@ export default function CitaNueva() {
       />
       <Campo etiqueta="¿De qué es?" value={form.titulo} onChangeText={set('titulo')} error={errores.titulo} placeholder="Ej.: Cardiólogo" />
       <Campo etiqueta="Lugar (opcional)" value={form.lugar} onChangeText={set('lugar')} />
-      <Campo etiqueta="Fecha" value={form.fecha} onChangeText={set('fecha')} placeholder="2026-10-20" error={errores.fecha} keyboardType="numbers-and-punctuation" />
-      <Campo etiqueta="Hora" value={form.hora} onChangeText={set('hora')} placeholder="10:30" keyboardType="numbers-and-punctuation" />
+      <CampoFechaHora modo="date" etiqueta="Fecha" valor={form.fecha} onChange={set('fecha')} placeholder="2026-10-20" error={errores.fecha} />
+      <CampoFechaHora etiqueta="Hora" valor={form.hora} onChange={set('hora')} placeholder="10:30" error={errores.hora} />
       <Mensaje>{error}</Mensaje>
       <Boton titulo="Guardar" onPress={guardar} cargando={guardando} />
     </Pantalla>
