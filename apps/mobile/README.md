@@ -173,6 +173,24 @@ Preparación:
 | 9 | Reiniciar el teléfono antes de una toma programada | La alarma suena igual |
 | 10 | Cerrar sesión en el teléfono con red | Se borran los datos locales y no quedan alarmas programadas |
 
+## Prueba manual de la alarma de tomas (checklist de la alarma nativa)
+
+Plan: [`docs/fase-3-alarma-nativa.md`](../../docs/fase-3-alarma-nativa.md). Requiere **recompilar** (módulo nativo `rv-alarmas`). En Android 14+, dar antes el permiso de pantalla completa desde la tarjeta de "Hoy".
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Cargar un remedio para dentro de 3 minutos y bloquear el teléfono | Antes de la hora, el ícono de alarma aparece en la barra de estado |
+| 2 | Esperar la hora, con el teléfono bloqueado y **en modo vibración** | Se enciende la pantalla, aparece "Hora de tu remedio" con el nombre en grande sobre el bloqueo y **suena con el sonido y el volumen de alarma, en bucle** |
+| 3 | No tocar nada | A los 2 minutos se calla; a los 10 minutos vuelve a sonar; después de 3 sonidos queda una notificación quieta con "Ya la tomé" |
+| 4 | Otra toma: "Avisame en 10 minutos" | Se calla y vuelve a sonar a los 10 minutos |
+| 5 | Otra toma, en **modo avión** y con la app cerrada: "Ya la tomé" en la pantalla de la alarma | "Listo, quedó anotada."; al abrir la app figura "Hecho ✓" y "1 confirmación esperando conexión". Al quitar el modo avión, en el servidor queda `confirmado` con `canal_confirmacion = toque` y la hora del toque |
+| 6 | Otra toma: "Responder con la voz" | Pide desbloquear (si está bloqueado) y abre la conversación de voz de esa toma; si no se termina, la alarma vuelve a sonar a los 10 minutos |
+| 7 | Un control de presión | Suena igual, con "Ver cómo prepararme" (abre la guía) y "Avisame en 10 minutos"; **sin** "Ya la tomé" |
+| 8 | Programar una toma, **reiniciar el teléfono** antes de la hora y desbloquearlo | La alarma suena igual a horario |
+| 9 | Una cita para dentro de 40 minutos | A los 30 minutos antes llega una **notificación** (no alarma): "Cardiólogo en 30 minutos (hh:mm)" |
+| 10 | Con el Galaxy Watch emparejado | La notificación de la alarma vibra en la muñeca (replicada por Galaxy Wearable) |
+| 11 | Cerrar sesión | No queda ninguna alarma programada (ni el ícono de alarma) |
+
 ## Prueba manual de la voz (checklist de la Fase 5)
 
 Requiere un teléfono **Android 13 o superior**, la app recompilada con `npm run android` (por los módulos de voz) y un lugar sin mucho ruido.

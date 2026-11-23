@@ -171,6 +171,8 @@ Una funcionalidad está terminada cuando: cumple su objetivo, tiene validación 
 
 Tests de la app: `npm test` y `npm run test:contrato` (contra el backend real). El entorno usa Node 22 LTS, tanto local como en las imágenes Docker.
 
+**Evolución de la Fase 3: alarma nativa (aprobada el 2026-11-23, en la línea base del A52).** Las tomas llegaban como notificación (suena una vez); ahora las tomas y los controles de presión suenan como **alarma**: módulo `modules/rv-alarmas` (Kotlin) con `setAlarmClock`, pantalla completa sobre el bloqueo, sonido de alarma en bucle, reintentos (2 min sonando, de nuevo a los 10 min, hasta 3 veces), "Avisame en 10 minutos", reprogramación al reiniciar y "Ya la tomé" guardado en el teléfono y recogido por el motor. Las citas siguen como notificación y suman un aviso 30 min antes. Plan en [`docs/fase-3-alarma-nativa.md`](docs/fase-3-alarma-nativa.md); checklist en `apps/mobile/README.md`.
+
 **Pendiente de la Fase 3 (decisión del 2026-10-13):** correr en un teléfono Android físico el checklist manual de `apps/mobile/README.md`. Se avanzó a la Fase 4 sin hacerlo porque no había dispositivo disponible. La fase se considera cerrada recién cuando ese checklist pase. Lo que queda por validar es propio del dispositivo: alarmas a horario, permisos, acción desde la notificación, reinicio y push real. La lógica y el contrato con el backend ya están cubiertos por tests.
 
 **Fase 4 completa en código.** Panel web del cuidador en `apps/web` (React + Vite):
