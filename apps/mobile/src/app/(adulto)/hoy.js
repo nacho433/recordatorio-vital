@@ -12,6 +12,7 @@ import { TarjetaRecordatorio } from '../../feed/TarjetaRecordatorio';
 import { EstadoSync } from '../../feed/EstadoSync';
 import { Boton, Mensaje, Parrafo, Titulo } from '../../ui/components';
 import { useEstilos } from '../../ui/tema';
+import { useMargenInferior } from '../../ui/margenes';
 import { BOTON_AYUDA_DISPONIBLE } from '../../salud/plataforma';
 import { ExplicacionAyuda } from '../../salud/ExplicacionAyuda';
 import { pedirPermiso } from '../../salud/ubicacion';
@@ -24,6 +25,7 @@ const SIN_PRESION_RELOJ = ['no_disponible', 'sin_sdk', 'no_instalado'];
 
 export default function Hoy() {
   const styles = useEstilos(crearEstilos);
+  const { margen } = useMargenInferior(20);
   const { user, signOut } = useAuth();
   const [filas, setFilas] = useState([]);
   const [estado, setEstado] = useState(null);
@@ -88,7 +90,7 @@ export default function Hoy() {
   return (
     <ScrollView
       style={styles.fondo}
-      contentContainerStyle={styles.contenido}
+      contentContainerStyle={[styles.contenido, { paddingBottom: margen }]}
       refreshControl={<RefreshControl refreshing={sincronizando} onRefresh={sincronizar} />}
     >
       <Stack.Screen options={{ title: 'Hoy' }} />

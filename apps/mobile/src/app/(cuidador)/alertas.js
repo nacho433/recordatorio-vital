@@ -7,9 +7,11 @@ import { endpoints } from '../../services';
 import { mensajeDeError, describirAviso } from '@rv/client';
 import { Mensaje, Parrafo, Titulo } from '../../ui/components';
 import { useEstilos, useTema } from '../../ui/tema';
+import { useMargenInferior } from '../../ui/margenes';
 
 export default function Alertas() {
   const styles = useEstilos(crearEstilos);
+  const { margen } = useMargenInferior(20);
   const { colors } = useTema();
   const { user } = useAuth();
   const [avisos, setAvisos] = useState([]);
@@ -33,7 +35,7 @@ export default function Alertas() {
   return (
     <ScrollView
       style={{ backgroundColor: colors.fondo }}
-      contentContainerStyle={styles.contenido}
+      contentContainerStyle={[styles.contenido, { paddingBottom: margen }]}
       refreshControl={<RefreshControl refreshing={cargando} onRefresh={cargar} />}
     >
       <Stack.Screen options={{ title: 'Alertas' }} />

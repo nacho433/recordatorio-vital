@@ -21,7 +21,14 @@ function Navegacion() {
   const { status } = useAuth();
   usePush(status === 'signedIn');
   const { font } = useTema();
-  return <Stack screenOptions={{ headerTitleStyle: { fontSize: font.grande } }} />;
+  // Los grupos (adulto) y (cuidador) tienen su propio Stack con encabezado: el de la
+  // raíz mostraba además el nombre del grupo, "(adulto)", encima del título
+  return (
+    <Stack screenOptions={{ headerTitleStyle: { fontSize: font.grande } }}>
+      <Stack.Screen name="(adulto)" options={{ headerShown: false }} />
+      <Stack.Screen name="(cuidador)" options={{ headerShown: false }} />
+    </Stack>
+  );
 }
 
 export default function RootLayout() {

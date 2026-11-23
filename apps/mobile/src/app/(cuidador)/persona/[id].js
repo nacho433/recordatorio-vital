@@ -8,9 +8,11 @@ import { mensajeDeError, aFilaLocal, rangoDelDia } from '@rv/client';
 import { TarjetaRecordatorio } from '../../../feed/TarjetaRecordatorio';
 import { Mensaje, Parrafo, Titulo } from '../../../ui/components';
 import { useEstilos, useTema } from '../../../ui/tema';
+import { useMargenInferior } from '../../../ui/margenes';
 
 export default function Persona() {
   const styles = useEstilos(crearEstilos);
+  const { margen } = useMargenInferior(20);
   const { colors } = useTema();
   const { id, nombre } = useLocalSearchParams();
   const [filas, setFilas] = useState([]);
@@ -36,7 +38,7 @@ export default function Persona() {
   return (
     <ScrollView
       style={{ backgroundColor: colors.fondo }}
-      contentContainerStyle={styles.contenido}
+      contentContainerStyle={[styles.contenido, { paddingBottom: margen }]}
       refreshControl={<RefreshControl refreshing={cargando} onRefresh={cargar} />}
     >
       <Stack.Screen options={{ title: nombre || 'Su día' }} />

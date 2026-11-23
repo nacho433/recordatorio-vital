@@ -1,9 +1,10 @@
 // Componentes base accesibles (tamaño, contraste y etiquetas para lector de pantalla).
 // Fase 8.1: los estilos salen del tema del nivel de accesibilidad (useEstilos):
 // cambian tamaños, contraste y espacios, nunca la estructura (regla 7.6).
-import { createContext, useContext, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useEstilos, useTema } from './tema';
+import { useMargenInferior } from './margenes';
 
 // Fase 8.2a: telemetría del motor de accesibilidad. Un doble toque sobre el
 // mismo botón (dos en menos de 600 ms) se cuenta como toque accidental. Solo se
@@ -11,11 +12,35 @@ import { useEstilos, useTema } from './tema';
 export const ToquesContext = createContext(null);
 const DOBLE_TOQUE_MS = 600;
 
+const RELLENO_PANTALLA = 20;
+
+// Con el teclado abierto, lleva el campo enfocado a la vista (edge-to-edge: Android
+// no desplaza solo). Si la medición falla, la persona igual puede desplazarse.
+function llevarCampoALaVista(scroll, espacio) {
+  try {
+    const campo = TextInput.State.currentlyFocusedInput();
+    const interior = scroll?.getInnerViewRef?.();
+    if (!campo || !interior) return;
+    campo.measureLayout(interior, (_x, y) => scroll.scrollTo({ y: Math.max(0, y - espacio), animated: true }), () => {});
+  } catch {
+    // sin campo enfocado o sin medición: no se desplaza
+  }
+}
+
 export function Pantalla({ children, scroll = true }) {
   const s = useEstilos(crearEstilos);
-  if (!scroll) return <View style={s.pantalla}>{children}</View>;
+  const { espacio } = useTema();
+  const { margen, teclado } = useMargenInferior(RELLENO_PANTALLA);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!scroll || teclado <= 0) return undefined;
+    // Un cuadro después, cuando el margen del teclado ya está aplicado
+    const id = requestAnimationFrame(() => llevarCampoALaVista(ref.current, espacio));
+    return () => cancelAnimationFrame(id);
+  }, [scroll, teclado, espacio]);
+  if (!scroll) return <View style={[s.pantalla, { paddingBottom: margen }]}>{children}</View>;
   return (
-    <ScrollView style={s.fondo} contentContainerStyle={s.pantalla} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={ref} style={s.fondo} contentContainerStyle={[s.pantalla, { paddingBottom: margen }]} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   );

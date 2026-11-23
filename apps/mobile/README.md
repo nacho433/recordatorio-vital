@@ -118,6 +118,7 @@ npm run test:contrato   # contrato app ↔ backend real (requiere docker compose
 - **Tamaño y contraste (Fase 8.1, motor de accesibilidad):**
   - tres niveles (`estandar`, `asistido`, `maximo`) que cambian solo la presentación: letra (1,00 / 1,25 / 1,50), contraste (AA o AAA), toque mínimo (56 / 64 / 72) y espaciado. **Nunca la estructura** (regla 7.6);
   - el tema sale de `src/ui/tema.js` (`TemaProvider`, `useTema`, `useEstilos`); no queda ningún color ni tamaño fijo en los componentes;
+  - **márgenes del sistema** (`src/ui/margenes.js`): la app se dibuja de borde a borde, así que `Pantalla` y las pantallas con `ScrollView` propio suman al final la barra de navegación y, con el teclado abierto, su altura, y llevan el campo enfocado a la vista. Solo agregan espacio, sin mover nada (regla 7.6). Lo encontró la línea base en el A52;
   - **pantalla "Tamaño y contraste"** (desde "Hoy" o, para el acompañante, desde su lista): cada nivel con una vista previa real, renderizada en ese mismo nivel. Elegir a mano marca `ajuste_manual`;
   - **offline-first:** el nivel se aplica y se guarda en el teléfono al instante; el sync lo concilia con auth. Los conflictos se resuelven sin comparar relojes, salvo cuando cambiaron los dos lados. Al cerrar sesión vuelve al estándar;
   - **test de estructura** (`src/__tests__/estructura.test.js`): las pantallas y componentes principales con el mismo árbol en los 3 niveles y contra una referencia fijada antes del refactor;
@@ -283,12 +284,12 @@ Reemplaza al checklist 6.3b (Health Connect), retirado en el rediseño 6R. Requi
 | 1 | Instalar la app recompilada y abrir "Hoy" | Está el botón "Cargar mi presión" y ya no aparece la tarjeta "Conectar la presión del reloj". En Ajustes → Apps → Permisos no figura ningún permiso de Health Connect |
 | 2 | Medirse con el tensiómetro, "Cargar mi presión", cargar máxima, mínima y pulso, y tocar "Seguir" | Muestra "Vas a guardar: máxima …, mínima …, pulso …. ¿Está bien?" |
 | 3 | "Corregir", cambiar un número y volver a "Seguir" | La confirmación muestra el número corregido |
-| 4 | "Sí, guardar" | "Listo, quedó guardada…". En el panel, el acompañante la ve con origen "Carga manual" y la leyenda "Medición cargada a mano desde un tensiómetro…" |
+| 4 | "Sí, guardar" | "Listo, quedó guardada…". En el panel, el acompañante la ve con origen "Carga manual" y la leyenda "Mediciones registradas con su origen (tensiómetro cargado a mano o reloj con Samsung Health Monitor); no reemplazan la consulta médica." (unificada en la 6R.5) |
 | 5 | Cargar la mínima mayor que la máxima | "Revisá los números: la máxima tiene que ser mayor que la mínima." No dice si el valor es alto o bajo |
 | 6 | Con **modo avión**, cargar una medición | Se guarda igual. "Hoy" dice "1 medición de salud esperando conexión." |
 | 7 | Quitar el modo avión | Se sube sola, **una sola vez**: el panel la muestra una vez, con la hora en que se cargó |
 | 8 | Con una medición pendiente (modo avión), tocar "Salir" | Advierte que hay "1 medición de salud" sin enviar |
-| 9 | En los 3 niveles de "Tamaño y contraste" | La pantalla se ve completa, con el teclado numérico, y sin elementos movidos |
+| 9 | En los 3 niveles de "Tamaño y contraste" | La pantalla se ve completa, con el teclado numérico, y sin elementos movidos. **Con el teclado abierto** se puede desplazar hasta los otros campos y hasta "Seguir", y el último botón no queda debajo de la barra de navegación |
 
 ## Prueba manual del pulso del reloj (checklist de la Fase 6R.2b)
 
