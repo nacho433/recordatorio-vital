@@ -1,0 +1,30 @@
+// Módulo Expo local: alarma de verdad para tomas y controles de presión
+// (docs/fase-3-alarma-nativa.md). Solo Android (regla 7.7).
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.recordatoriovital'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.rvalarmas"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+// Los tests de Kotlin corren SIEMPRE (sin "UP-TO-DATE" por caché)
+tasks.withType(Test).configureEach {
+  outputs.upToDateWhen { false }
+}
+
+dependencies {
+  // HeadlessJsTaskService: "Ya la tomé" con la app cerrada (la versión la fija la app)
+  implementation "com.facebook.react:react-android"
+  testImplementation "junit:junit:4.13.2"
+  // en la JVM de los tests no está el org.json de Android
+  testImplementation "org.json:json:20260814"
+}
