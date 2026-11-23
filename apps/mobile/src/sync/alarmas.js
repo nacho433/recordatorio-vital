@@ -3,6 +3,12 @@
 // (regla 7.2). El identificador es fijo por instancia (rv-<id>): reprogramar
 // nunca duplica.
 //
+// Alarma nativa (docs/fase-3-alarma-nativa.md): en Android, las TOMAS y los
+// CONTROLES DE PRESIÓN van al módulo rv-alarmas (pantalla completa sobre el
+// bloqueo, sonido de alarma en bucle, reintentos). Las CITAS siguen como
+// notificación de expo-notifications. Sin el módulo (iOS, tests), todo va por
+// expo-notifications, como antes.
+//
 // Canales de Android:
 // - recordatorios: tomas, citas y controles de presión (importancia alta)
 // - alertas: avisos push al cuidador (importancia alta)
@@ -26,7 +32,10 @@ export function textoDeAlarma(fila) {
   return { title: 'Recordatorio de cita', body: fila.titulo ?? '' };
 }
 
-export function createAlarmas(Notifications) {
+// Lo que suena como alarma; el resto (citas) es notificación
+export const esAlarma = (fila) => fila.tipo_origen === 'medicacion' || fila.tipo_origen === 'medicion_presion';
+
+export function createAlarmas(Notifications, nativas = null) {
   async function configurar() {
     const { AndroidImportance } = Notifications;
     await Notifications.setNotificationChannelAsync(CANALES.RECORDATORIOS, {
@@ -61,7 +70,17 @@ export function createAlarmas(Notifications) {
   // futuras y sin resolver)
   async function reprogramar(filas) {
     await cancelarNuestras();
-    for (const f of filas) {
+    let notificaciones = filas;
+    if (nativas) {
+      notificaciones = filas.filter((f) => !esAlarma(f));
+      await nativas.programar(filas.filter(esAlarma).map((f) => ({
+        id: f.id,
+        tipo: f.tipo_origen,
+        titulo: f.titulo ?? '',
+        programadaMs: new Date(f.programado_para).getTime(),
+      })));
+    }
+    for (const f of notificaciones) {
       const esToma = f.tipo_origen === 'medicacion';
       const { title, body } = textoDeAlarma(f);
       await Notifications.scheduleNotificationAsync({
@@ -88,7 +107,17 @@ export function createAlarmas(Notifications) {
     const id = idAlarma(instanciaId);
     await Notifications.cancelScheduledNotificationAsync(id);
     await Notifications.dismissNotificationAsync(id).catch(() => {});
+    if (nativas) await nativas.cancelar(instanciaId).catch(() => {});
   }
 
-  return { configurar, reprogramar, cancelar, cancelarTodas: cancelarNuestras };
+  async function cancelarTodas() {
+    await cancelarNuestras();
+    if (nativas) await nativas.cancelarTodas().catch(() => {});
+  }
+
+  // "Ya la tomé" tocado en la alarma nativa que el motor todavía no registró
+  const confirmacionesPendientes = async () => (nativas ? nativas.confirmacionesPendientes() : []);
+  const borrarConfirmacion = async (instanciaId) => { if (nativas) await nativas.borrarConfirmacion(instanciaId); };
+
+  return { configurar, reprogramar, cancelar, cancelarTodas, confirmacionesPendientes, borrarConfirmacion };
 }

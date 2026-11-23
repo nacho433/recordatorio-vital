@@ -27,6 +27,8 @@ function createPublisher(bus) {
       lugar: n.lugar,
       fecha_hora: n.fecha_hora,
       anticipacion_horas: Math.round((n.fecha_hora - n.programado_para) / 3600000),
+      // exacta: el aviso de 30 min redondeado a horas diría "en 1 h"
+      anticipacion_minutos: Math.round((n.fecha_hora - n.programado_para) / 60000),
     }),
   };
 }

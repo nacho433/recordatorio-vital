@@ -141,6 +141,17 @@ test('cita próxima: avisa al propio adulto mayor', async () => {
   assert.equal(ctx.sends[0].prioridad, 'normal');
 });
 
+test('cita próxima: el aviso de 30 minutos dice minutos, no "1 h"', async () => {
+  const adulto = addAdult(ctx);
+  await addToken(adulto.id);
+  await ctx.escalation.handleEvent(envelope(EVENTS.CITA_PROXIMA, {
+    instance_id: crypto.randomUUID(), user_id: adulto.id, appointment_id: crypto.randomUUID(),
+    titulo: 'Cardiólogo', categoria: 'consulta', lugar: null,
+    fecha_hora: '2026-10-11T15:00:00Z', anticipacion_horas: 1, anticipacion_minutos: 30,
+  }));
+  assert.equal(ctx.sends[0].cuerpo, 'Cardiólogo en 30 minutos (12:00).');
+});
+
 test('caída: máxima prioridad a todos los cuidadores, sin instancia de recordatorio', async () => {
   const c1 = newUser('cuidador');
   const c2 = newUser('cuidador');

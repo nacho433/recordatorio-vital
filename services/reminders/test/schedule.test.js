@@ -143,10 +143,10 @@ test('una zona sin cambio de horario no se ve afectada (Buenos Aires)', () => {
   }
 });
 
-test('avisos de cita: 24 h y 2 h antes, solo dentro de la ventana', () => {
+test('avisos de cita: 24 h, 2 h y 30 min antes, solo dentro de la ventana', () => {
   const cita = new Date('2026-10-12T15:00:00Z');
   const all = appointmentNotices(cita, new Date('2026-10-10T00:00:00Z'), new Date('2026-10-13T00:00:00Z'));
-  assert.deepEqual(iso(all), ['2026-10-11T15:00:00.000Z', '2026-10-12T13:00:00.000Z']);
+  assert.deepEqual(iso(all), ['2026-10-11T15:00:00.000Z', '2026-10-12T13:00:00.000Z', '2026-10-12T14:30:00.000Z']);
   const solo2h = appointmentNotices(cita, new Date('2026-10-12T00:00:00Z'), new Date('2026-10-13T00:00:00Z'));
-  assert.deepEqual(iso(solo2h), ['2026-10-12T13:00:00.000Z']);
+  assert.deepEqual(iso(solo2h), ['2026-10-12T13:00:00.000Z', '2026-10-12T14:30:00.000Z']);
 });

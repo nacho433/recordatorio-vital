@@ -7,6 +7,7 @@
 // Se importa desde index.js (la entrada de la app), antes que expo-router: con la
 // app cerrada, Android carga el bundle sin montar la UI y solo existe lo que se
 // evalúa al cargar la entrada.
+import { AppRegistry } from 'react-native';
 import * as TaskManager from 'expo-task-manager';
 import * as BackgroundTask from 'expo-background-task';
 import * as Notifications from 'expo-notifications';
@@ -40,6 +41,14 @@ TaskManager.defineTask(TAREA_NOTIFICACIONES, async ({ data, error }) => {
   } catch {
     // la respuesta ya anota sus fallas en el diario; la tarea nunca rompe
   }
+});
+
+// "Ya la tomé" en la alarma nativa con la app cerrada (docs/fase-3-alarma-nativa.md):
+// el módulo la deja guardada y lanza esta tarea sin interfaz. La sincronización
+// la recoge primero (con su hora real), la encola y la sube si hay red.
+export const TAREA_CONFIRMAR_TOMA = 'rv-confirmar-toma';
+AppRegistry.registerHeadlessTask(TAREA_CONFIRMAR_TOMA, () => async () => {
+  await motor.sincronizar().catch(() => {});
 });
 
 export async function registrarTareas() {

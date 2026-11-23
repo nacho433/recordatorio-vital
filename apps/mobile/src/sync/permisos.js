@@ -9,6 +9,7 @@ import * as IntentLauncher from 'expo-intent-launcher';
 import Constants from 'expo-constants';
 import { getDb } from '../db/database';
 import * as metaRepo from '../db/metaRepo';
+import { alarmasNativas } from '../../modules/rv-alarmas';
 
 export async function pedirPermisoNotificaciones() {
   const actual = await Notifications.getPermissionsAsync();
@@ -33,3 +34,13 @@ export async function abrirAjusteAlarmaExacta() {
     await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.APPLICATION_DETAILS_SETTINGS, { data: `package:${paquete}` });
   }
 }
+
+// Alarma nativa (docs/fase-3-alarma-nativa.md): la pantalla completa sobre el
+// bloqueo necesita, en Android 14+, un permiso que se da a mano. Sin él, la
+// alarma suena igual, pero se ve como notificación. Se ofrece mientras falte.
+export async function debeOfrecerPantallaCompleta() {
+  if (!alarmasNativas) return false;
+  return !(await alarmasNativas.pantallaCompletaPermitida());
+}
+
+export const abrirAjustePantallaCompleta = () => alarmasNativas?.abrirAjustePantallaCompleta();

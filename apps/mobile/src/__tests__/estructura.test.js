@@ -38,7 +38,11 @@ jest.mock('../estudio', () => ({
   estudio: { iniciarTarea: jest.fn(), terminarTarea: jest.fn(), descartarTarea: jest.fn(), toqueAccidental: jest.fn(), toqueFallido: jest.fn() },
   CODIGO_PILOTO: '',
 }));
-jest.mock('../sync/permisos', () => ({ debeOfrecerAlarmaExacta: async () => true, abrirAjusteAlarmaExacta: async () => {} }));
+jest.mock('../sync/permisos', () => ({
+  debeOfrecerAlarmaExacta: async () => true, abrirAjusteAlarmaExacta: async () => {},
+  // la tarjeta de pantalla completa (alarma nativa) no se muestra: la referencia no cambia
+  debeOfrecerPantallaCompleta: async () => false, abrirAjustePantallaCompleta: async () => {},
+}));
 jest.mock('../sync', () => {
   const fila = (id, h, estado, titulo, tipo = 'medicacion') => ({
     id, tipo_origen: tipo, origen_id: 'o1', titulo, estado, canal_confirmacion: null,

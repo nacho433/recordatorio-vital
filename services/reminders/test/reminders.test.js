@@ -119,6 +119,7 @@ test('feed: tomas y avisos de cita ordenados, con el detalle para mostrar', asyn
     ['cita', '2026-10-10T18:00:00.000Z'], // 24 h antes
     ['medicacion', '2026-10-11T11:00:00.000Z'],
     ['cita', '2026-10-11T16:00:00.000Z'], // 2 h antes
+    ['cita', '2026-10-11T17:30:00.000Z'], // 30 min antes
   ]);
   assert.equal(res.body[0].detalle.nombre, 'Enalapril');
   assert.equal(res.body[1].detalle.titulo, 'Cardiólogo');
@@ -193,7 +194,7 @@ test('citas: el aviso se publica al llegar su momento, una vez; no se confirma c
     categoria: 'estudio', titulo: 'Análisis de sangre', fecha_hora: '2026-10-11T16:00:00Z',
   });
   const avisos = await instancesOf(u.id);
-  assert.deepEqual(iso(avisos), ['2026-10-10T16:00:00.000Z', '2026-10-11T14:00:00.000Z']);
+  assert.deepEqual(iso(avisos), ['2026-10-10T16:00:00.000Z', '2026-10-11T14:00:00.000Z', '2026-10-11T15:30:00.000Z']);
 
   const conf = await request(ctx.app).post(`${base(u)}/instances/${avisos[0].id}/confirm`).set(u.headers).send({ canal: 'toque' });
   assert.equal(conf.status, 409);
@@ -206,6 +207,7 @@ test('citas: el aviso se publica al llegar su momento, una vez; no se confirma c
   const ev = ctx.events.find((e) => e.type === 'reminders.cita_proxima');
   assert.equal(ev.payload.appointment_id, cita.body.id);
   assert.equal(ev.payload.anticipacion_horas, 24);
+  assert.equal(ev.payload.anticipacion_minutos, 24 * 60);
 });
 
 test('citas: reprogramar rehace los avisos y cancelar los quita', async () => {
@@ -214,7 +216,7 @@ test('citas: reprogramar rehace los avisos y cancelar los quita', async () => {
   });
   const url = `${base(u)}/appointments/${cita.body.id}`;
   await request(ctx.app).patch(url).set(u.headers).send({ fecha_hora: '2026-10-11T20:00:00Z' });
-  assert.deepEqual(iso(await instancesOf(u.id)), ['2026-10-10T20:00:00.000Z', '2026-10-11T18:00:00.000Z']);
+  assert.deepEqual(iso(await instancesOf(u.id)), ['2026-10-10T20:00:00.000Z', '2026-10-11T18:00:00.000Z', '2026-10-11T19:30:00.000Z']);
 
   const del = await request(ctx.app).delete(url).set(u.headers);
   assert.equal(del.body.estado, 'cancelada');

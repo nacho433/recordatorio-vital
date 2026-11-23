@@ -33,7 +33,7 @@ Todas las rutas cuelgan de `/reminders/users/:userId`. El gateway decide si quie
 ## Generación de recordatorios
 - Se materializan `reminder_instances` en una **ventana móvil de 48 h**:
   - tomas: la hora local se pasa a UTC con la `zona_horaria` del usuario (la provee auth), respetando los cambios de horario;
-  - citas: un aviso 24 h antes y otro 2 h antes.
+  - citas: avisos 24 h, 2 h y 30 min antes (el último, para tener tiempo de salir).
 - La generación es idempotente gracias al índice único `(tipo_origen, origen_id, programado_para)`.
 - Corre al dar de alta o editar algo, y cada 15 min en un job. Si auth no responde, el alta funciona igual y el job completa la generación después.
 - Al editar o dar de baja, se descartan las instancias futuras `pendiente` de ese origen y se regeneran.

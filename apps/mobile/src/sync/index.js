@@ -4,13 +4,15 @@ import * as Notifications from 'expo-notifications';
 import { getDb } from '../db/database';
 import { endpoints, session } from '../services';
 import { createAlarmas } from './alarmas';
+import { alarmasNativas } from '../../modules/rv-alarmas';
 import { createMotor } from './motor';
 import { reloj } from '../../modules/rv-reloj';
 import { samsungSalud } from '../../modules/rv-samsung-salud';
 import { API_URL } from '../config';
 import { posicionParaPedido } from '../salud/ubicacion';
 
-export const alarmas = createAlarmas(Notifications);
+// Tomas y controles de presión con la alarma nativa (null en iOS: notificaciones)
+export const alarmas = createAlarmas(Notifications, alarmasNativas);
 
 export const motor = createMotor({
   getDb,

@@ -6,7 +6,7 @@ import { Alert, PixelRatio, RefreshControl, ScrollView, StyleSheet, View } from 
 import { Link, router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
 import { motor } from '../../sync';
-import { abrirAjusteAlarmaExacta, debeOfrecerAlarmaExacta } from '../../sync/permisos';
+import { abrirAjusteAlarmaExacta, abrirAjustePantallaCompleta, debeOfrecerAlarmaExacta, debeOfrecerPantallaCompleta } from '../../sync/permisos';
 import { rangoDelDia } from '@rv/client';
 import { TarjetaRecordatorio } from '../../feed/TarjetaRecordatorio';
 import { EstadoSync } from '../../feed/EstadoSync';
@@ -31,6 +31,7 @@ export default function Hoy() {
   const [estado, setEstado] = useState(null);
   const [sincronizando, setSincronizando] = useState(false);
   const [ofrecerAlarma, setOfrecerAlarma] = useState(false);
+  const [ofrecerPantalla, setOfrecerPantalla] = useState(false);
   const [explicarAyuda, setExplicarAyuda] = useState(false);
   const [sugerencia, setSugerencia] = useState(null);
   const [perfil, setPerfil] = useState(null);
@@ -57,6 +58,7 @@ export default function Hoy() {
   useEffect(() => {
     cargar();
     debeOfrecerAlarmaExacta().then(setOfrecerAlarma).catch(() => {});
+    debeOfrecerPantallaCompleta().then(setOfrecerPantalla).catch(() => {});
     motor.estadoSamsung()
       .then((e) => setPresionReloj(!SIN_PRESION_RELOJ.includes(e)))
       .catch(() => {});
@@ -128,6 +130,16 @@ export default function Hoy() {
           <Boton
             titulo="Dar permiso de alarmas"
             onPress={async () => { await abrirAjusteAlarmaExacta().catch(() => {}); setOfrecerAlarma(false); }}
+          />
+        </View>
+      ) : null}
+
+      {ofrecerPantalla ? (
+        <View style={styles.permiso}>
+          <Mensaje tipo="aviso">Para que la alarma de tus remedios se vea en grande aunque el teléfono esté bloqueado, hace falta un permiso más.</Mensaje>
+          <Boton
+            titulo="Dar permiso de pantalla completa"
+            onPress={async () => { await Promise.resolve(abrirAjustePantallaCompleta()).catch(() => {}); setOfrecerPantalla(false); }}
           />
         </View>
       ) : null}

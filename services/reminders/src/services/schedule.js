@@ -4,7 +4,9 @@
 const { DateTime, IANAZone } = require('luxon');
 
 // Anticipaciones con que se recuerda una cita
-const APPOINTMENT_NOTICES_H = [24, 2];
+// Avisos de cita: 24 h, 2 h y 30 min antes (el de 30 min, para que la persona
+// tenga tiempo de salir; docs/fase-3-alarma-nativa.md, 2026-11-23)
+const APPOINTMENT_NOTICES_H = [24, 2, 0.5];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

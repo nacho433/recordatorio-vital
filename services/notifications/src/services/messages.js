@@ -3,6 +3,12 @@
 
 const PRIORIDAD = { toma_omitida: 'alta', cita_proxima: 'normal', caida_detectada: 'maxima', riesgo_adherencia: 'normal', tendencia_pa_riesgo: 'alta' };
 
+// "en 24 h", "en 2 h" o "en 30 minutos" (los eventos viejos traen solo horas)
+function textoAnticipacion({ anticipacion_minutos: m, anticipacion_horas: h }) {
+  if (Number.isFinite(m)) return m % 60 === 0 ? `${m / 60} h` : `${m} minutos`;
+  return `${h} h`;
+}
+
 function horaLocal(instante, zona) {
   return new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zona })
     .format(new Date(instante));
@@ -19,7 +25,7 @@ function build(condicion, payload, usuario) {
     case 'cita_proxima':
       return {
         titulo: 'Recordatorio de cita',
-        cuerpo: `${payload.titulo} en ${payload.anticipacion_horas} h`
+        cuerpo: `${payload.titulo} en ${textoAnticipacion(payload)}`
           + ` (${horaLocal(payload.fecha_hora, usuario.zona_horaria)})${payload.lugar ? ` — ${payload.lugar}` : ''}.`,
       };
     // Alerta proactiva: un recordatorio amable. No menciona riesgo ni probabilidad,

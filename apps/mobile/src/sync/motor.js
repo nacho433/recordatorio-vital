@@ -481,6 +481,34 @@ export function createMotor({
     }
   }
 
+  // Confirmación local (sin red): se encola, se marca en "Hoy" y se cancela la
+  // alarma. `confirmadoEn` viene de la alarma nativa cuando la persona tocó
+  // "Ya la tomé" con la app cerrada y el motor la registra más tarde.
+  async function confirmarLocal(db, instanciaId, canal, confirmadoEn) {
+    const t = confirmadoEn ?? ahora().toISOString();
+    const nueva = await colaRepo.encolar(db, { instancia_id: instanciaId, canal, confirmado_en: t, creado_en: ahora().toISOString() });
+    if (nueva) {
+      const fila = await feedRepo.obtener(db, instanciaId);
+      await feedRepo.marcarConfirmado(db, instanciaId, { canal, confirmado_en: t });
+      await telemetria.anotarConfirmacion(db, fila, new Date(t)).catch(() => {}); // nunca frena una confirmación
+    }
+    await alarmas.cancelar(instanciaId);
+    return nueva;
+  }
+
+  // "Ya la tomé" desde la alarma nativa que todavía no pasó por el motor
+  // (docs/fase-3-alarma-nativa.md): se registra con su hora real y se borra del
+  // lado nativo recién después de guardarla.
+  async function recogerConfirmacionesDeAlarma(db) {
+    if (!alarmas.confirmacionesPendientes) return 0; // sin alarma nativa
+    const pendientes = await alarmas.confirmacionesPendientes().catch(() => []);
+    for (const c of pendientes) {
+      await confirmarLocal(db, c.instanciaId, 'toque', c.confirmadoEn);
+      await alarmas.borrarConfirmacion(c.instanciaId).catch(() => {});
+    }
+    return pendientes.length;
+  }
+
   async function correr() {
     const usuario = await getUsuario();
     if (!usuario) return { omitido: true };
@@ -490,7 +518,9 @@ export function createMotor({
       return { omitido: true };
     }
     const res = { caidas: 0, subidas: 0, rechazadas: 0, feedActualizado: false, alarmas: 0, error: null };
-    // Antes que nada y sin depender de internet: lo que midió el reloj
+    // Antes que nada y sin depender de internet: lo confirmado en la alarma nativa
+    // y lo que midió el reloj
+    res.confirmadasEnAlarma = await recogerConfirmacionesDeAlarma(db);
     res.pulsosReloj = (await recibirDelReloj(db)).recibidas;
     res.presionSamsung = (await recibirDeSamsung(db)).recibidas;
 
@@ -561,15 +591,7 @@ export function createMotor({
     // Confirmación local inmediata (funciona sin red); devuelve false si ya
     // estaba confirmada en el teléfono
     async confirmar(instanciaId, canal = 'toque') {
-      const db = await getDb();
-      const t = ahora().toISOString();
-      const nueva = await colaRepo.encolar(db, { instancia_id: instanciaId, canal, confirmado_en: t, creado_en: t });
-      if (nueva) {
-        const fila = await feedRepo.obtener(db, instanciaId);
-        await feedRepo.marcarConfirmado(db, instanciaId, { canal, confirmado_en: t });
-        await telemetria.anotarConfirmacion(db, fila, ahora()).catch(() => {}); // nunca frena una confirmación
-      }
-      await alarmas.cancelar(instanciaId);
+      const nueva = await confirmarLocal(await getDb(), instanciaId, canal);
       avisar();
       motor.avisarTrabajoNuevo();
       return nueva;

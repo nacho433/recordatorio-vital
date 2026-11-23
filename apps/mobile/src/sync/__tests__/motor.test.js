@@ -183,3 +183,35 @@ describe('trabajo nuevo durante una sincronización', () => {
     expect(endpoints.feed).toHaveBeenCalledTimes(1);
   });
 });
+
+// "Ya la tomé" tocado en la alarma nativa con la app cerrada (docs/fase-3-alarma-nativa.md)
+describe('motor: confirmaciones de la alarma nativa', () => {
+  it('las registra con su hora real, las sube como toque y recién después las borra del lado nativo', async () => {
+    const { motor, backend, alarmas, getDb } = setup({ feed: [item('a', '2026-10-10T09:30:00.000Z')] });
+    await motor.sincronizar();
+    const nativas = [{ instanciaId: 'a', confirmadoEn: '2026-10-10T09:41:00.000Z' }];
+    alarmas.confirmacionesPendientes = jest.fn(async () => [...nativas]);
+    alarmas.borrarConfirmacion = jest.fn(async (id) => {
+      // se borra DESPUÉS de quedar en la cola local
+      expect((await colaRepo.pendientes(await getDb())).map((c) => c.instancia_id)).toContain(id);
+      nativas.length = 0;
+    });
+
+    const res = await motor.sincronizar();
+
+    expect(res.confirmadasEnAlarma).toBe(1);
+    expect(backend.confirmadas).toEqual([expect.objectContaining({ id: 'a', canal: 'toque', confirmado_en: '2026-10-10T09:41:00.000Z' })]);
+    expect(alarmas.borrarConfirmacion).toHaveBeenCalledWith('a');
+  });
+
+  it('sin red queda en la cola local y no se pierde', async () => {
+    const { motor, backend, alarmas, getDb } = setup({ feed: [item('a', '2026-10-10T09:30:00.000Z')] });
+    await motor.sincronizar();
+    backend.online = false;
+    alarmas.confirmacionesPendientes = jest.fn(async () => [{ instanciaId: 'a', confirmadoEn: '2026-10-10T09:41:00.000Z' }]);
+    alarmas.borrarConfirmacion = jest.fn(async () => {});
+    await motor.sincronizar();
+    const [pend] = await colaRepo.pendientes(await getDb());
+    expect(pend).toMatchObject({ instancia_id: 'a', canal: 'toque', confirmado_en: '2026-10-10T09:41:00.000Z' });
+  });
+});

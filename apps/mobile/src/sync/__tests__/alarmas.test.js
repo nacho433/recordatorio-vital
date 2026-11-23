@@ -65,3 +65,47 @@ describe('alarmas locales', () => {
     expect(N.dismissNotificationAsync).toHaveBeenCalledWith(idAlarma('a'));
   });
 });
+
+// Alarma nativa (docs/fase-3-alarma-nativa.md): tomas y controles al módulo
+// rv-alarmas; las citas siguen como notificación
+describe('alarmas con el módulo nativo', () => {
+  function fakeNativas() {
+    return {
+      programar: jest.fn(async (l) => l.length),
+      cancelar: jest.fn(async () => {}),
+      cancelarTodas: jest.fn(async () => {}),
+      confirmacionesPendientes: jest.fn(async () => [{ instanciaId: 'a', confirmadoEn: '2026-10-10T23:01:00.000Z' }]),
+      borrarConfirmacion: jest.fn(async () => {}),
+    };
+  }
+
+  it('las tomas y los controles van a la alarma nativa; las citas, a notificación', async () => {
+    const N = fakeNotifications();
+    const nat = fakeNativas();
+    await createAlarmas(N, nat).reprogramar([
+      fila('a'),
+      fila('m1', { tipo_origen: 'medicion_presion', titulo: 'Presión' }),
+      fila('c1', { tipo_origen: 'cita', titulo: 'Cardiólogo' }),
+    ]);
+    expect(nat.programar).toHaveBeenCalledWith([
+      { id: 'a', tipo: 'medicacion', titulo: 'Enalapril 10 mg', programadaMs: Date.parse('2026-10-10T23:00:00.000Z') },
+      { id: 'm1', tipo: 'medicion_presion', titulo: 'Presión', programadaMs: Date.parse('2026-10-10T23:00:00.000Z') },
+    ]);
+    expect([...N.programadas.keys()]).toEqual([idAlarma('c1')]);
+  });
+
+  it('cancelar y cancelarTodas también llegan a la alarma nativa', async () => {
+    const nat = fakeNativas();
+    const alarmas = createAlarmas(fakeNotifications(), nat);
+    await alarmas.cancelar('a');
+    await alarmas.cancelarTodas();
+    expect(nat.cancelar).toHaveBeenCalledWith('a');
+    expect(nat.cancelarTodas).toHaveBeenCalled();
+  });
+
+  it('expone las confirmaciones hechas en la alarma; sin módulo, ninguna', async () => {
+    const nat = fakeNativas();
+    expect(await createAlarmas(fakeNotifications(), nat).confirmacionesPendientes()).toHaveLength(1);
+    expect(await createAlarmas(fakeNotifications()).confirmacionesPendientes()).toEqual([]);
+  });
+});
