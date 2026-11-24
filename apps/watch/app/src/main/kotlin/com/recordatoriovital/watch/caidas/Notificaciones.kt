@@ -1,5 +1,6 @@
 package com.recordatoriovital.watch.caidas
 
+import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,6 +8,9 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
 import com.recordatoriovital.watch.MainActivity
 
 // Notificaciones de la detección de caídas:
@@ -43,7 +47,24 @@ object Notificaciones {
             .setContentIntent(abrir(context, MainActivity::class.java, 10))
             .build()
 
+    // Con la pantalla APAGADA, Wear OS 6 bloqueaba la pantalla completa de la alerta
+    // ("Background activity launch blocked": la lanza la interfaz de Samsung, que no
+    // está visible) y quedaba solo como notificación (línea base del 2026-11-24). Se
+    // enciende la pantalla primero y se publica la alerta un instante después, con la
+    // interfaz ya visible. La cuenta regresiva y los botones de la notificación
+    // funcionan igual aunque la pantalla completa no se abra.
+    @Suppress("DEPRECATION") // SCREEN_BRIGHT + ACQUIRE_CAUSES_WAKEUP: la forma de prender la pantalla desde un servicio
     fun mostrarAlerta(context: Context, cuentaRegresivaMs: Long) {
+        val energia = context.getSystemService(PowerManager::class.java)
+        energia.newWakeLock(
+            PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE,
+            "rv:alerta-caida",
+        ).acquire(15_000L)
+        val demora = if (energia.isInteractive) 0L else 600L
+        Handler(Looper.getMainLooper()).postDelayed({ publicarAlerta(context, cuentaRegresivaMs) }, demora)
+    }
+
+    private fun publicarAlerta(context: Context, cuentaRegresivaMs: Long) {
         val pantalla = abrir(context, AlertaActivity::class.java, 11)
         val alerta = Notification.Builder(context, CANAL_ALERTA)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
@@ -66,9 +87,14 @@ object Notificaciones {
     fun pantallaCompletaPermitida(context: Context): Boolean =
         context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 
+    // El creador del PendingIntent permite abrir la pantalla si la app está visible
+    // (Android 15+ exige que lo declare; sin esto, el bloqueo es seguro)
     private fun abrir(context: Context, pantalla: Class<*>, codigo: Int) = PendingIntent.getActivity(
         context, codigo, Intent(context, pantalla).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        ActivityOptions.makeBasic()
+            .setPendingIntentCreatorBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE)
+            .toBundle(),
     )
 
     private fun accion(context: Context, accion: String, codigo: Int) = PendingIntent.getBroadcast(
