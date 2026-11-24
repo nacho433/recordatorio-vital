@@ -59,10 +59,14 @@ export const stt = {
   },
 
   // Escucha una respuesta. Resuelve { alternativas } o { error } y nunca rechaza.
+  // En el A52 (línea base, 2026-11-23) el reconocedor en el dispositivo entregaba
+  // solo resultados PARCIALES y nunca el final: se guarda el último parcial y se
+  // usa al terminar la escucha (fin de la voz, silencio o tope de tiempo).
   escuchar({ idioma, timeoutMs = 8000 }) {
     return new Promise((resolve) => {
       const subs = [];
       let terminado = false;
+      let ultimas = [];
       const fin = (valor) => {
         if (terminado) return;
         terminado = true;
@@ -71,20 +75,22 @@ export const stt = {
         resolve(valor);
       };
       subs.push(Reconocedor.addListener('result', (e) => {
-        if (e.isFinal) fin({ alternativas: (e.results ?? []).map((r) => r.transcript).filter(Boolean) });
+        const alternativas = (e.results ?? []).map((r) => r.transcript).filter(Boolean);
+        if (e.isFinal) fin({ alternativas: alternativas.length ? alternativas : ultimas });
+        else if (alternativas.length) ultimas = alternativas;
       }));
       subs.push(Reconocedor.addListener('error', (e) => {
         // no-speech / speech-timeout: la persona no dijo nada → se trata como "no entendí"
-        if (e.error === 'no-speech' || e.error === 'speech-timeout') fin({ alternativas: [] });
+        if (e.error === 'no-speech' || e.error === 'speech-timeout') fin({ alternativas: ultimas });
         else if (e.error === 'not-allowed') fin({ error: 'permiso' });
         else fin({ error: e.error || 'desconocido' });
       }));
-      subs.push(Reconocedor.addListener('end', () => fin({ alternativas: [] })));
-      const timer = setTimeout(() => { Reconocedor.abort(); fin({ alternativas: [] }); }, timeoutMs);
+      subs.push(Reconocedor.addListener('end', () => fin({ alternativas: ultimas })));
+      const timer = setTimeout(() => { Reconocedor.abort(); fin({ alternativas: ultimas }); }, timeoutMs);
 
       Reconocedor.start({
         lang: idioma,
-        interimResults: false,
+        interimResults: true, // ver arriba: algunos reconocedores solo dan parciales
         maxAlternatives: 3,
         continuous: false,
         requiresOnDeviceRecognition: true,
