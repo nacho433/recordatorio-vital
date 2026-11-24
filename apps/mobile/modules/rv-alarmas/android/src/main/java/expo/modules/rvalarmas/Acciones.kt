@@ -13,6 +13,7 @@ object Acciones {
         // El sonido de alarma sale del servicio; si Android no lo deja iniciar,
         // queda la notificación con vibración y pantalla completa
         if (!ServicioSonido.iniciar(ctx, id)) NotificacionAlarma.sonar(ctx, a)
+        NotificacionAlarma.avisoReloj(ctx, a) // para que vibre en la muñeca
         Programador.programarApagado(ctx, id, ahora + PlanAlarma.DURACION_MS)
     }
 

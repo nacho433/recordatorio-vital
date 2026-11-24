@@ -21,8 +21,10 @@ object NotificacionAlarma {
     private const val CANAL_SONANDO = "rv_alarma_v2"
     private const val CANAL_VIEJO = "rv_alarma_v1"
     private const val CANAL_QUIETA = "rv_alarma_sin_respuesta_v1"
+    private const val CANAL_RELOJ = "rv_alarma_reloj_v1"
 
     fun idNotificacion(id: String) = id.hashCode()
+    private fun idReloj(id: String) = id.hashCode() xor 0x52454C4A // "RELJ"
 
     private fun nm(ctx: Context) = ctx.getSystemService(NotificationManager::class.java)
 
@@ -40,6 +42,12 @@ object NotificacionAlarma {
         nm(ctx).createNotificationChannel(
             NotificationChannel(CANAL_QUIETA, "Remedios sin confirmar", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 setSound(null, null)
+            },
+        )
+        nm(ctx).createNotificationChannel(
+            NotificationChannel(CANAL_RELOJ, "Aviso de la alarma en el reloj", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null)
+                enableVibration(true)
             },
         )
     }
@@ -72,6 +80,7 @@ object NotificacionAlarma {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
+            .setLocalOnly(true) // al reloj va avisoReloj (las "en curso" no se replican)
             .setContentIntent(pantalla(ctx, a.id, null))
             .setFullScreenIntent(pantalla(ctx, a.id, null), true)
         TextosAlarma.botones(a.tipo).forEach { acc ->
@@ -93,7 +102,29 @@ object NotificacionAlarma {
         runCatching { nm(ctx).notify(idNotificacion(a.id), b.build()) }
     }
 
-    fun quitar(ctx: Context, id: String) = nm(ctx).cancel(idNotificacion(id))
+    // Wear OS no replica en el reloj las notificaciones EN CURSO, como la de la alarma
+    // (A52 + Galaxy Watch, línea base 2026-11-23). Mientras suena, se publica además
+    // este aviso normal, que el reloj sí recibe y hace vibrar en la muñeca. Se quita
+    // junto con la alarma.
+    fun avisoReloj(ctx: Context, a: Alarma) {
+        crearCanales(ctx)
+        val n = NotificationCompat.Builder(ctx, CANAL_RELOJ)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(TextosAlarma.titulo(a.tipo))
+            .setContentText(TextosAlarma.cuerpo(a))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setGroup("rv_alarma_reloj")
+            .setContentIntent(pantalla(ctx, a.id, null))
+            .build()
+        runCatching { nm(ctx).notify(idReloj(a.id), n) }
+    }
+
+    fun quitar(ctx: Context, id: String) {
+        nm(ctx).cancel(idNotificacion(id))
+        nm(ctx).cancel(idReloj(id))
+    }
 
     fun pantallaCompletaPermitida(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 34 || nm(ctx).canUseFullScreenIntent()
