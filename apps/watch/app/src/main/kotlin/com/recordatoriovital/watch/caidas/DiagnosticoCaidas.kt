@@ -17,13 +17,13 @@ class DiagnosticoCaidas(
     data class Resumen(
         val picoG: Double,
         val minimoAntesG: Double,     // el valor más bajo en los 1,5 s antes del pico
-        val msBajo05: Long,           // racha más larga por debajo del umbral de caída libre
+        val msBajo05: Long,           // racha más larga por debajo del umbral de caída libre (0,6 g)
         val msBajo07: Long,           // ídem por debajo de 0,7 g (por si el umbral es muy estricto)
         val desvioQuietudG: Double,   // mayor |g − 1| entre 1 s y 3 s después del pico
         val dtMedioMs: Double,        // separación media entre muestras (¿llegan a 50 Hz?)
         val faseQueFalla: String,     // "ninguna", "caida_libre", "impacto" o "quietud"
     ) {
-        fun texto() = "pico=%.2fg min_antes=%.2fg bajo0.5=%dms bajo0.7=%dms desvio_quietud=%.2fg dt=%.1fms falla=%s"
+        fun texto() = "pico=%.2fg min_antes=%.2fg bajo_umbral=%dms bajo0.7=%dms desvio_quietud=%.2fg dt=%.1fms falla=%s"
             .format(picoG, minimoAntesG, msBajo05, msBajo07, desvioQuietudG, dtMedioMs, faseQueFalla)
     }
 
@@ -58,7 +58,7 @@ class DiagnosticoCaidas(
         val msBajo05 = rachaMasLarga(antes, u.caidaLibreG)
         val desvio = despues.maxOfOrNull { abs(it.second - 1.0) } ?: Double.NaN
         val falla = when {
-            msBajo05 < u.caidaLibreMinMs -> "caida_libre"
+            picoG < u.impactoFuerteG && msBajo05 < u.caidaLibreMinMs -> "caida_libre"
             picoG <= u.impactoG -> "impacto"
             desvio.isNaN() || desvio > u.toleranciaQuietudG -> "quietud"
             else -> "ninguna"

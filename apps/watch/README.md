@@ -22,11 +22,12 @@ App nativa para el **Galaxy Watch 4 con Wear OS 6** (rediseño 6R, [`docs/decisi
 
 ## Detector de caídas (6R.3a)
 `caidas/DetectorDeCaidas.kt`: un algoritmo **propio, explicable y ajustable**, sin dependencias de Android, sobre la magnitud de la aceleración. Es una máquina de estados con tres fases:
-1. **Caída libre:** la magnitud baja de **0,5 g** durante al menos **100 ms**.
+1. **Caída libre:** la magnitud baja de **0,6 g** durante al menos **40 ms**.
+   - **Segunda vía:** un golpe **muy fuerte (≥ 6 g)** seguido de la inmovilidad alerta aunque no se haya medido la caída libre.
 2. **Impacto:** un pico mayor a **2,5 g** dentro de **1 s** después de la caída libre.
 3. **Inmovilidad:** pasado **1 s** desde el golpe, la magnitud se queda en **1 g ± 0,3 g** durante **2 s**.
 
-Los umbrales están en `UmbralesCaida`: son **valores de arranque, a calibrar en el reloj**, no constantes definitivas. El servicio (6R.3b) va a muestrear a **50 Hz** con lote por hardware.
+Los umbrales están en `UmbralesCaida`. **Calibración en el Galaxy Watch 4 (2026-11-24)**, con el diagnóstico `RV-Caidas` (`DiagnosticoCaidas`, que resume cada movimiento brusco en el log) sobre un colchón: en la muñeca la caída libre real duró **20 a 80 ms** y el sensor entregó una muestra cada **20 a 83 ms** (no 50 Hz parejos). Con el arranque (0,5 g / 100 ms) una caída dura de **8,9 g con quietud perfecta se perdía**. Se pasó a 0,6 g / 40 ms y se sumó la vía del golpe muy fuerte (6 g). Las caídas "naturales" sobre el colchón (golpe de ~1,9 g, sin caída libre) siguen sin detectarse: el colchón amortigua y es un límite de la prueba, no del piso. Siguen siendo ajustables con el piloto.
 
 **Límites declarados:**
 - **Apunta a caídas duras.** Un desmayo lento o un deslizamiento, sin caída libre ni golpe, **no se detecta**. El respaldo es el botón "Necesito ayuda" del teléfono.
@@ -40,29 +41,32 @@ Los umbrales están en `UmbralesCaida`: son **valores de arranque, a calibrar en
 | Caída real: caída libre, golpe y quietud | **Sí**, una vez, con el instante del golpe | Cumple las tres fases |
 | Dos caídas separadas | **Sí**, dos veces | Después de alertar vuelve a vigilar |
 | Sentarse de golpe | No | Hay golpe, pero sin caída libre previa, y después se acomoda sin quietud |
-| Caminar (0,6 a 1,8 g) | No | Nunca baja de 0,5 g, nunca pasa de 2,5 g y nunca se queda quieto |
+| Caminar (0,6 a 1,8 g) | No | Sus valles de 0,6 g ya cuentan como caída libre (calibración), pero nunca pasa de 2,5 g ni se queda quieto |
 | Trotar (0,3 a 2,1 g) | No | Bajones demasiado breves, sin golpe fuerte y sin quietud |
 | Aplaudir o golpear la muñeca | No | Picos sin caída libre |
 | Apoyar el reloj en la mesa | No | Sin caída libre ni golpe |
 | Caerse y levantarse enseguida | No | Falta la quietud (queda el botón de ayuda) |
 | **Límite:** desmayo lento o deslizamiento | **No se detecta** | Sin caída libre ni golpe: el detector apunta a caídas duras |
 | **Límite:** el reloj suelto que se cae al piso | El detector alerta | Mismo patrón; lo filtra el servicio con el sensor de muñeca (6R.3b) |
-| Caída libre de 60 ms | No | Menos que el mínimo de 100 ms |
+| Caída libre de 20 ms (una muestra) | No | Menos que el mínimo de 40 ms |
+| Golpe muy fuerte (8,9 g) con caída libre de 20 ms y quietud (intento 3 real) | **Sí** | Vía del golpe muy fuerte (≥ 6 g) |
+| Golpe muy fuerte y después se mueve | No | Falta la quietud |
+| Golpe de 4 g sin caída libre | No | No llega a 6 g y no hubo caída libre |
 | Golpe 1,5 s después de la caída libre | No | Fuera de la ventana de 1 s |
 | Quietud interrumpida a la mitad | No | Se movió |
 
-**Qué fase rechaza cada escenario** (tests de atribución en `DetectorDeCaidasTest`). Para cada "no alerta" se aflojan los umbrales de una fase, o de varias, y se comprueba qué hace falta para que el mismo escenario pase a alertar. Así los "no alerta" no pasan por casualidad. Aflojar una fase es: caída libre con umbral de 1,1 g y 40 ms; impacto con umbral de 1,2 g y ventana de 3 s; quietud con ±1,0 g durante 500 ms.
+**Qué fase rechaza cada escenario** (tests de atribución en `DetectorDeCaidasTest`). Para cada "no alerta" se aflojan los umbrales de una fase, o de varias, y se comprueba qué hace falta para que el mismo escenario pase a alertar. Así los "no alerta" no pasan por casualidad. Aflojar una fase es: caída libre con umbral de 1,1 g y 10 ms; impacto con umbral de 1,2 g y ventana de 3 s; quietud con ±1,0 g durante 500 ms.
 
 | Escenario | Lo rechaza | Comprobado |
 |---|---|---|
-| Caída libre de 60 ms | Solo la caída libre (duración mínima) | Aflojar esa fase alcanza |
+| Caída libre de 20 ms | Solo la caída libre (duración mínima) | Aflojar esa fase alcanza |
 | Golpe 1,5 s después | Solo el impacto (ventana) | Aflojar esa fase alcanza |
 | Caerse y levantarse enseguida | Solo la quietud | Aflojar esa fase alcanza |
 | Aplaudir (10 aplausos) | Solo la caída libre | Aflojar esa fase alcanza |
 | Quietud interrumpida | Solo la quietud | Aflojar esa fase alcanza |
 | Sentarse de golpe | La caída libre **y** la quietud | Ninguna fase sola alcanza; las dos juntas, sí |
 | Desmayo lento (límite) | La caída libre **y** el impacto | Ninguna fase sola alcanza; las dos juntas, sí |
-| Caminar | Las tres fases | Solo alerta si se aflojan las tres |
+| Caminar | El impacto **y** la quietud | Con la calibración, sus valles cuentan como caída libre; ninguna de las otras dos sola alcanza, las dos juntas, sí |
 | Trotar | Las tres fases | No alerta ni aflojando las tres: se aparta de 1 g más que la quietud aflojada |
 | Apoyar el reloj en la mesa | La caída libre y el impacto | No alerta ni aflojando las tres: su pico (1,1 g) queda debajo del impacto aflojado |
 

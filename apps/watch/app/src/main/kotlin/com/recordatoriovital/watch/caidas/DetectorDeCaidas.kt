@@ -15,6 +15,12 @@ import kotlin.math.sqrt
 //   3. inmovilidad: pasado `esperaQuietudMs` desde el impacto (rebotes, apoyo),
 //      la magnitud se queda en 1 g ± `toleranciaQuietudG` durante `quietudMs`.
 //
+// Segunda vía (calibración en el reloj, 2026-11-24): un golpe MUY fuerte
+// (≥ `impactoFuerteG`) seguido de inmovilidad alerta aunque no se haya medido la
+// caída libre. En la muñeca la caída libre real duró 20–80 ms y el sensor entregó
+// una muestra cada 20–83 ms: una caída dura de 8,9 g con quietud perfecta se perdía
+// por no llegar a la caída libre mínima.
+//
 // LÍMITE DECLARADO: apunta a caídas DURAS. Un desmayo lento o un deslizamiento
 // (sin caída libre ni impacto) no se detecta: el botón "Necesito ayuda" es el
 // respaldo. Tampoco distingue el reloj puesto del reloj suelto que se cae: eso
@@ -22,11 +28,14 @@ import kotlin.math.sqrt
 
 const val GRAVEDAD = 9.80665 // m/s² por g
 
-// Valores de ARRANQUE, a calibrar en el dispositivo (no son constantes definitivas)
+// Calibrados en el Galaxy Watch 4 (2026-11-24, diagnóstico RV-Caidas sobre colchón):
+// caída libre de 0,5 g/100 ms → 0,6 g/40 ms y la vía del golpe muy fuerte (6 g).
+// El resto, como en el arranque. Siguen siendo ajustables con el piloto.
 data class UmbralesCaida(
-    val caidaLibreG: Double = 0.5,
-    val caidaLibreMinMs: Long = 100,
+    val caidaLibreG: Double = 0.6,
+    val caidaLibreMinMs: Long = 40,
     val impactoG: Double = 2.5,
+    val impactoFuerteG: Double = 6.0,
     val ventanaImpactoMs: Long = 1_000,
     val esperaQuietudMs: Long = 1_000,
     val quietudMs: Long = 2_000,
@@ -54,6 +63,11 @@ class DetectorDeCaidas(private val u: UmbralesCaida = UmbralesCaida()) {
     fun agregar(m: Muestra): Long? {
         val g = m.magnitudG
         val t = m.tMs
+        // Golpe muy fuerte: alcanza con la inmovilidad posterior, con o sin caída libre
+        if (g >= u.impactoFuerteG && estado !is Estado.TrasImpacto && estado !is Estado.EvaluandoQuietud) {
+            estado = Estado.TrasImpacto(t)
+            return null
+        }
         when (val e = estado) {
             Estado.Reposo -> if (g < u.caidaLibreG) estado = Estado.EnCaidaLibre(t)
 

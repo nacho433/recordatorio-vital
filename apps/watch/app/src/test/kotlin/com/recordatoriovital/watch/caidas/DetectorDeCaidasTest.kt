@@ -91,8 +91,30 @@ class DetectorDeCaidasTest {
     // --- Bordes de cada fase --------------------------------------------------------
 
     @Test
-    fun `caida libre demasiado corta (60 ms) - no alerta`() {
-        val s = Serie().quieto(1_000).caidaLibre(60).impacto().quieto(4_000)
+    fun `caida libre demasiado corta (20 ms, una muestra) - no alerta`() {
+        // Calibración 2026-11-24: el mínimo pasó de 100 a 40 ms; 60 ms ya cuenta como caída libre
+        val s = Serie().quieto(1_000).caidaLibre(20).impacto().quieto(4_000)
+        assertEquals(emptyList<Long>(), detectar(s))
+    }
+
+    // --- Calibración en el reloj (2026-11-24) ---------------------------------------
+    // Intento 3 de la línea base: caída libre de una sola muestra (20 ms), golpe de
+    // 8,9 g y quietud casi perfecta. Antes se perdía; con la vía del golpe muy fuerte, alerta.
+    @Test
+    fun `golpe muy fuerte sin caida libre medible y quietud - alerta (intento 3 real)`() {
+        val s = Serie().quieto(1_000).caidaLibre(20).impacto(8.9).quieto(4_000)
+        assertEquals(1, detectar(s).size)
+    }
+
+    @Test
+    fun `golpe muy fuerte y despues se mueve - no alerta`() {
+        val s = Serie().quieto(1_000).impacto(8.9).caminar(4_000)
+        assertEquals(emptyList<Long>(), detectar(s))
+    }
+
+    @Test
+    fun `golpe de 4 g sin caida libre - no alerta (no llega a la via del golpe muy fuerte)`() {
+        val s = Serie().quieto(1_000).impacto(4.0).quieto(4_000)
         assertEquals(emptyList<Long>(), detectar(s))
     }
 
@@ -123,14 +145,14 @@ class DetectorDeCaidasTest {
     // y se comprueba qué hace falta para que el MISMO escenario pase a alertar. Así
     // los "no alerta" no pasan por casualidad, y queda escrito cuándo los rechaza
     // una sola fase y cuándo varias a la vez. Aflojar una fase:
-    //   caída libre: umbral 1,1 g (cualquier tramo cuenta) y duración mínima de 40 ms;
+    //   caída libre: umbral 1,1 g (cualquier tramo cuenta) y duración mínima de 10 ms;
     //   impacto: umbral 1,2 g y ventana de 3 s;
     //   quietud: tolerancia de ±1,0 g y 500 ms de duración.
 
     private fun aflojar(caidaLibre: Boolean = false, impacto: Boolean = false, quietud: Boolean = false) =
         UmbralesCaida(
-            caidaLibreG = if (caidaLibre) 1.1 else 0.5,
-            caidaLibreMinMs = if (caidaLibre) 40 else 100,
+            caidaLibreG = if (caidaLibre) 1.1 else UmbralesCaida().caidaLibreG,
+            caidaLibreMinMs = if (caidaLibre) 10 else UmbralesCaida().caidaLibreMinMs,
             impactoG = if (impacto) 1.2 else 2.5,
             ventanaImpactoMs = if (impacto) 3_000 else 1_000,
             toleranciaQuietudG = if (quietud) 1.0 else 0.3,
@@ -141,8 +163,8 @@ class DetectorDeCaidasTest {
 
     @Test
     fun `la caida libre corta se rechaza por su duracion minima`() {
-        val s = Serie().quieto(1_000).caidaLibre(60).impacto().quieto(4_000)
-        assertEquals(1, detectar(s, UmbralesCaida(caidaLibreMinMs = 40)).size)
+        val s = Serie().quieto(1_000).caidaLibre(20).impacto().quieto(4_000)
+        assertEquals(1, detectar(s, UmbralesCaida(caidaLibreMinMs = 10)).size)
     }
 
     @Test
@@ -205,15 +227,15 @@ class DetectorDeCaidasTest {
     }
 
     @Test
-    fun `caminar lo rechazan las tres fases - solo alerta si se aflojan todas`() {
+    fun `caminar lo rechazan el impacto y la quietud - con la calibracion sus valles cuentan como caida libre`() {
+        // Calibración 2026-11-24: la caminata sintética baja a 0,6 g, que ya cuenta como
+        // caída libre (0,6 g / 40 ms). Sigue sin alertar porque no hay golpe de 2,5 g ni
+        // quietud: aflojar una sola de esas dos fases no alcanza; las dos juntas, sí.
         val s = { Serie().caminar(20_000) }
-        assertEquals(0, detectar(s(), aflojar(caidaLibre = true)).size)
+        assertEquals(0, detectar(s()).size)
         assertEquals(0, detectar(s(), aflojar(impacto = true)).size)
         assertEquals(0, detectar(s(), aflojar(quietud = true)).size)
-        assertEquals(0, detectar(s(), aflojar(caidaLibre = true, impacto = true)).size)
-        assertEquals(0, detectar(s(), aflojar(caidaLibre = true, quietud = true)).size)
-        assertEquals(0, detectar(s(), aflojar(impacto = true, quietud = true)).size)
-        assertTrue(detectar(s(), aflojar(caidaLibre = true, impacto = true, quietud = true)).isNotEmpty())
+        assertTrue(detectar(s(), aflojar(impacto = true, quietud = true)).isNotEmpty())
     }
 
     @Test
