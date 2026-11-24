@@ -88,5 +88,8 @@ describe('push remoto', () => {
       params: { titulo: 'Toma sin confirmar', cuerpo: 'Rosa no confirmó…', condicion: 'caida_detectada', adulto_id: 'a1' },
     });
     expect(destinoDePush({ notification: notif({ instanciaId: 'i1' }) })).toBeNull();
+    // app cerrada: Android solo entrega los datos (sin title/body) → se usan los del payload
+    const soloDatos = { request: { content: { title: null, body: null, data: { notification_id: 'n2', condicion: 'toma_omitida', adulto_id: 'a1', titulo: 'Toma sin confirmar', cuerpo: 'Rosa no confirmó la toma de las 22:00.' } } } };
+    expect(destinoDePush({ notification: soloDatos }).params).toMatchObject({ titulo: 'Toma sin confirmar', cuerpo: 'Rosa no confirmó la toma de las 22:00.' });
   });
 });

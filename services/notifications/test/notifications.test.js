@@ -73,6 +73,9 @@ test('toma omitida: avisa a cada cuidador, registra el envío y publica notifica
 
   assert.equal(ctx.sends[0].prioridad, 'alta');
   assert.equal(ctx.sends[0].cuerpo, 'Rosa Pérez no confirmó la toma de las 08:00.');
+  // el título y el texto también viajan en los datos (app cerrada: Android solo entrega los datos)
+  assert.equal(ctx.sends[0].data.titulo, ctx.sends[0].titulo);
+  assert.equal(ctx.sends[0].data.cuerpo, ctx.sends[0].cuerpo);
   const enviados = ctx.published.filter((p) => p.type === EVENTS.NOTIFICACION_ENVIADA);
   assert.equal(enviados.length, 2);
   assert.equal(enviados[0].payload.condicion, 'toma_omitida');

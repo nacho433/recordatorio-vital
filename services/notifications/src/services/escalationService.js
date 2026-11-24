@@ -66,7 +66,9 @@ function createEscalationService({ authClient, pushProvider, bus, delayQueue, co
       const tokens = await deviceTokens.activeTokens(destinatario_id);
       const { estado_entrega, tokensInvalidos = [] } = await pushProvider.send({
         tokens, titulo, cuerpo, prioridad,
-        data: { notification_id: id, condicion, adulto_id: payload.user_id, instance_id: instanceId },
+        // titulo y cuerpo también en los datos: al abrir la app desde el push con la
+        // app cerrada, Android solo le entrega los datos (línea base, 2026-11-23)
+        data: { notification_id: id, condicion, adulto_id: payload.user_id, instance_id: instanceId, titulo, cuerpo },
       });
       if (tokensInvalidos.length) await deviceTokens.deactivateByPushTokens(tokensInvalidos);
       const entry = await notificationLog.insert({ id, ...key, canal: 'push', estado_entrega, enviado_en: now() });

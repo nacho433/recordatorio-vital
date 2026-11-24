@@ -69,8 +69,10 @@ export function destinoDePush(respuesta) {
   return {
     pathname: '/alerta',
     params: {
-      titulo: content.title ?? '',
-      cuerpo: content.body ?? '',
+      // con la app cerrada, Android solo entrega los datos del push: el título y el
+      // texto vienen también ahí (línea base del A52, 2026-11-23)
+      titulo: content.title || data.titulo || '',
+      cuerpo: content.body || data.cuerpo || '',
       condicion: data.condicion ?? '',
       adulto_id: data.adulto_id ?? '',
     },
