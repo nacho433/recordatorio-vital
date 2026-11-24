@@ -25,8 +25,18 @@ class ServicioEscuchaReloj : WearableListenerService() {
                 Wearable.getDataClient(this).deleteDataItems(item.uri)
                 continue
             }
-            AvisoLocal.mostrar(this, caida, TextosAviso.ENVIANDO, enCurso = true)
+            // Sin internet, el envío espera a la red (WorkManager no lo intenta): decir
+            // "Enviando…" sugeriría que el aviso está saliendo (línea base, 2026-11-24)
+            val texto = if (hayInternet()) TextosAviso.ENVIANDO else TextosAviso.SIN_RED
+            AvisoLocal.mostrar(this, caida, texto, enCurso = true)
             EnvioCaidaWorker.encolar(this, caida, item.uri.toString())
         }
+    }
+
+    private fun hayInternet(): Boolean {
+        val red = getSystemService(android.net.ConnectivityManager::class.java) ?: return false
+        val capacidades = red.getNetworkCapabilities(red.activeNetwork) ?: return false
+        return capacidades.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capacidades.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 }
