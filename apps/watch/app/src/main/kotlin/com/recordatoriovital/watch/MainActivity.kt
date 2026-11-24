@@ -38,6 +38,8 @@ const val PERMISO_PULSO = "android.permission.health.READ_HEART_RATE"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Si figura activa, que de verdad esté vigilando (startForegroundService es idempotente)
+        if (com.recordatoriovital.watch.caidas.Grafo.almacen(this).activa) com.recordatoriovital.watch.caidas.ServicioCaidas.iniciar(this)
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {

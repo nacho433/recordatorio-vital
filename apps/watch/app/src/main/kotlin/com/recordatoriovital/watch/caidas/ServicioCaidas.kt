@@ -10,6 +10,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.IBinder
 import android.os.SystemClock
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,6 +33,8 @@ import kotlinx.coroutines.launch
 class ServicioCaidas : Service(), SensorEventListener {
     private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val vigilante = VigilanteDeCaidas()
+    // Calibración en el reloj (paso 14): resume cada movimiento brusco en el log (tag RV-Caidas)
+    private val diagnostico = DiagnosticoCaidas()
     private lateinit var sensores: SensorManager
 
     override fun onCreate() {
@@ -59,10 +62,15 @@ class ServicioCaidas : Service(), SensorEventListener {
 
     override fun onSensorChanged(evento: SensorEvent) {
         when (evento.sensor.type) {
-            Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT -> vigilante.alCambiarMuneca(evento.values[0] >= 1f)
+            Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT -> {
+                vigilante.alCambiarMuneca(evento.values[0] >= 1f)
+                Log.i(TAG, "muneca=${evento.values[0] >= 1f}")
+            }
             Sensor.TYPE_ACCELEROMETER -> {
                 val muestra = Muestra(RelojSensor.aMs(evento.timestamp), evento.values[0], evento.values[1], evento.values[2])
+                diagnostico.agregar(muestra)?.let { Log.i(TAG, "movimiento brusco: ${it.texto()} muneca=${vigilante.puesto}") }
                 val golpe = vigilante.alRecibir(muestra) ?: return
+                Log.i(TAG, "caida detectada (muneca=${vigilante.puesto})")
                 val instante = RelojSensor.aInstante(golpe, System.currentTimeMillis(), SystemClock.elapsedRealtime())
                 val controlador = Grafo.controlador(this)
                 if (controlador.alDetectar(instante)) Notificaciones.mostrarAlerta(this, controlador.cuentaRegresivaMs)
@@ -81,6 +89,7 @@ class ServicioCaidas : Service(), SensorEventListener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val TAG = "RV-Caidas"
         const val MUESTREO_US = 20_000 // 50 Hz
         const val LOTE_MAX_US = 3_000_000 // hasta 3 s por lote
 
