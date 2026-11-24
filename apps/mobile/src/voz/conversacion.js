@@ -55,7 +55,9 @@ export function createConversacion({ tts, stt, confirmar, registrarMetrica = asy
       if (cancelada) break;
 
       set({ fase: 'escuchando', mensaje: 'Te escucho…' });
-      const oido = await stt.escuchar({ idioma: 'es-AR', timeoutMs });
+      // el español que tiene instalado ESTE teléfono (es-AR, es-US, es-ES…), no uno fijo:
+      // en el A52 solo estaba es-US y pedir es-AR cortaba al instante (línea base)
+      const oido = await stt.escuchar({ idioma: disp.idioma, timeoutMs });
       if (cancelada) break;
       if (oido.error) {
         const motivo = oido.error === 'permiso' ? 'permiso' : 'error';

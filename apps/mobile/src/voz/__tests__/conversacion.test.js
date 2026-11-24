@@ -47,6 +47,14 @@ describe('conversación de voz', () => {
     expect(Object.keys(metrica)).not.toContain('frase'); // nunca lo dicho
   });
 
+  it('escucha en el español que tiene instalado el teléfono, no en uno fijo', async () => {
+    // A52 de la línea base: solo es-US instalado; pedir es-AR cortaba al instante
+    const d = dobles({ respuestas: [{ alternativas: ['sí'] }], disponibilidad: { disponible: true, idioma: 'es-US' } });
+    const { conv } = crear(d);
+    await conv.iniciar(FILA);
+    expect(d.stt.escuchar).toHaveBeenCalledWith(expect.objectContaining({ idioma: 'es-US' }));
+  });
+
   it('"todavía no": no confirma nada', async () => {
     const d = dobles({ respuestas: [{ alternativas: ['todavía no'] }] });
     const { conv, confirmar, registrarMetrica } = crear(d);
