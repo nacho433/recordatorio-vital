@@ -29,7 +29,7 @@ export function textoDeAlarma(fila) {
   if (fila.tipo_origen === 'medicion_presion') {
     return { title: 'Es hora de tomarte la presión', body: 'Tocá para ver cómo prepararte.' };
   }
-  return { title: 'Recordatorio de cita', body: fila.titulo ?? '' };
+  return { title: 'Recordatorio de cita', body: fila.aviso ?? fila.titulo ?? '' };
 }
 
 // Lo que suena como alarma; el resto (citas) es notificación

@@ -9,7 +9,7 @@ export { mensajeDeError } from './errores.js';
 export {
   validarRegistro, normalizarHora, validarMedicamento, fechaHoraLocalAISO, validarCita,
 } from './validaciones.js';
-export { formatearFechaCita, tituloDe, aFilaLocal, rangoDelDia, puedeConfirmarse } from './feed/mapeo.js';
+export { formatearFechaCita, tituloDe, textoAvisoCita, aFilaLocal, rangoDelDia, puedeConfirmarse } from './feed/mapeo.js';
 export { resumenDelDia } from './feed/resumen.js';
 export { RANGOS_LECTURA, validarLecturaManual, lecturaManualDesdeFormulario } from './salud/lecturaManual.js';
 export { decodificarPulsoReloj, VERSION_PULSO_RELOJ } from './salud/pulsoReloj.js';

@@ -56,6 +56,13 @@ describe('feed_cache', () => {
     expect(dia.map((f) => f.id)).toEqual(['a', 'b']);
   });
 
+  it('guarda el texto del aviso de cita (migración local v7) para avisar sin red', async () => {
+    await feedRepo.guardarVentana(db, 'u1', [fila('c', '2026-10-10T21:38:00.000Z', { tipo_origen: 'cita', aviso: 'Cardiólogo en 30 minutos (22:08).' })], VENTANA);
+    expect((await feedRepo.obtener(db, 'c')).aviso).toBe('Cardiólogo en 30 minutos (22:08).');
+    await feedRepo.guardarVentana(db, 'u1', [fila('a', '2026-10-10T11:00:00.000Z')], VENTANA);
+    expect((await feedRepo.obtener(db, 'a')).aviso).toBeNull();
+  });
+
   it('la confirmación local manda sobre lo que diga el backend', async () => {
     await feedRepo.guardarVentana(db, 'u1', [fila('a', '2026-10-10T11:00:00.000Z')], VENTANA);
     await colaRepo.encolar(db, { instancia_id: 'a', confirmado_en: '2026-10-10T11:05:00.000Z', creado_en: 'x' });

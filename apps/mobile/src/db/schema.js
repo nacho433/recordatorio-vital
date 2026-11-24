@@ -148,6 +148,9 @@ export const MIGRACIONES = [
   ALTER TABLE lecturas_pendientes_v6 RENAME TO lecturas_pendientes;
   CREATE INDEX IF NOT EXISTS idx_lecturas_pend_sync ON lecturas_pendientes (sincronizado);
   `,
+  // v7: texto del aviso de cita, calculado al bajar el feed (notificación local
+  // sin red; el servidor ya no le manda el push de la cita a la persona)
+  `ALTER TABLE feed_cache ADD COLUMN aviso TEXT;`,
 ];
 
 // Valores de confirmaciones_pendientes.sincronizado

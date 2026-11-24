@@ -21,6 +21,10 @@ const CONDICION_POR_EVENTO = {
 };
 // Condiciones que no avisan si la toma ya se confirmó (confirmación tardía o anticipada)
 const SE_CANCELA_SI_CONFIRMADA = ['toma_omitida', 'riesgo_adherencia'];
+// Avisos que la persona ya recibe como notificación LOCAL en su teléfono (sin red,
+// regla 7.2): el push a ella sería un aviso doble (línea base del A52, 2026-11-23).
+// A los acompañantes, si una regla lo pide, se les sigue mandando.
+const SOLO_LOCAL_PARA_LA_PERSONA = ['cita_proxima'];
 // La alerta proactiva es un aviso PREVIO a cualquier escalamiento: nivel 0. Así no
 // choca, en la deduplicación del log, con el aviso de toma omitida de nivel 1.
 const NIVEL_INICIAL = { riesgo_adherencia: 0 };
@@ -42,6 +46,7 @@ function createEscalationService({ authClient, pushProvider, bus, delayQueue, co
       return [];
     }
 
+    if (accion === 'notificar_usuario' && SOLO_LOCAL_PARA_LA_PERSONA.includes(condicion)) return [];
     const usuario = await authClient.getUser(payload.user_id);
     const destinatarios = await recipientsFor(accion, usuario);
     if (!destinatarios.length) {

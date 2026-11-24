@@ -77,7 +77,7 @@ describe('migración local v5 → v6', () => {
 
     await migrar(db);
 
-    expect((await db.getFirstAsync('PRAGMA user_version')).user_version).toBe(6);
+    expect((await db.getFirstAsync('PRAGMA user_version')).user_version).toBeGreaterThanOrEqual(6);
     expect((await lecturasRepo.pendientes(db)).map((l) => [l.id_origen, l.fuente])).toEqual([['manual-1', 'carga_manual']]);
     await lecturasRepo.encolar(db, { id_origen: 'shm-1', fuente: 'samsung_health_monitor', sistolica: 113, diastolica: 72, medido_en: 'x', creado_en: 'x' });
     await expect(lecturasRepo.encolar(db, { id_origen: 'x-1', fuente: 'samsung_health', sistolica: 1, diastolica: 1, medido_en: 'x', creado_en: 'x' }))

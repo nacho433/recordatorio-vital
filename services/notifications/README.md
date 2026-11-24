@@ -20,7 +20,7 @@ Consume eventos del bus, aplica las reglas de escalamiento, envía avisos push y
 | Evento | Condición | Regla global por defecto |
 |---|---|---|
 | `reminders.toma_omitida` | `toma_omitida` | `notificar_cuidadores`, sin demora, prioridad alta |
-| `reminders.cita_proxima` | `cita_proxima` | `notificar_usuario`, sin demora, prioridad normal |
+| `reminders.cita_proxima` | `cita_proxima` | **A la persona no se le manda push** (2026-11-23): ya recibe el aviso como notificación local en su teléfono, que funciona sin red ("Cardiólogo en 30 minutos (22:08) — lugar"); el push era un aviso doble. Las reglas `notificar_cuidadores` sí se envían. Avisos 24 h, 2 h y 30 min antes |
 | `health.caida_detectada` | `caida_detectada` | `notificar_cuidadores`, sin demora, prioridad **máxima** |
 | `prediction.riesgo_adherencia` | `riesgo_adherencia` | `notificar_usuario`, sin demora, prioridad normal. Alerta proactiva (Fase 7.4): "En un rato te toca tu …", **solo a la persona**, con nivel 0; no se envía si la toma ya se confirmó. La siembra la migración de datos `1700000000008` |
 | `health.tendencia_pa_riesgo` | `tendencia_pa_riesgo` | `notificar_usuario` (nivel 1) **y** `notificar_cuidadores` (nivel 2), sin demora, prioridad alta. Texto neutro: "Notamos un cambio en las mediciones de presión de … Conviene comentarlo con su médico." (desde la 6R.1 ya no menciona el reloj, porque la presión se carga a mano) Sin valores ni dirección. Lo siembra la migración de datos `1700000000009` |

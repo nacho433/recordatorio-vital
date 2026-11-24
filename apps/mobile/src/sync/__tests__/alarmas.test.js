@@ -46,6 +46,12 @@ describe('alarmas locales', () => {
     expect(cita.content.categoryIdentifier).toBeUndefined();
   });
 
+  it('el aviso local de una cita usa el texto calculado ("en 30 minutos (hh:mm) — lugar")', async () => {
+    const N = fakeNotifications();
+    await createAlarmas(N).reprogramar([fila('c1', { tipo_origen: 'cita', titulo: 'Cardiólogo — lun 23/11 22:08', aviso: 'Cardiólogo en 30 minutos (22:08) — Hospital.' })]);
+    expect(N.programadas.get(idAlarma('c1')).content).toMatchObject({ title: 'Recordatorio de cita', body: 'Cardiólogo en 30 minutos (22:08) — Hospital.' });
+  });
+
   it('reprogramar no duplica y quita lo que ya no corresponde', async () => {
     const N = fakeNotifications();
     N.programadas.set('otra-app', { identifier: 'otra-app' });

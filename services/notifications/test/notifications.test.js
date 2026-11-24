@@ -1,4 +1,5 @@
 const { test, before, beforeEach, after } = require('node:test');
+const messages = require('../src/services/messages');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const request = require('supertest');
@@ -127,29 +128,23 @@ test('escalamiento con demora: una confirmación tardía lo cancela', async () =
   assert.equal((await logOf(c.id)).length, 0);
 });
 
-test('cita próxima: avisa al propio adulto mayor', async () => {
+test('cita próxima: a la persona no le llega push (ya tiene el aviso local en el teléfono)', async () => {
   const adulto = addAdult(ctx);
   await addToken(adulto.id);
   await ctx.escalation.handleEvent(envelope(EVENTS.CITA_PROXIMA, {
     instance_id: crypto.randomUUID(), user_id: adulto.id, appointment_id: crypto.randomUUID(),
     titulo: 'Cardiólogo', categoria: 'consulta', lugar: 'Hospital Italiano',
-    fecha_hora: '2026-10-11T15:00:00Z', anticipacion_horas: 24,
+    fecha_hora: '2026-10-11T15:00:00Z', anticipacion_horas: 24, anticipacion_minutos: 1440,
   }));
-  const l = await logOf(adulto.id);
-  assert.equal(l[0].estado_entrega, 'enviado');
-  assert.equal(ctx.sends[0].cuerpo, 'Cardiólogo en 24 h (12:00) — Hospital Italiano.');
-  assert.equal(ctx.sends[0].prioridad, 'normal');
+  assert.equal((await logOf(adulto.id)).length, 0);
+  assert.equal(ctx.sends.length, 0);
 });
 
-test('cita próxima: el aviso de 30 minutos dice minutos, no "1 h"', async () => {
-  const adulto = addAdult(ctx);
-  await addToken(adulto.id);
-  await ctx.escalation.handleEvent(envelope(EVENTS.CITA_PROXIMA, {
-    instance_id: crypto.randomUUID(), user_id: adulto.id, appointment_id: crypto.randomUUID(),
-    titulo: 'Cardiólogo', categoria: 'consulta', lugar: null,
-    fecha_hora: '2026-10-11T15:00:00Z', anticipacion_horas: 1, anticipacion_minutos: 30,
-  }));
-  assert.equal(ctx.sends[0].cuerpo, 'Cardiólogo en 30 minutos (12:00).');
+test('cita próxima: el texto dice minutos para el aviso de 30, no "1 h"', () => {
+  const usuario = { id: 'u', nombre_completo: 'Rosa', zona_horaria: 'America/Argentina/Buenos_Aires' };
+  const base = { titulo: 'Cardiólogo', lugar: null, fecha_hora: '2026-10-11T15:00:00Z' };
+  assert.equal(messages.build('cita_proxima', { ...base, anticipacion_horas: 1, anticipacion_minutos: 30 }, usuario).cuerpo, 'Cardiólogo en 30 minutos (12:00).');
+  assert.equal(messages.build('cita_proxima', { ...base, anticipacion_horas: 24 }, usuario).cuerpo, 'Cardiólogo en 24 h (12:00).');
 });
 
 test('caída: máxima prioridad a todos los cuidadores, sin instancia de recordatorio', async () => {
