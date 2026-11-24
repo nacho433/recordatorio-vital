@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- El tono de alarma lo reproduce un servicio en primer plano -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application>
         <activity
@@ -33,5 +36,10 @@
         </receiver>
 
         <service android:name="expo.modules.rvalarmas.ServicioConfirmacion" android:exported="false" />
+
+        <service
+            android:name="expo.modules.rvalarmas.ServicioSonido"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
     </application>
 </manifest>

@@ -10,7 +10,9 @@ object Acciones {
 
     fun sonar(ctx: Context, id: String, ahora: Long = System.currentTimeMillis()) {
         val a = AlmacenAlarmas(ctx).leer(id) ?: return // ya respondida o cancelada
-        NotificacionAlarma.sonar(ctx, a)
+        // El sonido de alarma sale del servicio; si Android no lo deja iniciar,
+        // queda la notificación con vibración y pantalla completa
+        if (!ServicioSonido.iniciar(ctx, id)) NotificacionAlarma.sonar(ctx, a)
         Programador.programarApagado(ctx, id, ahora + PlanAlarma.DURACION_MS)
     }
 
@@ -20,6 +22,7 @@ object Acciones {
         val almacen = AlmacenAlarmas(ctx)
         val a = almacen.leer(id) ?: return
         cerrarPantalla(ctx)
+        ServicioSonido.detener(id)
         NotificacionAlarma.quitar(ctx, id)
         val siguiente = PlanAlarma.sinRespuesta(a, ahora)
         if (siguiente != null) {
@@ -36,6 +39,7 @@ object Acciones {
         val almacen = AlmacenAlarmas(ctx)
         val a = almacen.leer(id)
         Programador.cancelar(ctx, id)
+        ServicioSonido.detener(id)
         NotificacionAlarma.quitar(ctx, id)
         when (accion) {
             Accion.CONFIRMAR -> {
@@ -59,6 +63,7 @@ object Acciones {
     // La app responde por su lado (voz, medición, "Ya la tomé" en "Hoy")
     fun cancelar(ctx: Context, id: String) {
         Programador.cancelar(ctx, id)
+        ServicioSonido.detener(id)
         NotificacionAlarma.quitar(ctx, id)
         AlmacenAlarmas(ctx).quitar(id)
     }

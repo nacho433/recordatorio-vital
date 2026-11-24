@@ -6,18 +6,20 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 
-// La notificación que SUENA: categoría alarma, sonido de alarma (volumen de alarma)
-// en bucle (FLAG_INSISTENT) hasta que se responde o se corta a los 2 minutos, y
-// pantalla completa sobre el bloqueo (AlarmaActivity). Sin el permiso de pantalla
+// La notificación de la alarma: categoría alarma, vibración en bucle
+// (FLAG_INSISTENT) hasta que se responde o se corta a los 2 minutos, y pantalla
+// completa sobre el bloqueo (AlarmaActivity). El SONIDO no sale de acá: en modo
+// vibración Android callaba el sonido de la notificación (A52, 2026-11-23); lo
+// reproduce ServicioSonido con el volumen de alarma. Sin el permiso de pantalla
 // completa (Android 14+), suena igual y se ve como notificación (límite declarado).
 object NotificacionAlarma {
-    private const val CANAL_SONANDO = "rv_alarma_v1"
+    // v2: sin sonido (lo pone ServicioSonido); v1 se borra
+    private const val CANAL_SONANDO = "rv_alarma_v2"
+    private const val CANAL_VIEJO = "rv_alarma_v1"
     private const val CANAL_QUIETA = "rv_alarma_sin_respuesta_v1"
 
     fun idNotificacion(id: String) = id.hashCode()
@@ -26,15 +28,10 @@ object NotificacionAlarma {
 
     private fun crearCanales(ctx: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val sonido = RingtoneManager.getActualDefaultRingtoneUri(ctx, RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        val atributos = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
+        nm(ctx).deleteNotificationChannel(CANAL_VIEJO)
         nm(ctx).createNotificationChannel(
             NotificationChannel(CANAL_SONANDO, TextosAlarma.CANAL, NotificationManager.IMPORTANCE_HIGH).apply {
-                setSound(sonido, atributos)
+                setSound(null, null)
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -59,7 +56,12 @@ object NotificacionAlarma {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+    // Sin el servicio de sonido (Android no dejó iniciarlo): al menos vibra y se ve
     fun sonar(ctx: Context, a: Alarma) {
+        runCatching { nm(ctx).notify(idNotificacion(a.id), construir(ctx, a)) }
+    }
+
+    fun construir(ctx: Context, a: Alarma): Notification {
         crearCanales(ctx)
         val b = NotificationCompat.Builder(ctx, CANAL_SONANDO)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
@@ -75,8 +77,7 @@ object NotificacionAlarma {
         TextosAlarma.botones(a.tipo).forEach { acc ->
             b.addAction(0, TextosAlarma.texto(acc), pantalla(ctx, a.id, acc))
         }
-        val n = b.build().apply { flags = flags or Notification.FLAG_INSISTENT }
-        runCatching { nm(ctx).notify(idNotificacion(a.id), n) }
+        return b.build().apply { flags = flags or Notification.FLAG_INSISTENT }
     }
 
     // Se agotaron los sonidos: queda un recordatorio quieto, con "Ya la tomé"
