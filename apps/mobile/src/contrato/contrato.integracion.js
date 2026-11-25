@@ -10,6 +10,8 @@ import { crearDbDePrueba } from '../testing/sqlJsDb';
 import { createMotor } from '../sync/motor';
 import * as colaRepo from '../db/colaRepo';
 import { createConversacion } from '../voz/conversacion';
+import { createAgendaPorVoz } from '../voz/agendaPorVoz';
+import { crearGuardadoAgenda } from '../voz/guardarAgenda';
 
 const BASE = process.env.RV_API_URL || 'http://localhost:3000';
 jest.setTimeout(30000);
@@ -224,6 +226,36 @@ describe('contrato app ↔ backend', () => {
 
     const feed = await adulto.endpoints.feed(rosa.id, { from: rangoDelDia().desde, to: new Date(Date.now() + 48 * 3600 * 1000).toISOString() });
     expect(feed.find((i) => i.id === fila.id)).toMatchObject({ estado: 'confirmado', canal_confirmacion: 'voz' });
+  });
+
+  it('agendar por voz (5b): "cada 8 horas" llega como 3 horarios y el turno con su fecha y hora locales', async () => {
+    const voz = (frases) => {
+      const guion = frases.map((t) => ({ alternativas: [t] }));
+      return {
+        tts: { hablar: async () => {}, detener: () => {} },
+        stt: {
+          disponibilidad: async () => ({ disponible: true, idioma: 'es-US' }),
+          pedirPermiso: async () => true,
+          escuchar: async () => guion.shift() ?? { alternativas: [] },
+          cancelar: () => {},
+        },
+      };
+    };
+    const guardado = crearGuardadoAgenda({ endpoints: adulto.endpoints, userId: rosa.id });
+
+    const remedio = createAgendaPorVoz({ ...voz(['medicación', 'Ibuprofeno cada 8 horas desde las 8', 'de la mañana', 'sí']), ...guardado });
+    expect((await remedio.iniciar()).fase).toBe('guardado');
+    const ibuprofeno = (await adulto.endpoints.medications(rosa.id)).find((m) => m.nombre === 'Ibuprofeno');
+    expect(ibuprofeno.horarios.map((h) => h.hora).sort()).toEqual(['00:00', '08:00', '16:00']);
+
+    const turno = createAgendaPorVoz({ ...voz(['turno con el dentista el martes a las 10 de la mañana', 'sí']), ...guardado });
+    const fin = await turno.iniciar();
+    expect(fin.fase).toBe('guardado');
+    const citas = await adulto.endpoints.appointments(rosa.id, { from: new Date().toISOString() });
+    const dentista = citas.find((c) => c.titulo === 'Dentista');
+    const [a, m, d] = fin.datos.fecha.split('-').map(Number);
+    expect(new Date(dentista.fecha_hora).toISOString()).toBe(new Date(a, m - 1, d, 10, 0).toISOString());
+    expect(new Date(dentista.fecha_hora).getDay()).toBe(2);
   });
 
   it('métricas de voz: la conversación las encola, el motor las sube y el resumen respeta los vínculos', async () => {

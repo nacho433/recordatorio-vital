@@ -1,5 +1,164 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`estructura de la interfaz (regla 7.6) agendar_voz_confirmar: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "Agendar con la voz",
+          ],
+          "rol": "header",
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                "🎤 Te escucho…",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "hijos": [
+                "Escuché: «",
+                "sí",
+                "»",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                "Vas a agendar Enalapril, todos los días, a las 8 de la mañana. ¿Está bien?",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "Sí, guardar",
+          "hijos": [
+            {
+              "hijos": [
+                "Sí, guardar",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "No, corregir",
+          "hijos": [
+            {
+              "hijos": [
+                "No, corregir",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "Cancelar",
+          "hijos": [
+            {
+              "hijos": [
+                "Cancelar",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+      ],
+      "tipo": "View",
+    },
+  ],
+  "tipo": "RCTScrollView",
+}
+`;
+
+exports[`estructura de la interfaz (regla 7.6) agendar_voz_tipo: igual a la referencia y en los 3 niveles 1`] = `
+{
+  "hijos": [
+    {
+      "hijos": [
+        {
+          "hijos": [
+            "Agendar con la voz",
+          ],
+          "rol": "header",
+          "tipo": "Text",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                "🎤 Te escucho…",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "Medicación",
+          "hijos": [
+            {
+              "hijos": [
+                "Medicación",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "Turno",
+          "hijos": [
+            {
+              "hijos": [
+                "Turno",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+        {
+          "etiqueta": "Cancelar",
+          "hijos": [
+            {
+              "hijos": [
+                "Cancelar",
+              ],
+              "tipo": "Text",
+            },
+          ],
+          "rol": "button",
+          "tipo": "View",
+        },
+      ],
+      "tipo": "View",
+    },
+  ],
+  "tipo": "RCTScrollView",
+}
+`;
+
 exports[`estructura de la interfaz (regla 7.6) cambio_remoto: igual a la referencia y en los 3 niveles 1`] = `
 {
   "etiqueta": "Cambio de tamaño y contraste",
@@ -510,344 +669,372 @@ exports[`estructura de la interfaz (regla 7.6) hoy: igual a la referencia y en l
 {
   "hijos": [
     {
-      "tipo": "RCTRefreshControl",
+      "hijos": [
+        {
+          "tipo": "RCTRefreshControl",
+        },
+        {
+          "hijos": [
+            {
+              "hijos": [
+                "Hola, ",
+                "Rosa",
+              ],
+              "rol": "header",
+              "tipo": "Text",
+            },
+            {
+              "etiqueta": "Necesito ayuda",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Necesito ayuda",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+            {
+              "hijos": [
+                {
+                  "hijos": [
+                    "Si te caés o necesitás ayuda, tocá «Necesito ayuda». Te vamos a pedir que confirmes y avisamos a tus acompañantes.",
+                  ],
+                  "tipo": "Text",
+                },
+                {
+                  "hijos": [
+                    "¿Querés que el aviso incluya dónde estás?",
+                  ],
+                  "tipo": "Text",
+                },
+                {
+                  "hijos": [
+                    "Si pedís ayuda o el reloj detecta una caída, todos tus acompañantes ven dónde estabas en ese aviso, aunque no les hayas dado este permiso. Es una excepción por emergencia.",
+                  ],
+                  "tipo": "Text",
+                },
+                {
+                  "etiqueta": "Sí, incluir dónde estoy",
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "Sí, incluir dónde estoy",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "rol": "button",
+                  "tipo": "View",
+                },
+                {
+                  "etiqueta": "No, sin ubicación",
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "No, sin ubicación",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "rol": "button",
+                  "tipo": "View",
+                },
+              ],
+              "tipo": "View",
+            },
+            {
+              "hijos": [
+                {
+                  "hijos": [
+                    "Todavía no se pudo sincronizar. Conectate a internet para mantener tus recordatorios al día.",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "Cargar mi presión",
+              "hijos": [
+                {
+                  "hijos": [
+                    "Cargar mi presión",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "rol": "button",
+              "tipo": "View",
+            },
+            {
+              "hijos": [
+                {
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "Para que tus recordatorios suenen justo a horario, el teléfono necesita un permiso de alarmas.",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "tipo": "View",
+                },
+                {
+                  "etiqueta": "Dar permiso de alarmas",
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "Dar permiso de alarmas",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "rol": "button",
+                  "tipo": "View",
+                },
+              ],
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "Remedio Metformina 500 mg, 20:00, Pendiente",
+              "hijos": [
+                {
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "20:00",
+                      ],
+                      "tipo": "Text",
+                    },
+                    {
+                      "hijos": [
+                        "Pendiente",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "tipo": "View",
+                },
+                {
+                  "hijos": [
+                    "Remedio",
+                  ],
+                  "tipo": "Text",
+                },
+                {
+                  "hijos": [
+                    "Metformina 500 mg",
+                  ],
+                  "tipo": "Text",
+                },
+                {
+                  "etiqueta": "Confirmar que tomé Metformina 500 mg",
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "Ya la tomé",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "rol": "button",
+                  "testID": "confirmar-b",
+                  "tipo": "View",
+                },
+                {
+                  "etiqueta": "Responder con la voz si tomé Metformina 500 mg",
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "Responder con la voz",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "rol": "button",
+                  "tipo": "View",
+                },
+              ],
+              "tipo": "View",
+            },
+            {
+              "etiqueta": "Aviso de cita Cardiólogo — 15:00, 15:00, Pendiente",
+              "hijos": [
+                {
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "15:00",
+                      ],
+                      "tipo": "Text",
+                    },
+                    {
+                      "hijos": [
+                        "Pendiente",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "tipo": "View",
+                },
+                {
+                  "hijos": [
+                    "Cita",
+                  ],
+                  "tipo": "Text",
+                },
+                {
+                  "hijos": [
+                    "Cardiólogo — 15:00",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "tipo": "View",
+            },
+            {
+              "hijos": [
+                "Hechos hoy",
+              ],
+              "tipo": "Text",
+            },
+            {
+              "etiqueta": "Remedio Enalapril 10 mg, 08:00, Hecho ✓",
+              "hijos": [
+                {
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "08:00",
+                      ],
+                      "tipo": "Text",
+                    },
+                    {
+                      "hijos": [
+                        "Hecho ✓",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "tipo": "View",
+                },
+                {
+                  "hijos": [
+                    "Remedio",
+                  ],
+                  "tipo": "Text",
+                },
+                {
+                  "hijos": [
+                    "Enalapril 10 mg",
+                  ],
+                  "tipo": "Text",
+                },
+              ],
+              "tipo": "View",
+            },
+            {
+              "hijos": [
+                {
+                  "etiqueta": "Agregar remedio",
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "Agregar remedio",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "rol": "button",
+                  "tipo": "View",
+                },
+                {
+                  "etiqueta": "Agregar cita",
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "Agregar cita",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "rol": "button",
+                  "tipo": "View",
+                },
+                {
+                  "etiqueta": "Mis acompañantes",
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "Mis acompañantes",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "rol": "button",
+                  "tipo": "View",
+                },
+                {
+                  "etiqueta": "Hablar con el asistente",
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "Hablar con el asistente",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "rol": "button",
+                  "tipo": "View",
+                },
+                {
+                  "etiqueta": "Tamaño y contraste",
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "Tamaño y contraste",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "rol": "button",
+                  "tipo": "View",
+                },
+                {
+                  "etiqueta": "Salir",
+                  "hijos": [
+                    {
+                      "hijos": [
+                        "Salir",
+                      ],
+                      "tipo": "Text",
+                    },
+                  ],
+                  "rol": "button",
+                  "tipo": "View",
+                },
+              ],
+              "tipo": "View",
+            },
+          ],
+          "tipo": "View",
+        },
+      ],
+      "tipo": "RCTScrollView",
     },
     {
       "hijos": [
         {
           "hijos": [
-            "Hola, ",
-            "Rosa",
-          ],
-          "rol": "header",
-          "tipo": "Text",
-        },
-        {
-          "etiqueta": "Necesito ayuda",
-          "hijos": [
             {
-              "hijos": [
-                "Necesito ayuda",
-              ],
-              "tipo": "Text",
-            },
-          ],
-          "rol": "button",
-          "tipo": "View",
-        },
-        {
-          "hijos": [
-            {
-              "hijos": [
-                "Si te caés o necesitás ayuda, tocá «Necesito ayuda». Te vamos a pedir que confirmes y avisamos a tus acompañantes.",
-              ],
-              "tipo": "Text",
-            },
-            {
-              "hijos": [
-                "¿Querés que el aviso incluya dónde estás?",
-              ],
-              "tipo": "Text",
-            },
-            {
-              "hijos": [
-                "Si pedís ayuda o el reloj detecta una caída, todos tus acompañantes ven dónde estabas en ese aviso, aunque no les hayas dado este permiso. Es una excepción por emergencia.",
-              ],
-              "tipo": "Text",
-            },
-            {
-              "etiqueta": "Sí, incluir dónde estoy",
+              "etiqueta": "Agendar con la voz",
               "hijos": [
                 {
                   "hijos": [
-                    "Sí, incluir dónde estoy",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "tipo": "View",
-            },
-            {
-              "etiqueta": "No, sin ubicación",
-              "hijos": [
-                {
-                  "hijos": [
-                    "No, sin ubicación",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "tipo": "View",
-            },
-          ],
-          "tipo": "View",
-        },
-        {
-          "hijos": [
-            {
-              "hijos": [
-                "Todavía no se pudo sincronizar. Conectate a internet para mantener tus recordatorios al día.",
-              ],
-              "tipo": "Text",
-            },
-          ],
-          "tipo": "View",
-        },
-        {
-          "etiqueta": "Cargar mi presión",
-          "hijos": [
-            {
-              "hijos": [
-                "Cargar mi presión",
-              ],
-              "tipo": "Text",
-            },
-          ],
-          "rol": "button",
-          "tipo": "View",
-        },
-        {
-          "hijos": [
-            {
-              "hijos": [
-                {
-                  "hijos": [
-                    "Para que tus recordatorios suenen justo a horario, el teléfono necesita un permiso de alarmas.",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "tipo": "View",
-            },
-            {
-              "etiqueta": "Dar permiso de alarmas",
-              "hijos": [
-                {
-                  "hijos": [
-                    "Dar permiso de alarmas",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "tipo": "View",
-            },
-          ],
-          "tipo": "View",
-        },
-        {
-          "etiqueta": "Remedio Metformina 500 mg, 20:00, Pendiente",
-          "hijos": [
-            {
-              "hijos": [
-                {
-                  "hijos": [
-                    "20:00",
-                  ],
-                  "tipo": "Text",
-                },
-                {
-                  "hijos": [
-                    "Pendiente",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "tipo": "View",
-            },
-            {
-              "hijos": [
-                "Remedio",
-              ],
-              "tipo": "Text",
-            },
-            {
-              "hijos": [
-                "Metformina 500 mg",
-              ],
-              "tipo": "Text",
-            },
-            {
-              "etiqueta": "Confirmar que tomé Metformina 500 mg",
-              "hijos": [
-                {
-                  "hijos": [
-                    "Ya la tomé",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "testID": "confirmar-b",
-              "tipo": "View",
-            },
-            {
-              "etiqueta": "Responder con la voz si tomé Metformina 500 mg",
-              "hijos": [
-                {
-                  "hijos": [
-                    "Responder con la voz",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "tipo": "View",
-            },
-          ],
-          "tipo": "View",
-        },
-        {
-          "etiqueta": "Aviso de cita Cardiólogo — 15:00, 15:00, Pendiente",
-          "hijos": [
-            {
-              "hijos": [
-                {
-                  "hijos": [
-                    "15:00",
-                  ],
-                  "tipo": "Text",
-                },
-                {
-                  "hijos": [
-                    "Pendiente",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "tipo": "View",
-            },
-            {
-              "hijos": [
-                "Cita",
-              ],
-              "tipo": "Text",
-            },
-            {
-              "hijos": [
-                "Cardiólogo — 15:00",
-              ],
-              "tipo": "Text",
-            },
-          ],
-          "tipo": "View",
-        },
-        {
-          "hijos": [
-            "Hechos hoy",
-          ],
-          "tipo": "Text",
-        },
-        {
-          "etiqueta": "Remedio Enalapril 10 mg, 08:00, Hecho ✓",
-          "hijos": [
-            {
-              "hijos": [
-                {
-                  "hijos": [
-                    "08:00",
-                  ],
-                  "tipo": "Text",
-                },
-                {
-                  "hijos": [
-                    "Hecho ✓",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "tipo": "View",
-            },
-            {
-              "hijos": [
-                "Remedio",
-              ],
-              "tipo": "Text",
-            },
-            {
-              "hijos": [
-                "Enalapril 10 mg",
-              ],
-              "tipo": "Text",
-            },
-          ],
-          "tipo": "View",
-        },
-        {
-          "hijos": [
-            {
-              "etiqueta": "Agregar remedio",
-              "hijos": [
-                {
-                  "hijos": [
-                    "Agregar remedio",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "tipo": "View",
-            },
-            {
-              "etiqueta": "Agregar cita",
-              "hijos": [
-                {
-                  "hijos": [
-                    "Agregar cita",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "tipo": "View",
-            },
-            {
-              "etiqueta": "Mis acompañantes",
-              "hijos": [
-                {
-                  "hijos": [
-                    "Mis acompañantes",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "tipo": "View",
-            },
-            {
-              "etiqueta": "Hablar con el asistente",
-              "hijos": [
-                {
-                  "hijos": [
-                    "Hablar con el asistente",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "tipo": "View",
-            },
-            {
-              "etiqueta": "Tamaño y contraste",
-              "hijos": [
-                {
-                  "hijos": [
-                    "Tamaño y contraste",
-                  ],
-                  "tipo": "Text",
-                },
-              ],
-              "rol": "button",
-              "tipo": "View",
-            },
-            {
-              "etiqueta": "Salir",
-              "hijos": [
-                {
-                  "hijos": [
-                    "Salir",
+                    "🎤 Agendar con la voz",
                   ],
                   "tipo": "Text",
                 },
@@ -862,7 +1049,7 @@ exports[`estructura de la interfaz (regla 7.6) hoy: igual a la referencia y en l
       "tipo": "View",
     },
   ],
-  "tipo": "RCTScrollView",
+  "tipo": "View",
 }
 `;
 

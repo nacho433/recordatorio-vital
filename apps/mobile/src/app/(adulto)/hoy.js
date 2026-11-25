@@ -11,7 +11,7 @@ import { rangoDelDia } from '@rv/client';
 import { TarjetaRecordatorio } from '../../feed/TarjetaRecordatorio';
 import { EstadoSync } from '../../feed/EstadoSync';
 import { Boton, Mensaje, Parrafo, Titulo } from '../../ui/components';
-import { useEstilos } from '../../ui/tema';
+import { useEstilos, useTema } from '../../ui/tema';
 import { useMargenInferior } from '../../ui/margenes';
 import { BOTON_AYUDA_DISPONIBLE } from '../../salud/plataforma';
 import { ExplicacionAyuda } from '../../salud/ExplicacionAyuda';
@@ -19,13 +19,19 @@ import { pedirPermiso } from '../../salud/ubicacion';
 import { TarjetaSugerencia } from '../../accesibilidad/TarjetaSugerencia';
 import { TarjetaCambioRemoto } from '../../accesibilidad/TarjetaCambioRemoto';
 import { estudio } from '../../estudio';
+import { agendaPorVozDisponible } from '../../voz/agendaDisponible';
 
 // Estados de Samsung Health en los que no tiene sentido ofrecer la presión con el reloj
 const SIN_PRESION_RELOJ = ['no_disponible', 'sin_sdk', 'no_instalado'];
 
 export default function Hoy() {
   const styles = useEstilos(crearEstilos);
+  const { TOUCH_MIN } = useTema();
   const { margen } = useMargenInferior(20);
+  // Agendar con la voz (5b): botón fijo abajo, en el centro, si el teléfono reconoce la voz
+  const [agendaVoz, setAgendaVoz] = useState(false);
+  const [altoBotonVoz, setAltoBotonVoz] = useState(TOUCH_MIN);
+  const { margen: margenBarra } = useMargenInferior(0);
   const { user, signOut } = useAuth();
   const [filas, setFilas] = useState([]);
   const [estado, setEstado] = useState(null);
@@ -59,6 +65,7 @@ export default function Hoy() {
     cargar();
     debeOfrecerAlarmaExacta().then(setOfrecerAlarma).catch(() => {});
     debeOfrecerPantallaCompleta().then(setOfrecerPantalla).catch(() => {});
+    agendaPorVozDisponible().then(setAgendaVoz).catch(() => {});
     motor.estadoSamsung()
       .then((e) => setPresionReloj(!SIN_PRESION_RELOJ.includes(e)))
       .catch(() => {});
@@ -89,88 +96,103 @@ export default function Hoy() {
   const pendientes = filas.filter((f) => f.estado !== 'confirmado');
   const hechas = filas.filter((f) => f.estado === 'confirmado');
 
+  // Con el botón fijo, el final de la lista suma su alto: nunca tapa el último botón
+  const rellenoFinal = agendaVoz ? margen + altoBotonVoz + 16 : margen;
+
   return (
-    <ScrollView
-      style={styles.fondo}
-      contentContainerStyle={[styles.contenido, { paddingBottom: margen }]}
-      refreshControl={<RefreshControl refreshing={sincronizando} onRefresh={sincronizar} />}
-    >
-      <Stack.Screen options={{ title: 'Hoy' }} />
-      <Titulo>Hola, {user.nombre_completo.split(' ')[0]}</Titulo>
-      {/* Siempre a mano, arriba de todo; abre la confirmación por segundo toque */}
-      {BOTON_AYUDA_DISPONIBLE ? (
-        <Boton titulo="Necesito ayuda" variante="emergencia" onPress={() => router.push('/ayuda')} />
-      ) : null}
-      {BOTON_AYUDA_DISPONIBLE && explicarAyuda ? (
-        <ExplicacionAyuda
-          pedirPermiso={pedirPermiso}
-          onListo={async () => { await motor.marcarAyudaExplicada(); setExplicarAyuda(false); }}
-        />
-      ) : null}
-      <EstadoSync estado={estado} />
-      <TarjetaCambioRemoto
-        perfil={perfil}
-        onVolver={() => motor.elegirNivel(perfil.cambio_remoto.anterior, { ajusteManual: true })}
-        onAceptar={() => motor.descartarCambioRemoto()}
-      />
-      <TarjetaSugerencia
-        sugerencia={sugerencia}
-        onResponder={async (si) => { const s = sugerencia; setSugerencia(null); await motor.responderSugerencia(s, si); }}
-      />
-      {/* Carga manual de presión (6R.1b): en el lugar de la antigua tarjeta del reloj */}
-      <Link href="/presion" asChild><Boton titulo="Cargar mi presión" variante="secundario" /></Link>
-      {/* Presión automática (6R.5b): el agregado en los Samsung compatibles */}
-      {presionReloj ? (
-        <Link href="/presion-reloj" asChild><Boton titulo="Medir mi presión con el reloj" variante="secundario" /></Link>
-      ) : null}
-
-      {ofrecerAlarma ? (
-        <View style={styles.permiso}>
-          <Mensaje tipo="aviso">Para que tus recordatorios suenen justo a horario, el teléfono necesita un permiso de alarmas.</Mensaje>
-          <Boton
-            titulo="Dar permiso de alarmas"
-            onPress={async () => { await abrirAjusteAlarmaExacta().catch(() => {}); setOfrecerAlarma(false); }}
+    <View style={styles.fondo}>
+      <ScrollView
+        style={styles.fondo}
+        contentContainerStyle={[styles.contenido, { paddingBottom: rellenoFinal }]}
+        refreshControl={<RefreshControl refreshing={sincronizando} onRefresh={sincronizar} />}
+      >
+        <Stack.Screen options={{ title: 'Hoy' }} />
+        <Titulo>Hola, {user.nombre_completo.split(' ')[0]}</Titulo>
+        {/* Siempre a mano, arriba de todo; abre la confirmación por segundo toque */}
+        {BOTON_AYUDA_DISPONIBLE ? (
+          <Boton titulo="Necesito ayuda" variante="emergencia" onPress={() => router.push('/ayuda')} />
+        ) : null}
+        {BOTON_AYUDA_DISPONIBLE && explicarAyuda ? (
+          <ExplicacionAyuda
+            pedirPermiso={pedirPermiso}
+            onListo={async () => { await motor.marcarAyudaExplicada(); setExplicarAyuda(false); }}
           />
+        ) : null}
+        <EstadoSync estado={estado} />
+        <TarjetaCambioRemoto
+          perfil={perfil}
+          onVolver={() => motor.elegirNivel(perfil.cambio_remoto.anterior, { ajusteManual: true })}
+          onAceptar={() => motor.descartarCambioRemoto()}
+        />
+        <TarjetaSugerencia
+          sugerencia={sugerencia}
+          onResponder={async (si) => { const s = sugerencia; setSugerencia(null); await motor.responderSugerencia(s, si); }}
+        />
+        {/* Carga manual de presión (6R.1b): en el lugar de la antigua tarjeta del reloj */}
+        <Link href="/presion" asChild><Boton titulo="Cargar mi presión" variante="secundario" /></Link>
+        {/* Presión automática (6R.5b): el agregado en los Samsung compatibles */}
+        {presionReloj ? (
+          <Link href="/presion-reloj" asChild><Boton titulo="Medir mi presión con el reloj" variante="secundario" /></Link>
+        ) : null}
+
+        {ofrecerAlarma ? (
+          <View style={styles.permiso}>
+            <Mensaje tipo="aviso">Para que tus recordatorios suenen justo a horario, el teléfono necesita un permiso de alarmas.</Mensaje>
+            <Boton
+              titulo="Dar permiso de alarmas"
+              onPress={async () => { await abrirAjusteAlarmaExacta().catch(() => {}); setOfrecerAlarma(false); }}
+            />
+          </View>
+        ) : null}
+
+        {ofrecerPantalla ? (
+          <View style={styles.permiso}>
+            <Mensaje tipo="aviso">Para que la alarma de tus remedios se vea en grande aunque el teléfono esté bloqueado, hace falta un permiso más.</Mensaje>
+            <Boton
+              titulo="Dar permiso de pantalla completa"
+              onPress={async () => { await Promise.resolve(abrirAjustePantallaCompleta()).catch(() => {}); setOfrecerPantalla(false); }}
+            />
+          </View>
+        ) : null}
+
+        {filas.length === 0 ? <Parrafo>No tenés remedios ni citas para hoy.</Parrafo> : null}
+        {pendientes.map((f) => (
+          <TarjetaRecordatorio
+            key={f.id}
+            fila={f}
+            onConfirmar={(x) => motor.confirmar(x.id).then(() => estudio.terminarTarea('confirmar_toma', 1))}
+            onVoz={(x) => router.push(`/voz/${x.id}`)}
+            onGuia={(x) => router.push(`/medir-presion/${x.id}`)}
+          />
+        ))}
+        {hechas.length ? <Parrafo suave>Hechos hoy</Parrafo> : null}
+        {hechas.map((f) => <TarjetaRecordatorio key={f.id} fila={f} />)}
+
+        <View style={styles.acciones}>
+          <Link href="/medicamento-nuevo" asChild><Boton titulo="Agregar remedio" variante="secundario" /></Link>
+          <Link href="/cita-nueva" asChild><Boton titulo="Agregar cita" variante="secundario" /></Link>
+          <Link href="/vinculos" asChild><Boton titulo="Mis acompañantes" variante="secundario" /></Link>
+          <Link href="/asistente" asChild><Boton titulo="Hablar con el asistente" variante="secundario" /></Link>
+          <Link href="/accesibilidad" asChild><Boton titulo="Tamaño y contraste" variante="secundario" /></Link>
+          <Boton titulo="Salir" variante="peligro" onPress={salir} />
+        </View>
+      </ScrollView>
+      {agendaVoz ? (
+        <View pointerEvents="box-none" style={[styles.flotante, { bottom: margenBarra + 12 }]}>
+          <View style={styles.botonVoz} onLayout={(e) => setAltoBotonVoz(e.nativeEvent.layout.height)}>
+            <Boton titulo="🎤 Agendar con la voz" etiqueta="Agendar con la voz" onPress={() => router.push('/agendar-voz')} />
+          </View>
         </View>
       ) : null}
-
-      {ofrecerPantalla ? (
-        <View style={styles.permiso}>
-          <Mensaje tipo="aviso">Para que la alarma de tus remedios se vea en grande aunque el teléfono esté bloqueado, hace falta un permiso más.</Mensaje>
-          <Boton
-            titulo="Dar permiso de pantalla completa"
-            onPress={async () => { await Promise.resolve(abrirAjustePantallaCompleta()).catch(() => {}); setOfrecerPantalla(false); }}
-          />
-        </View>
-      ) : null}
-
-      {filas.length === 0 ? <Parrafo>No tenés remedios ni citas para hoy.</Parrafo> : null}
-      {pendientes.map((f) => (
-        <TarjetaRecordatorio
-          key={f.id}
-          fila={f}
-          onConfirmar={(x) => motor.confirmar(x.id).then(() => estudio.terminarTarea('confirmar_toma', 1))}
-          onVoz={(x) => router.push(`/voz/${x.id}`)}
-          onGuia={(x) => router.push(`/medir-presion/${x.id}`)}
-        />
-      ))}
-      {hechas.length ? <Parrafo suave>Hechos hoy</Parrafo> : null}
-      {hechas.map((f) => <TarjetaRecordatorio key={f.id} fila={f} />)}
-
-      <View style={styles.acciones}>
-        <Link href="/medicamento-nuevo" asChild><Boton titulo="Agregar remedio" variante="secundario" /></Link>
-        <Link href="/cita-nueva" asChild><Boton titulo="Agregar cita" variante="secundario" /></Link>
-        <Link href="/vinculos" asChild><Boton titulo="Mis acompañantes" variante="secundario" /></Link>
-        <Link href="/asistente" asChild><Boton titulo="Hablar con el asistente" variante="secundario" /></Link>
-        <Link href="/accesibilidad" asChild><Boton titulo="Tamaño y contraste" variante="secundario" /></Link>
-        <Boton titulo="Salir" variante="peligro" onPress={salir} />
-      </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const crearEstilos = ({ colors, espacio }) => StyleSheet.create({
-  fondo: { backgroundColor: colors.fondo },
+  fondo: { flex: 1, backgroundColor: colors.fondo },
+  // Mismo lugar y mismo elemento en los 3 niveles; solo crece con el tema (regla 7.6)
+  flotante: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  botonVoz: { width: '80%', maxWidth: 380, borderRadius: 16, elevation: 6, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
   contenido: { padding: 20, gap: espacio },
   acciones: { gap: espacio - 4, marginTop: 12 },
   permiso: { gap: 10 },

@@ -510,6 +510,7 @@ Decisiones:
 - Hecho: V.0 (documentación).
 - Hecho: V.1, aviso de resultado (`src/ui/aviso.js`, `AvisoProvider` en el layout raíz): verde con ✓ 1,5 s o rojo con ✗ 2 s, sin tocarlo, con anuncio al lector de pantalla; lo usan los formularios de remedio y cita (el detalle del error sigue en el formulario).
 - Hecho: V.2, intérprete de agenda en `@rv/client` (`src/voz/agenda.js`, 103 tests): tipo, remedio (horas habladas, "cada N horas" con N ∈ {4, 6, 8, 12, 24}, "N veces por día", franja suelta), cita (hoy, mañana, día de la semana, fecha con mes) y confirmación; la hora sin franja queda ambigua y se pregunta; las frecuencias en días no se admiten (el formulario tampoco); textos en `TEXTOS_AGENDA`.
+- Hecho: V.3, conversación (`apps/mobile/src/voz/agendaPorVoz.js`: tipo, datos con lo que falte, lectura y "sí"; botones que responden en cualquier paso; hasta 2 intentos y después el formulario), pantalla `/agendar-voz` con aviso verde o rojo y botón fijo "Agendar con la voz" abajo en "Hoy", solo si el teléfono reconoce la voz (mismo elemento en los 3 niveles; referencia de estructura actualizada, solo agregados); caso de contrato con el backend real.
 
 **Próximo paso:** terminar la Fase 5b y después proponer el plan de la Fase 9 (despliegue), ya habilitada por la línea base. Pendientes menores registrados: el texto "Posible caída" también para el botón de ayuda, y los botones visibles mientras la voz termina de hablar.
 

@@ -21,6 +21,7 @@ import { TarjetaCambioRemoto } from '../accesibilidad/TarjetaCambioRemoto';
 import { SelectorDeNivel } from '../accesibilidad/SelectorDeNivel';
 import { PermisoUbicacion } from '../ubicacion/PermisoUbicacion';
 import { Campo, Mensaje, Opciones } from '../ui/components';
+import { PantallaAgendarVoz } from '../app/(adulto)/agendar-voz';
 
 jest.mock('expo-router', () => {
   const { Text } = require('react-native');
@@ -34,6 +35,8 @@ jest.mock('expo-router', () => {
 
 // "Hoy" con el botón de ayuda visible (como en Android) y datos fijos
 jest.mock('../salud/plataforma', () => ({ BOTON_AYUDA_DISPONIBLE: true }));
+// "Agendar con la voz" visible (5b): el botón fijo es parte de la estructura de "Hoy"
+jest.mock('../voz/agendaDisponible', () => ({ agendaPorVozDisponible: async () => true }));
 jest.mock('../estudio', () => ({
   estudio: { iniciarTarea: jest.fn(), terminarTarea: jest.fn(), descartarTarea: jest.fn(), toqueAccidental: jest.fn(), toqueFallido: jest.fn() },
   CODIGO_PILOTO: '',
@@ -87,6 +90,17 @@ function arbol(n) {
   return nodo;
 }
 
+// Agenda por voz detenida en un paso (no habla ni escucha)
+const agendaFija = (estado) => () => ({
+  iniciar: () => new Promise(() => {}), responder: () => {}, cancelar: () => {}, getEstado: () => estado,
+  suscribir: (fn) => { fn(estado); return () => {}; },
+});
+const AGENDA_TIPO = agendaFija({ fase: 'escuchando', paso: 'tipo' });
+const AGENDA_CONFIRMAR = agendaFija({
+  fase: 'escuchando', paso: 'confirmar', tipo: 'medicacion', oido: 'sí',
+  resumen: 'Vas a agendar Enalapril, todos los días, a las 8 de la mañana. ¿Está bien?',
+});
+
 const ADULTO = { id: 'u1', rol: 'adulto_mayor', nombre_completo: 'Rosa Pérez', email: 'rosa@test.com' };
 // Estados estables: useSyncExternalStore exige el mismo objeto mientras no cambie
 const CON_SESION = { status: 'signedIn', user: ADULTO };
@@ -107,7 +121,10 @@ const nada = () => {};
 
 // Cada caso: cómo renderizar y qué texto esperar cuando terminó de cargar
 const CASOS = {
-  hoy: { ui: () => conSesion(<Hoy />), listo: 'Metformina 500 mg' },
+  hoy: { ui: () => conSesion(<Hoy />), listo: ['Metformina 500 mg', 'Agendar con la voz'] },
+  // Agendar con la voz (5b): la pregunta del tipo y la confirmación, con sus botones
+  agendar_voz_tipo: { ui: () => <PantallaAgendarVoz crearAgenda={AGENDA_TIPO} />, listo: 'Medicación' },
+  agendar_voz_confirmar: { ui: () => <PantallaAgendarVoz crearAgenda={AGENDA_CONFIRMAR} />, listo: 'Sí, guardar' },
   login: { ui: () => conSesion(<Login />, SIN_SESION), listo: 'Ingresar' },
   tarjeta_pendiente: { ui: () => <TarjetaRecordatorio fila={fila('pendiente')} onConfirmar={nada} onVoz={nada} />, listo: 'Ya la tomé' },
   tarjeta_hecha: { ui: () => <TarjetaRecordatorio fila={fila('confirmado')} />, listo: 'Hecho ✓' },
@@ -176,7 +193,8 @@ const CASOS = {
 
 async function arbolDe(caso, nivel) {
   const { toJSON, unmount } = render(conNivel(nivel, CASOS[caso].ui()));
-  await waitFor(() => expect(screen.getAllByText(CASOS[caso].listo, { exact: false }).length).toBeGreaterThan(0));
+  const listos = [].concat(CASOS[caso].listo);
+  await waitFor(() => listos.forEach((t) => expect(screen.getAllByText(t, { exact: false }).length).toBeGreaterThan(0)));
   const a = arbol(toJSON());
   unmount();
   return a;
