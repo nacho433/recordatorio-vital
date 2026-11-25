@@ -22,6 +22,7 @@ describe('aviso de resultado', () => {
     expect(screen.getByTestId('aviso-exito')).toBeTruthy();
     expect(screen.getByText('✓', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByText('Remedio agendado')).toBeTruthy();
+    expect(screen.getByText('Guardado correctamente')).toBeTruthy();
     act(() => { jest.advanceTimersByTime(DURACION_AVISO_MS.exito - 1); });
     expect(screen.queryByText('Remedio agendado')).toBeTruthy();
     act(() => { jest.advanceTimersByTime(1); });
@@ -33,6 +34,7 @@ describe('aviso de resultado', () => {
     fireEvent.press(screen.getByText('disparar'));
     expect(screen.getByTestId('aviso-error')).toBeTruthy();
     expect(screen.getByText('✗', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('Hubo un error')).toBeTruthy();
     act(() => { jest.advanceTimersByTime(1500); });
     expect(screen.queryByText('No se pudo agendar')).toBeTruthy();
     act(() => { jest.advanceTimersByTime(500); });
@@ -43,7 +45,7 @@ describe('aviso de resultado', () => {
     const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
     montar({ tipo: 'exito', texto: 'Cita agendada' });
     fireEvent.press(screen.getByText('disparar'));
-    expect(anunciar).toHaveBeenCalledWith('Cita agendada');
+    expect(anunciar).toHaveBeenCalledWith('Guardado correctamente. Cita agendada');
     anunciar.mockRestore();
   });
 

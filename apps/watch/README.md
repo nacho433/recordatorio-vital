@@ -161,7 +161,7 @@ Plan: [`docs/fase-5b-agenda-por-voz.md`](../../docs/fase-5b-agenda-por-voz.md). 
 
 | # | Paso | Resultado esperado |
 |---|---|---|
-| 0 | **Antes de compilar**, con el reloj por adb: `adb shell cmd package query-activities -a android.intent.action.MAIN com.samsung.android.shealthmonitor` y `adb shell dumpsys package com.samsung.android.shealthmonitor` | Anotar si hay una actividad **exportada** de la presión. Si la hay, declararla en `ACTIVIDAD_PRESION` (`presion/AtajoPresion.kt`) y recompilar; si no, se usa la pantalla principal |
+| 0 | **Antes de compilar**, con el reloj por adb: `adb shell cmd package query-activities -a android.intent.action.MAIN com.samsung.android.shealthmonitor` y `adb shell dumpsys package com.samsung.android.shealthmonitor` | Anotar si hay una actividad **exportada** de la presión. Si la hay, declararla en `ACTIVIDAD_PRESION` (`presion/AtajoPresion.kt`) y recompilar; si no, se usa la pantalla principal. **Resultado (2026-11-25, Watch 4):** solo `MainActivity` está exportada; la presión expone tiles y una acción de modo tienda protegida por firma → `ACTIVIDAD_PRESION = null` |
 | 1 | Abrir la app del reloj | Debajo del pulso, "Tomar presión arterial" y el aviso de medición aproximada |
 | 2 | Tocarlo | Se abre Samsung Health Monitor (en la medición, o en su pantalla principal si no hay actividad directa) |
 | 3 | Medir la presión en Samsung Health Monitor y volver con atrás | Se vuelve a la app del reloj |

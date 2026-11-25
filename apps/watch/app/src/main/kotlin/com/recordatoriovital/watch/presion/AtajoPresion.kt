@@ -15,7 +15,10 @@ package com.recordatoriovital.watch.presion
 
 const val PAQUETE_SHM = "com.samsung.android.shealthmonitor"
 
-// Actividad directa de la medición, si Samsung la exporta (null: no verificada)
+// Actividad directa de la medición, si Samsung la exporta. Verificado con adb en
+// el Galaxy Watch 4 (2026-11-25): la única actividad exportada es
+// .ui.activity.MainActivity; la presión solo expone tiles (BpTile, BpWidgetTile)
+// y una acción de modo tienda protegida por firma. Por eso queda en null.
 val ACTIVIDAD_PRESION: String? = null
 
 sealed interface Eleccion<out T> {

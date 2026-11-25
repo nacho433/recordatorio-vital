@@ -1,5 +1,7 @@
 // Intérprete de agenda por voz (Fase 5b, V.2). Frases como las que entrega el
 // reconocedor del teléfono: con números en cifras ("8:00") o en palabras.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   TIPOS, interpretarTipo, interpretarMedicacion, interpretarNombre, combinarMedicacion, completarMedicacion,
@@ -305,5 +307,22 @@ describe('textos (regla 7.1)', () => {
     for (const texto of Object.values(TEXTOS_AGENDA)) {
       expect(texto).not.toMatch(/\b(dosis|deberías|te conviene|recomiendo|miligramos)\b/i);
     }
+  });
+});
+
+// Falla de dispositivo de la 5b (2026-11-25): en el teléfono (Hermes, release)
+// una RegExp armada en tiempo de ejecución devolvía `groups` vacío. El
+// intérprete no usa grupos con nombre; los tests en Node no lo detectaban.
+describe('compatibilidad con el motor del teléfono', () => {
+  it('agenda.js no usa grupos de captura con nombre', () => {
+    const fuente = readFileSync(fileURLToPath(new URL('../src/voz/agenda.js', import.meta.url)), 'utf8');
+    expect(fuente).not.toMatch(/\(\?<[A-Za-z]/);
+    expect(fuente).not.toMatch(/\.groups\b/);
+  });
+
+  it('las horas se leen igual sin grupos con nombre', () => {
+    expect(interpretarHoras('a las 8 y media de la noche')).toEqual([{ h: 20, m: 30, ambigua: false }]);
+    expect(interpretarHoras('a las 9 menos cuarto')).toEqual([{ h: 8, m: 45, ambigua: true }]);
+    expect(interpretarHoras('20 hs')).toEqual([{ h: 20, m: 0, ambigua: false }]);
   });
 });

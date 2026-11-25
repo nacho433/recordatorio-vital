@@ -44,14 +44,21 @@ export function normalizarAgenda(texto) {
 
 // ---------------------------------------------------------------- horas
 
+// Grupos numerados, no con nombre: en el teléfono (Hermes, release) una
+// RegExp armada en tiempo de ejecución devolvía `groups` vacío y la agenda se
+// cortaba al interpretar la hora (falla de dispositivo de la 5b, 2026-11-25).
+// Los nombres van en GRUPOS_HORA, en el mismo orden que los paréntesis.
+const GRUPOS_HORA = ['pre', 'h', 'mm', 'ymin', 'menos', 'hs', 'franja', 'mediodia', 'ampm'];
 const RE_HORA = new RegExp(
-  String.raw`(?<pre>\b(?:(?:a|desde|para|tipo|empezando a|a partir de)\s+)?(?:las|la)\s+)?` +
-  String.raw`(?<![\d:])\b(?<h>\d{1,2})(?![\d.])(?::(?<mm>\d{2}))?` +
-  String.raw`(?:\s+y\s+(?<ymin>media|cuarto|\d{1,2})\b|\s+menos\s+(?<menos>cuarto|\d{1,2})\b)?` +
-  String.raw`(?<hs>\s*(?:hs|hrs|horas|hora|h)\b)?` +
-  String.raw`(?:\s+(?:de|a|por)\s+la\s+(?<franja>manana|tarde|noche|madrugada)\b|\s+(?:del|al)\s+(?<mediodia>mediodia)\b|\s+(?<ampm>a\s?m|p\s?m)\b)?`,
+  String.raw`(\b(?:(?:a|desde|para|tipo|empezando a|a partir de)\s+)?(?:las|la)\s+)?` + // pre
+  String.raw`(?<![\d:])\b(\d{1,2})(?![\d.])(?::(\d{2}))?` + // h, mm
+  String.raw`(?:\s+y\s+(media|cuarto|\d{1,2})\b|\s+menos\s+(cuarto|\d{1,2})\b)?` + // ymin, menos
+  String.raw`(\s*(?:hs|hrs|horas|hora|h)\b)?` + // hs
+  String.raw`(?:\s+(?:de|a|por)\s+la\s+(manana|tarde|noche|madrugada)\b|\s+(?:del|al)\s+(mediodia)\b|\s+(a\s?m|p\s?m)\b)?`, // franja, mediodia, ampm
   'g',
 );
+
+const gruposDeHora = (c) => Object.fromEntries(GRUPOS_HORA.map((nombre, i) => [nombre, c[i + 1]]));
 
 export const FRANJAS = ['manana', 'mediodia', 'tarde', 'noche', 'madrugada'];
 
@@ -95,7 +102,7 @@ function buscarHoras(t) {
   const horas = [];
   const tramos = [];
   for (const c of t.matchAll(RE_HORA)) {
-    const g = c.groups;
+    const g = gruposDeHora(c);
     if (!(g.pre || g.mm || g.hs || g.franja || g.mediodia || g.ampm)) continue;
     const hora = horaDeCoincidencia(g);
     if (!hora) continue;

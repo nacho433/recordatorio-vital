@@ -223,7 +223,21 @@ export function createAgendaPorVoz({ tts, stt, guardarMedicacion, guardarCita, a
     return estado;
   }
 
+  // Una falla inesperada nunca deja la pantalla trabada en "Un momento…":
+  // se corta la voz y se ofrece el formulario. En el log queda solo el tipo y
+  // el mensaje del error (nunca lo que dijo la persona).
   async function iniciar() {
+    try {
+      return await recorrer();
+    } catch (err) {
+      console.error('[agenda] falla', err?.name, err?.message, err?.stack);
+      tts.detener();
+      stt.cancelar();
+      return terminar({ fase: 'alternativa', mensaje: TEXTOS_AGENDA.alternativa });
+    }
+  }
+
+  async function recorrer() {
     cancelada = false;
     toque = null;
     set({ fase: 'preparando', mensaje: null, oido: null, resumen: null, datos: null, tipo: null, paso: 'tipo' });

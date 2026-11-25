@@ -221,3 +221,21 @@ describe('sin voz', () => {
     expect((await agenda.iniciar()).fase).toBe('no_disponible');
   });
 });
+
+describe('falla inesperada', () => {
+  it('nunca queda trabada en "Un momento…": corta la voz y ofrece el formulario', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const d = dobles({ respuestas: oir('medicación') });
+    d.stt.escuchar.mockImplementationOnce(async () => ({ alternativas: ['medicación'] }))
+      .mockImplementationOnce(async () => { throw new TypeError('x'); });
+    const { agenda, guardarMedicacion } = crear(d);
+    const fin = await agenda.iniciar();
+    expect(fin.fase).toBe('alternativa');
+    expect(fin.mensaje).toBe(TEXTOS_AGENDA.alternativa);
+    expect(d.stt.cancelar).toHaveBeenCalled();
+    expect(guardarMedicacion).not.toHaveBeenCalled();
+    // en el log, el error; nunca lo que dijo la persona
+    expect(JSON.stringify(error.mock.calls)).not.toContain('medicación');
+    error.mockRestore();
+  });
+});
