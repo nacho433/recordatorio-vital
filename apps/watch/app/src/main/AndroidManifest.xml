@@ -30,6 +30,8 @@
     <!-- Health Services vive en otra app del reloj (visibilidad de paquetes) -->
     <queries>
         <package android:name="com.google.android.wearable.healthservices" />
+        <!-- Atajo "Tomar presión arterial" (5b): abrir Samsung Health Monitor -->
+        <package android:name="com.samsung.android.shealthmonitor" />
     </queries>
 
     <application

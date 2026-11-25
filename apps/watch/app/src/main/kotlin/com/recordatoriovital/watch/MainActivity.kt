@@ -26,6 +26,7 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.recordatoriovital.watch.caidas.SeccionCaidas
+import com.recordatoriovital.watch.presion.SeccionPresion
 import com.recordatoriovital.watch.enlace.EnvioDataLayer
 import com.recordatoriovital.watch.pulso.ControladorMedicion
 import com.recordatoriovital.watch.pulso.MedidorHealthServices
@@ -47,6 +48,8 @@ class MainActivity : ComponentActivity() {
                 // consentimiento de caídas es largo)
                 ScalingLazyColumn(modifier = Modifier.padding(horizontal = 12.dp)) {
                     item { PantallaPulso() }
+                    // Atajo a Samsung Health Monitor (5b): abre la medición de la presión
+                    item { SeccionPresion() }
                     item { SeccionCaidas() }
                 }
             }
