@@ -28,7 +28,14 @@ export {
   reglaDesdeFormulario, CATEGORIAS_CITA, CONDICIONES_REGLA, ACCIONES_REGLA, MAX_DEMORA_MINUTOS,
 } from './formularios.js';
 export { interpretarRespuesta, normalizar as normalizarRespuesta, INTENCIONES } from './voz/interprete.js';
-export { TEXTOS_VOZ } from './voz/textos.js';
+export { TEXTOS_VOZ, TEXTOS_AGENDA } from './voz/textos.js';
+export {
+  TIPOS as TIPOS_AGENDA, interpretarTipo, interpretarMedicacion, interpretarNombre, combinarMedicacion,
+  completarMedicacion, aplicarFranjaMedicacion, interpretarCita, combinarCita, completarCita,
+  interpretarHoras, interpretarFecha, interpretarFranja, interpretarConfirmacion, resolverAmbigua,
+  describirMedicacion, describirCita, preguntaFranja, horaHablada, fechaHablada, normalizarAgenda,
+  FRECUENCIAS_HORAS, MAX_HORARIOS,
+} from './voz/agenda.js';
 export {
   NIVELES, NIVELES_ORDEN, esNivel, perfilDeNivel, nivelDePerfil, nivelSiguiente,
 } from './accesibilidad/niveles.js';
