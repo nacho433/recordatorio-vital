@@ -506,6 +506,9 @@ Decisiones:
 
 **Requisito previo a la Fase 9 (decisión del 2026-10-20): cumplido el 2026-11-24.** La línea base en dispositivo (Galaxy A52 con Android 13 y Galaxy Watch 4 con Wear OS 6, del 20 al 24 de noviembre) quedó **completa y en verde**: las 17 filas aprobadas, después de corregir 15 fallas que solo aparecían en el dispositivo (entre ellas, la **alarma nativa** que reemplazó a la notificación, la voz con el idioma instalado y los resultados parciales, y la **calibración del detector de caídas** con datos del reloj). Pasos no ejecutados declarados: batería de un día del reloj, reposo profundo (Doze) del teléfono y reloj con otra firma. Corrida automatizada sobre la compilación final (`6193bf6`): 1145 pruebas, todas pasan. Registro, fallas y commits en [`docs/requisito-fase-9-linea-base-dispositivo.md`](docs/requisito-fase-9-linea-base-dispositivo.md).
 
-**Próximo paso:** proponer el plan de la Fase 9 (despliegue), ya habilitada por la línea base. Pendientes menores registrados: el texto "Posible caída" también para el botón de ayuda, y los botones visibles mientras la voz termina de hablar.
+**Fase 5b (aprobada el 2026-11-25), en curso antes de la Fase 9:** agendar remedios y citas con la voz desde un botón fijo en "Hoy", aviso de resultado verde o rojo que se va solo, y "Tomar presión arterial" en el reloj, que abre Samsung Health Monitor. Siempre se lee lo entendido y se pide un "sí"; sin red no se agenda. Plan y etapas V.0 a V.5 en [`docs/fase-5b-agenda-por-voz.md`](docs/fase-5b-agenda-por-voz.md).
+- Hecho: V.0 (documentación).
+
+**Próximo paso:** terminar la Fase 5b y después proponer el plan de la Fase 9 (despliegue), ya habilitada por la línea base. Pendientes menores registrados: el texto "Posible caída" también para el botón de ayuda, y los botones visibles mientras la voz termina de hablar.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.
