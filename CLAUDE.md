@@ -508,6 +508,7 @@ Decisiones:
 
 **Fase 5b (aprobada el 2026-11-25), en curso antes de la Fase 9:** agendar remedios y citas con la voz desde un botón fijo en "Hoy", aviso de resultado verde o rojo que se va solo, y "Tomar presión arterial" en el reloj, que abre Samsung Health Monitor. Siempre se lee lo entendido y se pide un "sí"; sin red no se agenda. Plan y etapas V.0 a V.5 en [`docs/fase-5b-agenda-por-voz.md`](docs/fase-5b-agenda-por-voz.md).
 - Hecho: V.0 (documentación).
+- Hecho: V.1, aviso de resultado (`src/ui/aviso.js`, `AvisoProvider` en el layout raíz): verde con ✓ 1,5 s o rojo con ✗ 2 s, sin tocarlo, con anuncio al lector de pantalla; lo usan los formularios de remedio y cita (el detalle del error sigue en el formulario).
 
 **Próximo paso:** terminar la Fase 5b y después proponer el plan de la Fase 9 (despliegue), ya habilitada por la línea base. Pendientes menores registrados: el texto "Posible caída" también para el botón de ayuda, y los botones visibles mientras la voz termina de hablar.
 

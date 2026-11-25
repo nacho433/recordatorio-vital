@@ -69,14 +69,19 @@ jest.mock('../sync', () => {
 });
 
 // Árbol sin estilos: solo lo que define la estructura y el contenido
+// Las fechas con toLocaleString separan "a. m." con un espacio especial (U+202F o
+// U+00A0) según la versión de ICU de Node: se normaliza para que la referencia
+// no dependa del entorno
+const espacios = (t) => t.replace(/[  ]/g, ' ');
+
 function arbol(n) {
   if (n == null) return null;
-  if (typeof n === 'string' || typeof n === 'number') return String(n);
+  if (typeof n === 'string' || typeof n === 'number') return espacios(String(n));
   if (Array.isArray(n)) return n.map(arbol);
   const p = n.props ?? {};
   const nodo = { tipo: n.type };
   if (p.accessibilityRole) nodo.rol = p.accessibilityRole;
-  if (p.accessibilityLabel) nodo.etiqueta = p.accessibilityLabel;
+  if (p.accessibilityLabel) nodo.etiqueta = espacios(p.accessibilityLabel);
   if (p.testID) nodo.testID = p.testID;
   if (n.children?.length) nodo.hijos = n.children.map(arbol);
   return nodo;

@@ -4,10 +4,12 @@ import { router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
 import { mensajeDeError, fechaHoraLocalAISO, validarCita } from '@rv/client';
+import { textoDeFalla, useAviso } from '../../ui/aviso';
 import { Boton, Campo, CampoFechaHora, Mensaje, Opciones, Pantalla, Titulo } from '../../ui/components';
 
 export default function CitaNueva() {
   const { user } = useAuth();
+  const { mostrar } = useAviso();
   const [form, setForm] = useState({ categoria: 'consulta', titulo: '', lugar: '', fecha: '', hora: '' });
   const [errores, setErrores] = useState({});
   const [error, setError] = useState(null);
@@ -27,9 +29,11 @@ export default function CitaNueva() {
         ...(form.lugar.trim() && { lugar: form.lugar.trim() }),
         fecha_hora: fechaHoraLocalAISO(form.fecha, form.hora),
       });
+      mostrar({ tipo: 'exito', texto: 'Cita agendada' });
       router.back();
     } catch (err) {
       setError(mensajeDeError(err));
+      mostrar({ tipo: 'error', texto: textoDeFalla(err) });
     } finally {
       setGuardando(false);
     }

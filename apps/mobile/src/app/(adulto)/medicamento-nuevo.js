@@ -8,9 +8,11 @@ import { endpoints } from '../../services';
 import { mensajeDeError, normalizarHora, validarMedicamento } from '@rv/client';
 import { Boton, Campo, CampoFechaHora, Mensaje, Pantalla, Parrafo, Titulo } from '../../ui/components';
 import { estudio } from '../../estudio';
+import { textoDeFalla, useAviso } from '../../ui/aviso';
 
 export default function MedicamentoNuevo() {
   const { user } = useAuth();
+  const { mostrar } = useAviso();
   const [nombre, setNombre] = useState('');
   const [dosis, setDosis] = useState('');
   const [horarios, setHorarios] = useState(['08:00']);
@@ -40,9 +42,11 @@ export default function MedicamentoNuevo() {
         horarios: horarios.map((h) => ({ hora: normalizarHora(h) })),
       });
       await estudio.terminarTarea('cargar_remedio', 1);
+      mostrar({ tipo: 'exito', texto: 'Remedio agendado' });
       router.back();
     } catch (err) {
       setError(mensajeDeError(err));
+      mostrar({ tipo: 'error', texto: textoDeFalla(err) });
     } finally {
       setGuardando(false);
     }

@@ -8,6 +8,7 @@ import { auth } from '../services';
 import { TemaProvider, useTema } from '../ui/tema';
 import { useNivelAccesibilidad } from '../accesibilidad/useNivelAccesibilidad';
 import { ToquesContext } from '../ui/components';
+import { AvisoProvider } from '../ui/aviso';
 import { motor } from '../sync';
 import { estudio } from '../estudio';
 import { CapaToquesFallidos } from '../estudio/CapaToquesFallidos';
@@ -41,7 +42,10 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           {/* Instrumentación del piloto: solo cuenta los toques que nada reclama (8.2b) */}
           <CapaToquesFallidos alTocarFallido={alTocarFallido}>
-            <Navegacion />
+            {/* Aviso de resultado (5b): sobrevive a la navegación */}
+            <AvisoProvider>
+              <Navegacion />
+            </AvisoProvider>
           </CapaToquesFallidos>
         </ToquesContext.Provider>
       </TemaProvider>
