@@ -156,6 +156,18 @@ El reparto real reloj ↔ teléfono **solo se verifica en dispositivo**. El lado
 | 7 | (6R.2b) Con el teléfono vinculado, "Enviar un pulso de prueba" | Se verifica en el checklist 6R.2b de `apps/mobile/README.md`: la lectura llega a `vital_readings` como solo pulso |
 | 8 | Batería: varias mediciones en un día | El consumo no cambia de forma notable. Como no hay medición continua, se espera un impacto bajo |
 
+## Checklist del atajo a la presión (5b)
+Plan: [`docs/fase-5b-agenda-por-voz.md`](../../docs/fase-5b-agenda-por-voz.md). Requiere Samsung Health Monitor instalado y calibrado en el reloj (6R.5).
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 0 | **Antes de compilar**, con el reloj por adb: `adb shell cmd package query-activities -a android.intent.action.MAIN com.samsung.android.shealthmonitor` y `adb shell dumpsys package com.samsung.android.shealthmonitor` | Anotar si hay una actividad **exportada** de la presión. Si la hay, declararla en `ACTIVIDAD_PRESION` (`presion/AtajoPresion.kt`) y recompilar; si no, se usa la pantalla principal |
+| 1 | Abrir la app del reloj | Debajo del pulso, "Tomar presión arterial" y el aviso de medición aproximada |
+| 2 | Tocarlo | Se abre Samsung Health Monitor (en la medición, o en su pantalla principal si no hay actividad directa) |
+| 3 | Medir la presión en Samsung Health Monitor y volver con atrás | Se vuelve a la app del reloj |
+| 4 | En el teléfono, abrir "Medir mi presión con el reloj" | La medición llega por el camino de la 6R.5, con el aviso permanente de medición aproximada |
+| 5 | Desinstalar o deshabilitar Samsung Health Monitor (si se puede) y tocar el botón | "Samsung Health Monitor no está instalado en el reloj." |
+
 ## Checklist de detección de caídas (6R.3b)
 Usar un colchón o un sillón para las caídas simuladas: **nunca una caída real**.
 

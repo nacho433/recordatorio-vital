@@ -208,6 +208,29 @@ Requiere un teléfono **Android 13 o superior**, la app recompilada con `npm run
 | 9 | Desde la notificación de una toma, tocar "Responder con la voz" | Se abre la app directamente en la pantalla de voz de esa toma |
 | 10 | En el panel web, abrir el día y el reporte de la persona | "Tomada (por voz)" y "Confirmadas por voz: X de Y" |
 
+## Prueba manual de agendar con la voz y del aviso de resultado (checklist de la Fase 5b)
+
+Plan: [`docs/fase-5b-agenda-por-voz.md`](../../docs/fase-5b-agenda-por-voz.md). Requiere **recompilar** la release (pantalla nueva y botón en "Hoy"), un teléfono **Android 13 o superior** con el español del reconocedor instalado y conexión a internet (guardar va por el servidor, como el formulario).
+
+| # | Paso | Resultado esperado |
+|---|---|---|
+| 1 | Abrir "Hoy" | Abajo, en el centro, el botón fijo "🎤 Agendar con la voz"; desplazar hasta el final: no tapa "Salir" ni ningún otro botón |
+| 2 | Tocarlo | Pregunta "¿Querés agendar un turno o una medicación?", con los botones "Medicación", "Turno" y "Cancelar" |
+| 3 | Decir "medicación" | Dice "Para agendar una nueva medicación, decí el nombre de la medicación y la hora de consumo" |
+| 4 | Decir "Enalapril cada 8 horas desde las 8" | Pregunta "Las 8, ¿son de la mañana, de la tarde o de la noche?" (nunca adivina) |
+| 5 | Decir "de la mañana" | Lee "Vas a agendar Enalapril, todos los días, a las 8 de la mañana, a las 4 de la tarde y a las 12 de la noche. ¿Está bien?" y muestra el resumen con "Sí, guardar" y "No, corregir" |
+| 6 | Decir "sí" | Aviso **verde con ✓** "Remedio agendado" que se va solo en ~1,5 s, sin tocarlo; vuelve a "Hoy" y aparecen las tomas de las 16:00 y las 00:00 (las de hoy que no pasaron) |
+| 7 | Otra vez, "medicación" → "Metformina a las 9 de la noche" → "no" | Dice "De acuerdo, empecemos de nuevo" y vuelve a pedir los datos; no se guarda nada |
+| 8 | Todo junto: "turno con el dentista el martes a las 10 de la mañana" → "sí" | No vuelve a preguntar el tipo ni los datos; aviso verde "Cita agendada"; el turno figura en el panel con el martes que viene a las 10:00 |
+| 9 | "Turno" → "dentista" → (pide el día) "mañana" → (pide la hora) "a las 11" → "de la mañana" → "sí" | Pide cada dato que falta, en orden, y guarda |
+| 10 | "Medicación" → "vitamina D cada 2 días" | Dice que con la voz solo se agendan remedios de todos los días y ofrece "Cargar el remedio con el formulario" |
+| 11 | Responder dos veces algo que no se entiende | Repite la pregunta una vez y después ofrece el formulario |
+| 12 | Usar solo los botones: "Medicación", decir los datos, "Sí, guardar" | Funciona igual: los botones cortan la voz y el micrófono |
+| 13 | **Modo avión**, agendar un remedio y decir "sí" | Aviso **rojo con ✗** "Sin conexión. Probá de nuevo más tarde" (~2 s) y la voz lo dice; se queda en la pantalla con "Volver a intentar con la voz" y el formulario; no se guarda nada |
+| 14 | Formularios "Agregar remedio" y "Agregar cita": guardar uno bien y otro en modo avión | Verde "Remedio agendado" o "Cita agendada" al volver a "Hoy"; rojo "Sin conexión…" sin salir del formulario |
+| 15 | Con TalkBack activado, agendar algo | El lector anuncia el aviso ("Remedio agendado") |
+| 16 | Repetir el paso 1 en los niveles Asistido y Máximo | El botón está en el mismo lugar, más grande; no tapa nada |
+
 ## Prueba manual de tamaño y contraste (checklist de la Fase 8.1)
 
 En **Android**, con la app recompilada.
