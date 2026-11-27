@@ -3,8 +3,9 @@
 import numpy as np
 import pytest
 
-from app.ml.entrenar import (NOMBRE_MODELO, VERSION, a_matriz, cargar_modelo, dividir_por_persona, entrenar,
-                             guardar_modelo, informe, probabilidad, registrar)
+from app.ml.entrenar import (NOMBRE_MODELO, VERSION, a_matriz, bootstrap_por_persona, cargar_modelo,
+                             dividir_por_persona, entrenar, guardar_modelo, ic_diferencia, informe, metricas,
+                             metricas_rapidas, probabilidad, registrar)
 from app.ml.sinteticos import construir_dataset, generar_poblacion
 
 POR_PERFIL = 40  # 200 personas: rápido y con el mismo comportamiento que la población completa
@@ -12,7 +13,7 @@ POR_PERFIL = 40  # 200 personas: rápido y con el mismo comportamiento que la po
 
 @pytest.fixture(scope="module")
 def res():
-    return entrenar(por_perfil=POR_PERFIL)
+    return entrenar(por_perfil=POR_PERFIL, replicas_bootstrap=200)
 
 
 def test_division_por_persona_sin_fuga_y_estratificada():
@@ -67,7 +68,8 @@ def test_coeficientes_con_sentido(res):
 
 
 def test_determinista(res):
-    otra = entrenar(por_perfil=POR_PERFIL)
+    otra = entrenar(por_perfil=POR_PERFIL, replicas_bootstrap=200)
+    assert otra["bootstrap"]["ic"] == res["bootstrap"]["ic"]
     assert [c for _, c, _ in otra["coeficientes"]] == pytest.approx([c for _, c, _ in res["coeficientes"]])
 
 
@@ -111,6 +113,47 @@ def test_informe_con_calibracion_coeficientes_y_cita(res):
     assert "*Scientific Reports, 11*, 18961." in texto
     assert "Chen" not in texto
     assert "sintéticos" in texto  # regla 7.8: declara el origen de los datos
+
+
+def test_metricas_rapidas_coinciden_con_sklearn():
+    rng = np.random.default_rng(3)
+    y = rng.integers(0, 2, 500)
+    score = np.round(rng.random(500), 2)  # con empates
+    for umbral in (0.2, 0.5, 0.9):
+        assert metricas_rapidas(y, score, umbral) == pytest.approx(metricas(y, score, umbral))
+
+
+def test_bootstrap_remuestrea_personas_y_es_determinista():
+    # 3 personas con 1, 2 y 3 tomas: cada réplica junta tomas de personas enteras
+    personas = ["a", "b", "b", "c", "c", "c"]
+    y = np.array([1, 0, 1, 0, 0, 1])
+    score = np.array([0.9, 0.2, 0.7, 0.1, 0.4, 0.6])
+    b1 = bootstrap_por_persona(y, personas, {"m": score}, {"m": 0.5}, replicas=50, semilla=7)
+    b2 = bootstrap_por_persona(y, personas, {"m": score}, {"m": 0.5}, replicas=50, semilla=7)
+    assert b1["personas"] == 3 and b1["n_replicas"] == 50
+    assert b1["ic"] == b2["ic"]
+    for m in ("precision", "recall", "f1", "brier"):
+        inf, sup = b1["ic"]["m"][m]
+        assert 0 <= inf <= sup <= 1
+
+
+def test_ic_del_bootstrap_contienen_el_valor_de_prueba(res):
+    b = res["bootstrap"]
+    assert b["personas"] == res["tamanos"]["prueba"][1]
+    filas = [(f"c{i}", r["prueba"]) for i, r in enumerate(res["resultados"])] + [("final", res["elegido"]["prueba"])]
+    for clave, m in filas:
+        for k in ("precision", "recall", "f1", "auc", "brier"):
+            inf, sup = b["ic"][clave][k]
+            assert inf <= m[k] <= sup, (clave, k)
+    # Pareado: la diferencia de un candidato consigo mismo es exactamente 0
+    assert ic_diferencia(b, "c0", "c0", "f1") == (0.0, 0.0)
+
+
+def test_informe_con_intervalos(res):
+    texto = informe(res)
+    assert "## Intervalos de confianza (bootstrap por persona)" in texto
+    assert f"{res['bootstrap']['personas']} personas del grupo de prueba" in texto
+    assert "modelo final menos baseline" in texto
 
 
 def test_un_modelo_entrenado_con_python_m_se_carga_desde_otro_proceso(tmp_path):

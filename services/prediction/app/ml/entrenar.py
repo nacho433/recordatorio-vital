@@ -158,6 +158,71 @@ def metricas(y, score, umbral) -> dict:
     }
 
 
+REPLICAS_BOOTSTRAP = 2000
+METRICAS = ("precision", "recall", "f1", "auc", "brier")
+
+
+def metricas_rapidas(y, score, umbral) -> dict:
+    """Las mismas métricas que `metricas`, sin la validación de entrada de
+    scikit-learn, para las 2000 réplicas del bootstrap. Un test verifica que
+    coinciden con `metricas`. El AUC usa rangos promedio (empates como sklearn)."""
+    from scipy.stats import rankdata
+    y = np.asarray(y)
+    score = np.asarray(score, dtype=float)
+    pred = score >= umbral
+    vp = int(np.sum(pred & (y == 1)))
+    pp, positivos = int(np.sum(pred)), int(np.sum(y == 1))
+    precision = vp / pp if pp else 0.0
+    recall = vp / positivos if positivos else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    negativos = len(y) - positivos
+    rangos = rankdata(score)
+    auc = (rangos[y == 1].sum() - positivos * (positivos + 1) / 2) / (positivos * negativos) if positivos and negativos else float("nan")
+    brier = float(np.mean((np.clip(score, 0, 1) - y) ** 2))
+    return {"precision": precision, "recall": recall, "f1": f1, "auc": float(auc), "brier": brier}
+
+
+def bootstrap_por_persona(y, personas, puntajes: dict, umbrales: dict, replicas: int = REPLICAS_BOOTSTRAP,
+                          semilla: int = SEMILLA) -> dict:
+    """IC95 % por percentiles con bootstrap a nivel de PERSONA.
+
+    Se remuestrean con reemplazo las personas del grupo de prueba, no las tomas:
+    las tomas de una persona están correlacionadas, y remuestrearlas sueltas
+    estrecharía el intervalo de forma engañosa. Cada réplica toma todas las
+    tomas de cada persona sorteada (una persona sorteada dos veces cuenta dos
+    veces). El corte de cada candidato queda FIJO (el elegido en validación):
+    no se reoptimiza en cada réplica. Todas las réplicas son las mismas para
+    todos los candidatos (bootstrap pareado), así que también dan el intervalo
+    de la diferencia entre dos candidatos.
+
+    Devuelve {"ic": {candidato: {métrica: (inf, sup)}}, "replicas": {candidato: {métrica: array}},
+    "personas": n, "n_replicas": replicas}.
+    """
+    y = np.asarray(y)
+    personas = np.asarray(personas)
+    unicas, inversa = np.unique(personas, return_inverse=True)
+    orden = np.argsort(inversa, kind="stable")
+    cortes = np.cumsum(np.bincount(inversa))[:-1]
+    indices_de = np.split(orden, cortes)
+    rng = np.random.default_rng(semilla)
+    valores = {c: {m: np.empty(replicas) for m in METRICAS} for c in puntajes}
+    for r in range(replicas):
+        elegidas = rng.integers(0, len(unicas), len(unicas))
+        idx = np.concatenate([indices_de[k] for k in elegidas])
+        for c, score in puntajes.items():
+            m = metricas_rapidas(y[idx], score[idx], umbrales[c])
+            for nombre in METRICAS:
+                valores[c][nombre][r] = m[nombre]
+    ic = {c: {m: tuple(float(v) for v in np.percentile(valores[c][m], [2.5, 97.5])) for m in METRICAS} for c in puntajes}
+    return {"ic": ic, "replicas": valores, "personas": len(unicas), "n_replicas": replicas}
+
+
+def ic_diferencia(boot: dict, a: str, b: str, metrica: str) -> tuple[float, float]:
+    """IC95 % por percentiles de (a - b) con las réplicas pareadas."""
+    d = boot["replicas"][a][metrica] - boot["replicas"][b][metrica]
+    return tuple(float(v) for v in np.percentile(d, [2.5, 97.5]))
+
+
 def coeficientes(pipeline: Pipeline) -> list[tuple[str, float, float]]:
     """(variable, coeficiente, razón de odds) en el espacio preparado.
     El orden de salida de la preparación es fijo: las 2 numéricas y después
@@ -176,7 +241,7 @@ def coeficientes(pipeline: Pipeline) -> list[tuple[str, float, float]]:
 
 # --- Entrenamiento completo ---------------------------------------------------
 
-def entrenar(semilla: int = SEMILLA, por_perfil: int = POR_PERFIL) -> dict:
+def entrenar(semilla: int = SEMILLA, por_perfil: int = POR_PERFIL, replicas_bootstrap: int = REPLICAS_BOOTSTRAP) -> dict:
     filas = construir_dataset(generar_poblacion(semilla, por_perfil))
     grupos = dividir_por_persona(filas, semilla)
     (X_ent, y_ent), (X_val, y_val), (X_pru, y_pru) = (a_matriz(grupos[g]) for g in ("entrenamiento", "validacion", "prueba"))
@@ -209,6 +274,18 @@ def entrenar(semilla: int = SEMILLA, por_perfil: int = POR_PERFIL) -> dict:
             "prueba_sin_recalibrar": elegido["prueba"],
             "prueba": metricas(y_pru, platt.transformar(c.puntuar(X_pru)), umbral),
         })
+
+    # IC95 % de las métricas de prueba: bootstrap por persona, corte fijo
+    puntajes = {f"c{i}": r["candidato"].puntuar(X_pru) for i, r in enumerate(resultados)}
+    umbrales = {f"c{i}": r["umbral"] for i, r in enumerate(resultados)}
+    if elegido["calibracion"]:
+        puntajes["final"] = elegido["calibracion"].transformar(elegido["candidato"].puntuar(X_pru))
+        umbrales["final"] = elegido["umbral"]
+    else:
+        i = next(i for i, r in enumerate(resultados) if r["candidato"] is elegido["candidato"])
+        puntajes["final"], umbrales["final"] = puntajes[f"c{i}"], umbrales[f"c{i}"]
+    personas_prueba = [f["persona"] for f in grupos["prueba"]]
+    bootstrap = bootstrap_por_persona(y_pru, personas_prueba, puntajes, umbrales, replicas_bootstrap, semilla)
     return {
         "semilla": semilla,
         "tamanos": {g: (len(grupos[g]), len({f["persona"] for f in grupos[g]})) for g in grupos},
@@ -217,6 +294,7 @@ def entrenar(semilla: int = SEMILLA, por_perfil: int = POR_PERFIL) -> dict:
         "elegido": elegido,
         "baseline": resultados[0],
         "coeficientes": coeficientes(elegido["candidato"].pipeline),
+        "bootstrap": bootstrap,
     }
 
 
@@ -292,6 +370,37 @@ def informe(res: dict) -> str:
         "**La diferencia es despreciable**: con estas 4 variables, el balanceo no mejora la decisión, solo mueve el corte.",
         f"El modelo final supera al baseline en prueba: F1 {num(e['prueba']['f1'])} contra {num(res['baseline']['prueba']['f1'])}, "
         f"AUC {num(e['prueba']['auc'])} contra {num(res['baseline']['prueba']['auc'])}.",
+    ]
+    b = res["bootstrap"]
+    con_ic = lambda v, ic: f"{num(v)} [{num(ic[0])}–{num(ic[1])}]"  # noqa: E731
+    lineas += [
+        "",
+        "## Intervalos de confianza (bootstrap por persona)",
+        f"IC95 % por percentiles (2,5 y 97,5) con {b['n_replicas']} réplicas (semilla {res['semilla']}). Se remuestrean "
+        f"con reemplazo las {b['personas']} personas del grupo de prueba, no las tomas: las tomas de una persona están "
+        "correlacionadas y remuestrearlas sueltas estrecharía el intervalo. El corte de cada candidato queda fijo (el "
+        "elegido en validación); no se reoptimiza en cada réplica. AUC y Brier no dependen del corte.",
+        "",
+        "| Candidato | Precision | Recall | F1 | AUC | Brier |",
+        "|---|---|---|---|---|---|",
+    ]
+    filas_ic = [(r["candidato"].nombre, f"c{i}", r["prueba"]) for i, r in enumerate(res["resultados"])]
+    if e["calibracion"]:
+        filas_ic.append((f"**{e['candidato'].nombre}, recalibrada (Platt): modelo final**", "final", e["prueba"]))
+    for nombre, clave, m in filas_ic:
+        lineas.append(f"| {nombre} | " + " | ".join(con_ic(m[k], b["ic"][clave][k]) for k in METRICAS) + " |")
+    # Las diferencias van con 4 decimales y signo: con 3, un extremo de -0,0002 se leería "-0,000"
+    signo = lambda v: f"{v:.4f}".replace(".", ",").replace("-", "−")  # noqa: E731
+    dif = lambda a, c, k: "[" + " a ".join(signo(v) for v in ic_diferencia(b, a, c, k)) + "]"  # noqa: E731
+    lineas += [
+        "",
+        "Diferencias con las mismas réplicas (bootstrap pareado), IC95 % con 4 decimales:",
+        f"- modelo final menos baseline: F1 {dif('final', 'c0', 'f1')}, AUC {dif('final', 'c0', 'auc')};",
+        f"- con ponderación menos sin ponderación (cada una con su corte): F1 {dif('c2', 'c1', 'f1')}, "
+        f"AUC {dif('c2', 'c1', 'auc')}.",
+        "",
+        "Si el intervalo de una diferencia no incluye el 0, la diferencia no se explica solo por cuáles personas "
+        "quedaron en el grupo de prueba.",
         "",
         "## Calibración (Brier)",
         "El Brier mide qué tan cerca están las probabilidades de lo que pasó (0 es perfecto; menos es mejor). Importa porque "
