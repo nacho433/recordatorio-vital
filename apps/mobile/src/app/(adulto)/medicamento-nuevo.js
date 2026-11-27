@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
+import { motor } from '../../sync';
 import { mensajeDeError, normalizarHora, validarMedicamento } from '@rv/client';
 import { Boton, Campo, CampoFechaHora, Mensaje, Pantalla, Parrafo, Titulo } from '../../ui/components';
 import { estudio } from '../../estudio';
@@ -43,6 +44,9 @@ export default function MedicamentoNuevo() {
       });
       await estudio.terminarTarea('cargar_remedio', 1);
       mostrar({ tipo: 'exito', texto: 'Remedio agendado' });
+      // El servidor ya generó las tomas: se traen ahora, sin esperar, para que
+      // "Hoy" las muestre y sus alarmas queden programadas aunque después falte la red
+      motor.sincronizar().catch(() => {});
       router.back();
     } catch (err) {
       setError(mensajeDeError(err));

@@ -9,6 +9,7 @@ import { router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
 import { TIPOS_AGENDA } from '@rv/client';
 import { crearAgendaReal } from '../../voz';
+import { motor } from '../../sync';
 import { stt } from '../../voz/adaptadores';
 import { Boton, Mensaje, Pantalla, Titulo } from '../../ui/components';
 import { useEstilos } from '../../ui/tema';
@@ -62,6 +63,9 @@ export function PantallaAgendarVoz({ crearAgenda }) {
     if (estado.fase === ultimoAviso.current) return;
     if (estado.fase === 'guardado') {
       mostrar({ tipo: 'exito', texto: estado.tipo === TIPOS_AGENDA.CITA ? 'Cita agendada' : 'Remedio agendado' });
+      // Lo nuevo se trae ya del servidor (sin esperar): "Hoy" lo muestra y sus
+      // alarmas quedan programadas aunque después falte la red
+      motor.sincronizar().catch(() => {});
     } else if (estado.fase === 'error') {
       mostrar({ tipo: 'error', texto: textoDeFalla({ isNetwork: estado.sinConexion }) });
     }

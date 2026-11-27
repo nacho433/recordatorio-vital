@@ -231,6 +231,7 @@ Plan: [`docs/fase-5b-agenda-por-voz.md`](../../docs/fase-5b-agenda-por-voz.md). 
 | 15 | Con TalkBack activado, agendar algo | El lector anuncia el aviso ("Guardado correctamente. Remedio agendado") |
 | 16 | Repetir el paso 1 en los niveles Asistido y Máximo | El botón está en el mismo lugar, más grande; no tapa nada |
 | 17 | Turno con fecha lejana: "dentista el 10 de diciembre a las 8 de la mañana" | Lee la fecha completa y la guarda; si la fecha ya pasó este año, toma la del año siguiente; sin el mes ("el 10") pregunta el día |
+| 18 | Agendar para **hoy**, por voz y por formulario, un remedio con una hora que todavía no pasó y un turno de hoy | Al volver, la toma y el turno aparecen en "Hoy" **sin recargar a mano** (como mucho, un segundo después); con la app en segundo plano y sin red, la alarma del remedio suena igual |
 
 **Corrida en el A52 (2026-11-25):** en verde el remedio por voz ("ibuprofeno cada 8 horas desde las 8 de la mañana" → 00:00, 08:00 y 16:00), el turno por voz ("dentista el martes a las 10 de la mañana" → martes 01/12 a las 10:00, verificado en la base), los popups verde y rojo y los formularios. Dos fallas que solo aparecieron en el dispositivo, corregidas:
 - **la agenda se trababa en "Un momento…" al interpretar la hora:** en Hermes (release), la expresión de las horas armada en tiempo de ejecución devolvía `groups` vacío. Se pasó a grupos numerados, con un test que impide volver a usar grupos con nombre; además, una falla inesperada ahora ofrece el formulario en vez de trabar la pantalla;

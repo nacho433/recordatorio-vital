@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { router, Stack } from 'expo-router';
 import { useAuth } from '@rv/client/react';
 import { endpoints } from '../../services';
+import { motor } from '../../sync';
 import { mensajeDeError, fechaHoraLocalAISO, validarCita } from '@rv/client';
 import { textoDeFalla, useAviso } from '../../ui/aviso';
 import { Boton, Campo, CampoFechaHora, Mensaje, Opciones, Pantalla, Titulo } from '../../ui/components';
@@ -30,6 +31,8 @@ export default function CitaNueva() {
         fecha_hora: fechaHoraLocalAISO(form.fecha, form.hora),
       });
       mostrar({ tipo: 'exito', texto: 'Cita agendada' });
+      // Se trae ya del servidor (sin esperar): "Hoy" la muestra y su aviso queda programado
+      motor.sincronizar().catch(() => {});
       router.back();
     } catch (err) {
       setError(mensajeDeError(err));

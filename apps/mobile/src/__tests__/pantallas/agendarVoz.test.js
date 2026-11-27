@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { AvisoProvider } from '../../ui/aviso';
 import { PantallaAgendarVoz } from '../../app/(adulto)/agendar-voz';
 import { createAgendaPorVoz } from '../../voz/agendaPorVoz';
+import { motor } from '../../sync';
 
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
@@ -14,6 +15,8 @@ jest.mock('expo-router', () => ({
 
 // La conexión real (motor y gateway) no se usa: la pantalla recibe la agenda
 jest.mock('../../voz', () => ({ crearAgendaReal: jest.fn() }));
+// Al guardar se trae lo nuevo del servidor (Hoy y alarmas sin recargar a mano)
+jest.mock('../../sync', () => ({ motor: { sincronizar: jest.fn(async () => {}) } }));
 
 const AHORA = () => new Date(2026, 10, 25, 10, 0);
 
@@ -42,6 +45,7 @@ describe('agendar con la voz', () => {
     expect(screen.getByTestId('aviso-exito')).toBeTruthy();
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(guardar).toHaveBeenCalledWith({ nombre: 'Enalapril', horarios: ['08:00'] });
+    expect(motor.sincronizar).toHaveBeenCalledTimes(1);
   });
 
   it('una cita guardada dice "Cita agendada"', async () => {
@@ -55,6 +59,7 @@ describe('agendar con la voz', () => {
     montar(crear);
     expect(await screen.findByText('Sin conexión. Probá de nuevo más tarde')).toBeTruthy();
     expect(screen.getByTestId('aviso-error')).toBeTruthy();
+    expect(motor.sincronizar).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Cargar el remedio con el formulario' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Volver a intentar con la voz' })).toBeTruthy();
     // un remedio: no ofrece el formulario de turnos

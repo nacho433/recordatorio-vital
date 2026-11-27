@@ -7,6 +7,7 @@ import MedicamentoNuevo from '../../app/(adulto)/medicamento-nuevo';
 import CitaNueva from '../../app/(adulto)/cita-nueva';
 import { endpoints } from '../../services';
 import { router } from 'expo-router';
+import { motor } from '../../sync';
 
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
@@ -15,6 +16,8 @@ jest.mock('expo-router', () => ({
 jest.mock('../../services', () => ({
   endpoints: { createMedication: jest.fn(), createAppointment: jest.fn() },
 }));
+// Al guardar bien se trae lo nuevo del servidor (Hoy y alarmas sin recargar a mano)
+jest.mock('../../sync', () => ({ motor: { sincronizar: jest.fn(async () => {}) } }));
 jest.mock('../../estudio', () => ({ estudio: { iniciarTarea: jest.fn(), terminarTarea: jest.fn(async () => {}) } }));
 
 const ESTADO = { status: 'signedIn', user: { id: 'u1', rol: 'adulto_mayor' } };
@@ -35,6 +38,17 @@ describe('alta de remedio', () => {
     expect(await screen.findByText('Remedio agendado')).toBeTruthy();
     expect(screen.getByTestId('aviso-exito')).toBeTruthy();
     expect(router.back).toHaveBeenCalled();
+    expect(motor.sincronizar).toHaveBeenCalledTimes(1);
+  });
+
+  it('si la sincronización falla, igual vuelve con el aviso verde', async () => {
+    endpoints.createMedication.mockResolvedValue({ id: 'm1' });
+    motor.sincronizar.mockRejectedValueOnce(new Error('sin red'));
+    montar(<MedicamentoNuevo />);
+    fireEvent.changeText(screen.getByLabelText('Nombre del remedio'), 'Enalapril');
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Remedio agendado')).toBeTruthy();
+    expect(router.back).toHaveBeenCalled();
   });
 
   it('sin red muestra el aviso rojo y no vuelve', async () => {
@@ -45,6 +59,7 @@ describe('alta de remedio', () => {
     expect(await screen.findByText('Sin conexión. Probá de nuevo más tarde')).toBeTruthy();
     expect(screen.getByTestId('aviso-error')).toBeTruthy();
     expect(router.back).not.toHaveBeenCalled();
+    expect(motor.sincronizar).not.toHaveBeenCalled();
   });
 
   it('con datos inválidos no llama al servidor ni muestra aviso', async () => {
@@ -57,6 +72,18 @@ describe('alta de remedio', () => {
 });
 
 describe('alta de cita', () => {
+  it('al guardar muestra el aviso verde, trae la cita y vuelve', async () => {
+    endpoints.createAppointment.mockResolvedValue({ id: 'c1' });
+    montar(<CitaNueva />);
+    fireEvent.changeText(screen.getByLabelText('¿De qué es?'), 'Dentista');
+    fireEvent.changeText(screen.getByLabelText('Fecha'), '2030-01-10');
+    fireEvent.changeText(screen.getByLabelText('Hora'), '10:30');
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Cita agendada')).toBeTruthy();
+    expect(motor.sincronizar).toHaveBeenCalledTimes(1);
+    expect(router.back).toHaveBeenCalled();
+  });
+
   it('si el servidor falla muestra "No se pudo agendar"', async () => {
     endpoints.createAppointment.mockRejectedValue(new ApiError(500, 'INTERNAL', 'x'));
     montar(<CitaNueva />);
@@ -66,5 +93,6 @@ describe('alta de cita', () => {
     fireEvent.changeText(screen.getByLabelText('Hora'), '10:30');
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('No se pudo agendar')).toBeTruthy();
+    expect(motor.sincronizar).not.toHaveBeenCalled();
   });
 });
