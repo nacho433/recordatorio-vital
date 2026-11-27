@@ -237,6 +237,8 @@ Plan: [`docs/fase-5b-agenda-por-voz.md`](../../docs/fase-5b-agenda-por-voz.md). 
 - **la agenda se trababa en "Un momento…" al interpretar la hora:** en Hermes (release), la expresión de las horas armada en tiempo de ejecución devolvía `groups` vacío. Se pasó a grupos numerados, con un test que impide volver a usar grupos con nombre; además, una falla inesperada ahora ofrece el formulario en vez de trabar la pantalla;
 - **el aviso a pantalla completa quedaba tapado a medias** por la transición de la pila nativa: pasó a un popup centrado dentro de un `Modal`, con "Guardado correctamente" o "Hubo un error" y el detalle debajo.
 
+**Fila 18 en el A52 (2026-11-27):** en verde. Lo agendado para hoy, por voz y por formulario, aparece en "Hoy" sin recargar (commit `8d512e9`).
+
 ## Prueba manual de tamaño y contraste (checklist de la Fase 8.1)
 
 En **Android**, con la app recompilada.
