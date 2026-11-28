@@ -248,6 +248,13 @@ describe('contrato app ↔ backend', () => {
     const ibuprofeno = (await adulto.endpoints.medications(rosa.id)).find((m) => m.nombre === 'Ibuprofeno');
     expect(ibuprofeno.horarios.map((h) => h.hora).sort()).toEqual(['00:00', '08:00', '16:00']);
 
+    // la cantidad dicha llega al campo dosis del servidor, no al nombre
+    const conDosis = createAgendaPorVoz({ ...voz(['medicación', 'Agregá Enalapril, una pastilla, a las ocho de la mañana', 'sí']), ...guardado });
+    expect((await conDosis.iniciar()).fase).toBe('guardado');
+    const enalapril = (await adulto.endpoints.medications(rosa.id)).find((m) => m.nombre === 'Enalapril');
+    expect(enalapril).toMatchObject({ dosis: 'una pastilla' });
+    expect(enalapril.horarios.map((h) => h.hora)).toEqual(['08:00']);
+
     const turno = createAgendaPorVoz({ ...voz(['turno con el dentista el martes a las 10 de la mañana', 'sí']), ...guardado });
     const fin = await turno.iniciar();
     expect(fin.fase).toBe('guardado');

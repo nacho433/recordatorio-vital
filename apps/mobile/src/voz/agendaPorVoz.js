@@ -27,7 +27,7 @@ const ERRORES_MEDICACION = {
   demasiados_horarios: TEXTOS_AGENDA.demasiadosHorarios,
 };
 
-const BORRADOR_MEDICACION = { nombre: '', horas: [], frecuenciaH: null, error: null };
+const BORRADOR_MEDICACION = { nombre: '', dosis: '', horas: [], frecuenciaH: null, error: null };
 const BORRADOR_CITA = { titulo: '', categoria: 'consulta', fecha: null, hora: null };
 
 // "8" a secas, como respuesta a "¿A qué hora…?", es "a las 8"

@@ -177,13 +177,13 @@ function limpiarTrozo(trozo, inicio, fin) {
 }
 
 // Recupera las tildes y las mayúsculas del texto original para el nombre
-function conTildesOriginales(normalizado, original) {
+function conTildesOriginales(normalizado, original, mayuscula = true) {
   const diccionario = new Map();
   for (const palabra of String(original ?? '').split(/[^\p{L}\p{N}]+/u)) {
     if (palabra) diccionario.set(sinTildes(palabra.toLowerCase()), palabra);
   }
   const t = normalizado.split(' ').map((p) => diccionario.get(p) ?? p).join(' ');
-  return t ? t[0].toUpperCase() + t.slice(1) : t;
+  return t && mayuscula ? t[0].toUpperCase() + t.slice(1) : t;
 }
 
 function primerTrozo(t, inicio, fin) {
@@ -219,8 +219,18 @@ export const FRECUENCIAS_HORAS = [4, 6, 8, 12, 24];
 const VECES_A_HORAS = { 1: 24, una: 24, 2: 12, 3: 8, 4: 6, 6: 4 };
 export const MAX_HORARIOS = 6;
 
-const INICIO_REMEDIO = /^\s(quiero|quisiera|necesito|me tengo que|tengo que|hay que|voy a|me toca|agendame|agendar|agenda|anotame|anotar|anota|registrar|registra|una nueva|un nuevo|nueva|nuevo|tomarme|tomar|me tomo|tomo|el|la|los|las|un|una|mi|mis|remedio|medicacion|medicamento|medicina|que se llama|se llama|llamado|llamada|es|y|de|del|a|con|para)\s/;
+const INICIO_REMEDIO = /^\s(quiero|quisiera|necesito|me tengo que|tengo que|hay que|voy a|me toca|agendame|agendar|agenda|anotame|anotar|anota|agregame|agregar|agrega|cargame|cargar|carga|sumame|sumar|suma|poneme|poner|pone|recordame|registrar|registra|una nueva|un nuevo|nueva|nuevo|tomarme|tomar|me tomo|tomo|el|la|los|las|un|una|mi|mis|remedio|medicacion|medicamento|medicina|que se llama|se llama|llamado|llamada|es|y|de|del|a|con|para)\s/;
 const FIN_REMEDIO = /\s(y|a|de|del|la|las|el|los|desde|empezando|a partir de|todos los|todas las|por|para|hoy|cada|tomar|tomarlo|tomarla)\s$/;
+
+// Cantidad por toma ("una pastilla", "media pastilla", "2 comprimidos", "10 gotas"):
+// va al campo dosis tal como se dijo, sin juzgarla ni sugerirla (regla 7.1), y no
+// forma parte del nombre. La concentración ("50 mg") sigue en el nombre, como en el formulario.
+const DOSIS = /\b(una|un|media|medio|\d{1,3})\s+(pastillas?|comprimidos?|capsulas?|pildoras?|gotas?|cucharadas?|cucharaditas?|sobres?|ampollas?|inhalaciones?|disparos?|puff|unidades?)(\s+y\s+media)?\b/;
+
+function buscarDosis(t) {
+  const d = t.match(DOSIS);
+  return d ? { texto: d[0], tramo: [d.index, d.index + d[0].length] } : null;
+}
 
 // Frecuencia: "cada 8 horas", "dos veces por día"; "cada 2 días" no se admite
 function buscarFrecuencia(t) {
@@ -247,7 +257,9 @@ export function interpretarMedicacion(texto) {
   const t = normalizarAgenda(texto);
   // Primero la frecuencia ("dos veces por día"), después se descarta "todos los días"
   const frecuencia = buscarFrecuencia(t);
-  const sinFrecuencia = quitarTramos(t, frecuencia ? [frecuencia.tramo] : [])
+  const sinFrec = quitarTramos(t, frecuencia ? [frecuencia.tramo] : []);
+  const dosis = buscarDosis(sinFrec);
+  const sinFrecuencia = quitarTramos(sinFrec, dosis ? [dosis.tramo] : [])
     .replace(/\b(todos los dias|diariamente|por dia|al dia|cada dia)\b/g, ' | ');
   const encontradas = buscarHoras(sinFrecuencia);
   const sinHoras = quitarTramos(sinFrecuencia, encontradas.tramos);
@@ -256,6 +268,7 @@ export function interpretarMedicacion(texto) {
   const nombre = conTildesOriginales(primerTrozo(resto, INICIO_REMEDIO, FIN_REMEDIO), texto);
   return {
     nombre,
+    dosis: dosis ? conTildesOriginales(dosis.texto, texto, false) : '',
     horas,
     frecuenciaH: frecuencia?.frecuenciaH ?? null,
     error: frecuencia?.error ?? null,
@@ -272,6 +285,7 @@ export function interpretarNombre(texto) {
 export function combinarMedicacion(base, nuevo) {
   return {
     nombre: nuevo.nombre || base.nombre,
+    dosis: nuevo.dosis || base.dosis || '',
     horas: nuevo.horas.length ? nuevo.horas : base.horas,
     frecuenciaH: nuevo.frecuenciaH ?? base.frecuenciaH,
     error: nuevo.error ?? null,
@@ -295,7 +309,7 @@ export function completarMedicacion(b) {
     horarios = [...new Set(usadas.map(aHHMM))];
   }
   if (horarios.length > MAX_HORARIOS) return { falta: 'error', error: 'demasiados_horarios' };
-  return { falta: null, datos: { nombre: b.nombre, horarios } };
+  return { falta: null, datos: { nombre: b.nombre, ...(b.dosis ? { dosis: b.dosis } : {}), horarios } };
 }
 
 // Resuelve la hora ambigua que señaló completarMedicacion
@@ -370,7 +384,7 @@ function categoriaDe(t) {
   return 'consulta';
 }
 
-const INICIO_CITA = /^\s(quiero|quisiera|necesito|tengo que|tengo|me dieron|me toca|saque|sacar|agendame|agendar|agenda|anotame|anotar|anota|registrar|una nueva|un nuevo|nueva|nuevo|turno|cita|consulta|control|un|una|el|la|los|las|mi|con|para|al|a|de|del|y|que|es|ir)\s/;
+const INICIO_CITA = /^\s(quiero|quisiera|necesito|tengo que|tengo|me dieron|me toca|saque|sacar|agendame|agendar|agenda|anotame|anotar|anota|agregame|agregar|agrega|cargame|cargar|carga|sumame|sumar|suma|poneme|poner|pone|recordame|registrar|una nueva|un nuevo|nueva|nuevo|turno|cita|consulta|control|un|una|el|la|los|las|mi|con|para|al|a|de|del|y|que|es|ir)\s/;
 const FIN_CITA = /\s(y|a|de|del|la|las|el|los|el dia|para|con|en|que)\s$/;
 
 // Borrador de una cita: { titulo, categoria, fecha ('AAAA-MM-DD' o null), hora ({h, m, ambigua} o null) }
@@ -442,8 +456,8 @@ export function horaHablada(hhmm) {
 const enumerar = (partes) => (partes.length <= 1 ? partes.join('')
   : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`);
 
-export function describirMedicacion({ nombre, horarios }) {
-  return `Vas a agendar ${nombre}, todos los días, ${enumerar(horarios.map((h) => `a ${horaHablada(h)}`))}. ¿Está bien?`;
+export function describirMedicacion({ nombre, dosis, horarios }) {
+  return `Vas a agendar ${nombre}${dosis ? `, ${dosis}` : ''}, todos los días, ${enumerar(horarios.map((h) => `a ${horaHablada(h)}`))}. ¿Está bien?`;
 }
 
 export function fechaHablada(fecha, ahora = new Date()) {

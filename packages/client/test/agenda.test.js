@@ -122,6 +122,32 @@ describe('interpretarMedicacion', () => {
     expect(completarMedicacion(b).datos.horarios).toEqual(['08:00', '20:00']);
   });
 
+  it('la cantidad por toma va a dosis tal como se dijo, no al nombre (frase del guion del video)', () => {
+    const b = interpretarMedicacion('Agregá Enalapril, una pastilla, a las ocho de la mañana');
+    expect(b.nombre).toBe('Enalapril');
+    expect(b.dosis).toBe('una pastilla');
+    expect(completarMedicacion(b)).toEqual({ falta: null, datos: { nombre: 'Enalapril', dosis: 'una pastilla', horarios: ['08:00'] } });
+    expect(interpretarMedicacion('media pastilla de Levotiroxina a las 7 de la mañana')).toMatchObject({ nombre: 'Levotiroxina', dosis: 'media pastilla' });
+    expect(interpretarMedicacion('Losartán 50 mg dos comprimidos cada 12 horas desde las 8')).toMatchObject({ nombre: 'Losartán 50 mg', dosis: '2 comprimidos', frecuenciaH: 12 });
+    expect(interpretarMedicacion('Clonazepam 10 gotas a las 22')).toMatchObject({ nombre: 'Clonazepam', dosis: '10 gotas' });
+    expect(interpretarMedicacion('una pastilla y media de Atenolol a las 9 de la noche')).toMatchObject({ nombre: 'Atenolol', dosis: 'una pastilla y media' });
+  });
+
+  it('quita los verbos de pedido ("agregá", "cargá", "poneme")', () => {
+    expect(interpretarMedicacion('cargá Omeprazol a las 7 de la mañana').nombre).toBe('Omeprazol');
+    expect(interpretarMedicacion('poneme el Enalapril a las 8 de la noche').nombre).toBe('Enalapril');
+  });
+
+  it('sin cantidad no hay dosis, y "la pastilla de la presión" sigue siendo un nombre', () => {
+    expect(interpretarMedicacion('la pastilla de la presión a las 21')).toMatchObject({ nombre: 'Pastilla de la presión', dosis: '' });
+    expect(completarMedicacion(interpretarMedicacion('Metformina a las 8 de la noche')).datos).not.toHaveProperty('dosis');
+  });
+
+  it('la dosis dicha antes se conserva al completar los datos', () => {
+    const b = combinarMedicacion(interpretarMedicacion('Enalapril una pastilla'), interpretarMedicacion('a las 8 de la mañana'));
+    expect(completarMedicacion(b).datos).toEqual({ nombre: 'Enalapril', dosis: 'una pastilla', horarios: ['08:00'] });
+  });
+
   it('quita lo que no es nombre ("un remedio que se llama")', () => {
     expect(interpretarMedicacion('un remedio que se llama Atorvastatina a las 22').nombre).toBe('Atorvastatina');
     expect(interpretarMedicacion('la pastilla de la presión a las 21').nombre).toBe('Pastilla de la presión');
@@ -283,6 +309,11 @@ describe('lectura en voz alta', () => {
   it('describe el remedio con todos sus horarios y pide confirmación', () => {
     expect(describirMedicacion({ nombre: 'Enalapril', horarios: ['08:00', '16:00', '00:00'] }))
       .toBe('Vas a agendar Enalapril, todos los días, a las 8 de la mañana, a las 4 de la tarde y a las 12 de la noche. ¿Está bien?');
+  });
+
+  it('lee la dosis dicha en la confirmación', () => {
+    expect(describirMedicacion({ nombre: 'Enalapril', dosis: 'una pastilla', horarios: ['08:00'] }))
+      .toBe('Vas a agendar Enalapril, una pastilla, todos los días, a las 8 de la mañana. ¿Está bien?');
   });
 
   it('describe la cita con su día', () => {
