@@ -20,6 +20,7 @@ import argparse
 import math
 import os
 import random
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -480,18 +481,18 @@ def main():
 
     res = modulo.entrenar()
     ruta = modulo.guardar_modelo(res, Path(os.environ.get("MODELOS_DIR", "modelos")))
-    print(f"[entrenar] modelo guardado en {ruta}")
+    print(f"[entrenar] modelo guardado en {ruta}", file=sys.stderr)
     if not args.sin_registro and os.environ.get("DATABASE_URL"):
         import psycopg
         with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as c:
             modulo.registrar(c, res)
-        print("[entrenar] registrado en prediction.model_registry")
+        print("[entrenar] registrado en prediction.model_registry", file=sys.stderr)
     texto = modulo.informe(res)
     if args.informe == "-":
         print(texto)
     elif args.informe:
         Path(args.informe).write_text(texto, encoding="utf-8")
-        print(f"[entrenar] informe en {args.informe}")
+        print(f"[entrenar] informe en {args.informe}", file=sys.stderr)
 
 
 if __name__ == "__main__":
