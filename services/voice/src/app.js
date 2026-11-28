@@ -19,6 +19,13 @@ const interacciones = require('./data/interacciones');
 const SERVICE = 'voice';
 const MARGEN_RELOJ_MS = 5 * 60 * 1000;
 
+const HORA = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const listaTomas = z.array(z.strictObject({
+  titulo: z.string().trim().min(1).max(120),
+  hora: HORA,
+  estado: z.enum(['pendiente', 'notificado', 'confirmado', 'omitido']),
+})).max(12).default([]);
+
 const esquemas = {
   interaccion: z.strictObject({
     intencion: z.enum(['confirmar', 'negar', 'no_entendido']),
@@ -33,11 +40,16 @@ const esquemas = {
   resumen: z.object({ dias: z.coerce.number().int().min(1).max(365).default(30) }),
   asistente: z.strictObject({
     nombre: z.string().trim().max(40).optional(),
-    tomas_hoy: z.array(z.strictObject({
+    // Fecha local de la persona (la del teléfono), para que el modelo sepa qué día es hoy
+    hoy: z.iso.date().optional(),
+    tomas_hoy: listaTomas,
+    tomas_manana: listaTomas,
+    // Citas de los próximos 7 días: solo título, fecha y hora (sin notas, lugar ni ids)
+    citas: z.array(z.strictObject({
       titulo: z.string().trim().min(1).max(120),
-      hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-      estado: z.enum(['pendiente', 'notificado', 'confirmado', 'omitido']),
-    })).max(12).default([]),
+      fecha: z.iso.date(),
+      hora: HORA,
+    })).max(10).default([]),
     mensajes: z.array(z.strictObject({
       rol: z.enum(['persona', 'asistente']),
       texto: z.string().trim().min(1).max(500),
@@ -86,8 +98,8 @@ function createApp({ ahora = () => new Date(), asistente = null } = {}) {
   app.post('/voice/asistente', requireAuth, requireRole(ROLES.ADULTO_MAYOR), validate({ body: esquemas.asistente }),
     asyncHandler(async (req, res) => {
       if (!asistente) throw new AppError('SERVICE_UNAVAILABLE', 'El asistente no está disponible', 503);
-      const { nombre, tomas_hoy: tomasHoy, mensajes } = req.valid.body;
-      res.json(await asistente.responder({ userId: req.user.id, nombre, tomasHoy, mensajes }));
+      const { nombre, hoy, tomas_hoy: tomasHoy, tomas_manana: tomasManana, citas, mensajes } = req.valid.body;
+      res.json(await asistente.responder({ userId: req.user.id, nombre, hoy, tomasHoy, tomasManana, citas, mensajes }));
     }));
 
   app.use(notFoundHandler);

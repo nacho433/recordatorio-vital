@@ -6,7 +6,8 @@
 //
 // Privacidad: no se guarda el texto de las conversaciones (ni en la base ni en
 // los logs); solo un contador diario en Redis. A Claude solo viaja el nombre de
-// pila y las tomas de hoy: nunca el ID de la persona ni datos de salud.
+// pila, la fecha de hoy, las tomas de hoy y de mañana y las citas de los próximos
+// 7 días (título, fecha y hora): nunca el ID de la persona ni datos de salud.
 const Anthropic = require('@anthropic-ai/sdk');
 const { clasificar, RESPUESTAS } = require('./filtro');
 
@@ -32,14 +33,28 @@ const SISTEMA = [
   '- Ante una emergencia, indicá que toque el botón «Necesito ayuda» en la pantalla Hoy.',
   '- No podés hacer acciones en la app (confirmar tomas, cargar remedios, llamar a nadie): nunca digas que hiciste algo. Si te lo piden, explicá dónde se hace en la app.',
   '- Si no sabés algo, decilo. No inventes datos.',
-  'Podés ayudar con: qué tomas tiene hoy y a qué hora (según los datos de abajo), cómo usar la app y conversar con calidez.',
+  '- Solo conocés lo que figura en los datos de abajo: las tomas de hoy y de mañana y las citas de los próximos 7 días. Si te preguntan por algo que no está ahí (otra fecha, otro dato), decí que eso no lo podés ver y que lo revise en la app o con su acompañante. Nunca digas que algo no existe solo porque no figura en esos datos.',
+  'Podés ayudar con: qué tomas tiene hoy o mañana y a qué hora, qué citas tiene en los próximos días (según los datos de abajo), cómo usar la app y conversar con calidez.',
 ].join('\n');
 
-function contexto({ nombre, tomasHoy }) {
-  const tomas = tomasHoy.length
-    ? tomasHoy.map((t) => `- ${t.hora}: ${t.titulo} (${t.estado === 'confirmado' ? 'ya la tomó' : 'pendiente'})`).join('\n')
-    : '- No tiene tomas cargadas para hoy.';
-  return `Datos de hoy de la persona${nombre ? ` (se llama ${nombre})` : ''}:\n${tomas}`;
+// "2026-12-02" -> "miércoles 2 de diciembre". La fecha ya es local de la persona:
+// se formatea en UTC para que la zona horaria del servidor no corra el día.
+const fmtFecha = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+const fechaLarga = (iso) => fmtFecha.format(new Date(`${iso}T12:00:00Z`)).replace(',', '');
+
+const lineasTomas = (tomas, vacio) => (tomas.length
+  ? tomas.map((t) => `- ${t.hora}: ${t.titulo} (${t.estado === 'confirmado' ? 'ya la tomó' : 'pendiente'})`).join('\n')
+  : vacio);
+
+function contexto({ nombre, hoy, tomasHoy = [], tomasManana = [], citas = [] }) {
+  const partes = [`Datos de la persona${nombre ? ` (se llama ${nombre})` : ''}.`];
+  if (hoy) partes.push(`Hoy es ${fechaLarga(hoy)}.`);
+  partes.push(`Tomas de hoy:\n${lineasTomas(tomasHoy, '- No tiene tomas cargadas para hoy.')}`);
+  partes.push(`Tomas de mañana:\n${lineasTomas(tomasManana.map((t) => ({ ...t, estado: 'pendiente' })), '- No tiene tomas cargadas para mañana.')}`);
+  partes.push(`Citas de los próximos 7 días:\n${citas.length
+    ? citas.map((c) => `- ${fechaLarga(c.fecha)}, ${c.hora}: ${c.titulo}`).join('\n')
+    : '- No tiene citas cargadas en los próximos 7 días.'}`);
+  return partes.join('\n');
 }
 
 // Las vueltas de la app -> mensajes de la API. La primera tiene que ser de la persona.
@@ -62,7 +77,7 @@ function createAsistente({ anthropic, redis, ahora = () => new Date(), limiteDia
   }
 
   return {
-    async responder({ userId, nombre, tomasHoy = [], mensajes }) {
+    async responder({ userId, nombre, hoy, tomasHoy = [], tomasManana = [], citas = [], mensajes }) {
       const ultimo = mensajes[mensajes.length - 1].texto;
 
       // Capa 1: reglas. No se llama al modelo ni se cuenta en el límite.
@@ -79,7 +94,7 @@ function createAsistente({ anthropic, redis, ahora = () => new Date(), limiteDia
           model: MODELO,
           max_tokens: MAX_TOKENS,
           output_config: { effort: 'low' },
-          system: [{ type: 'text', text: SISTEMA }, { type: 'text', text: contexto({ nombre, tomasHoy }) }],
+          system: [{ type: 'text', text: SISTEMA }, { type: 'text', text: contexto({ nombre, hoy, tomasHoy, tomasManana, citas }) }],
           messages: aMensajes(mensajes),
         });
       } catch (err) {

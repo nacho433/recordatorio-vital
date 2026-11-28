@@ -276,6 +276,12 @@ Son 1000 series simuladas por escenario: 35 días de lecturas alrededor de 125/8
      - emergencias ("me caí", "no puedo respirar", "dolor de pecho") → "Usá el botón Necesito ayuda". Sin números de emergencia: fuera de alcance.
   2. **Prompt de sistema restrictivo:** no diagnostica ni sugiere dosis, deriva siempre, usa frases cortas en español rioplatense y nunca dice que hizo algo en la app (no toma acciones).
 - **Contexto mínimo:** el nombre de pila y las tomas de hoy (remedio, hora y estado), enviadas por la app desde su copia local. Nunca datos de salud cifrados.
+- **Ampliación del contexto (2026-11-28, al grabar el video):**
+  - **Problema:** al preguntar por los turnos, el asistente respondía que no había ninguno, aunque la persona tenía una cita cargada para ese día. No los veía porque no estaban en su contexto, pero no lo decía. Para una persona mayor eso es peor que no saber.
+  - **Ampliación:** además de las tomas de hoy, viajan la fecha local de hoy, las tomas de mañana (de la copia local, que cubre 48 h) y las citas de los próximos 7 días (del servidor, porque el asistente ya necesita red), hasta 10. De cada cita van solo el título, la fecha y la hora; nunca las notas, el lugar, el profesional ni ningún ID. Su sensibilidad es comparable a la del nombre de un remedio, que ya viajaba.
+  - **Si fallan las citas, falla la pregunta:** nunca se envía una lista de citas vacía que haga decir "no tenés turnos".
+  - **Prompt:** el asistente solo conoce lo que figura en esos datos. Si le preguntan por otra cosa, dice que no lo puede ver y que lo revise en la app o con su acompañante; nunca dice que algo no existe.
+  - **Filtro:** "¿qué tengo?" sigue siendo una consulta médica, pero ya no lo es cuando pregunta por la agenda ("¿qué tengo que tomar hoy?", "¿qué tengo esta semana?"). Antes esas preguntas se derivaban al médico.
 - **Modelo:**
   - `claude-haiku-5-5` con esfuerzo bajo y un máximo de 400 tokens, con el SDK oficial `@anthropic-ai/sdk`;
   - ante un rechazo (`refusal`) o una respuesta cortada (`max_tokens`), se devuelve un mensaje seguro que deriva al acompañante;

@@ -68,7 +68,9 @@ export function createEndpoints(api) {
     registrarInteraccionVoz: (interaccion) => api.post('/voice/interactions', interaccion),
     resumenVoz: (userId, dias = 30) => api.get(`/voice/users/${userId}/resumen?dias=${dias}`),
     // asistente conversacional (Fase 7.6): proxy a Claude en voice; no se guarda el texto
-    asistente: ({ nombre, tomas_hoy, mensajes }) => api.post('/voice/asistente', { nombre, tomas_hoy, mensajes }),
+    // Contexto mínimo: nombre de pila, fecha local, tomas de hoy y de mañana y citas de 7 días
+    asistente: ({ nombre, hoy, tomas_hoy, tomas_manana, citas, mensajes }) =>
+      api.post('/voice/asistente', { nombre, hoy, tomas_hoy, tomas_manana, citas, mensajes }),
     ackNotification: (id) => api.post(`/notifications/log/${id}/ack`, {}),
 
     // reglas de escalamiento (tabla notifications.escalation_rules de la Fase 2.5)

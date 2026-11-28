@@ -12,6 +12,7 @@ import * as colaRepo from '../db/colaRepo';
 import { createConversacion } from '../voz/conversacion';
 import { createAgendaPorVoz } from '../voz/agendaPorVoz';
 import { crearGuardadoAgenda } from '../voz/guardarAgenda';
+import { citasProximas, rangosAsistente } from '../asistente/contexto';
 
 const BASE = process.env.RV_API_URL || 'http://localhost:3000';
 jest.setTimeout(30000);
@@ -249,11 +250,11 @@ describe('contrato app ↔ backend', () => {
     expect(ibuprofeno.horarios.map((h) => h.hora).sort()).toEqual(['00:00', '08:00', '16:00']);
 
     // la cantidad dicha llega al campo dosis del servidor, no al nombre
-    const conDosis = createAgendaPorVoz({ ...voz(['medicación', 'Agregá Enalapril, una pastilla, a las ocho de la mañana', 'sí']), ...guardado });
+    const conDosis = createAgendaPorVoz({ ...voz(['medicación', 'Agregá Pantoprazol, una pastilla, a las ocho de la mañana', 'sí']), ...guardado });
     expect((await conDosis.iniciar()).fase).toBe('guardado');
-    const enalapril = (await adulto.endpoints.medications(rosa.id)).find((m) => m.nombre === 'Enalapril');
-    expect(enalapril).toMatchObject({ dosis: 'una pastilla' });
-    expect(enalapril.horarios.map((h) => h.hora)).toEqual(['08:00']);
+    const pantoprazol = (await adulto.endpoints.medications(rosa.id)).find((m) => m.nombre === 'Pantoprazol');
+    expect(pantoprazol).toMatchObject({ dosis: 'una pastilla' });
+    expect(pantoprazol.horarios.map((h) => h.hora)).toEqual(['08:00']);
 
     const turno = createAgendaPorVoz({ ...voz(['turno con el dentista el martes a las 10 de la mañana', 'sí']), ...guardado });
     const fin = await turno.iniciar();
@@ -747,6 +748,20 @@ describe('contrato app ↔ backend', () => {
     expect(['sin_servicio', 'modelo']).toContain(charla.origen);
     // Solo la persona: un cuidador no puede usarlo
     await expect(cuidador.endpoints.asistente({ mensajes: [{ rol: 'persona', texto: 'Hola' }] })).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('asistente (2026-11-28): una cita de hoy llega al contexto, y el gateway acepta el contexto ampliado', async () => {
+    const r = rangosAsistente();
+    const en = new Date(Date.parse(r.hoyHasta) - 5 * 60 * 1000); // hoy, 23:55 local
+    await adulto.endpoints.createAppointment(rosa.id, { categoria: 'consulta', titulo: 'Turno de contrato', fecha_hora: en.toISOString() });
+    const citas = citasProximas(await adulto.endpoints.appointments(rosa.id, { from: r.citasDesde, to: r.citasHasta }));
+    expect(citas).toContainEqual({ titulo: 'Turno de contrato', fecha: r.hoy, hora: '23:55' });
+
+    // consulta médica: el filtro responde sin llamar al modelo, pero el cuerpo pasa la validación real
+    const resp = await adulto.endpoints.asistente({
+      nombre: 'Rosa', hoy: r.hoy, tomas_hoy: [], tomas_manana: [], citas, mensajes: [{ rol: 'persona', texto: '¿Cuál es la dosis?' }],
+    });
+    expect(resp.origen).toBe('derivacion');
   });
 
   it('perfil de accesibilidad: auth acepta los 3 niveles de @rv/client y rechaza valores fuera del vocabulario', async () => {

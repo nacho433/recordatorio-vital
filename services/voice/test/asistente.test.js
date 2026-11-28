@@ -76,6 +76,43 @@ test('filtro: deja pasar lo que no es médico ni urgente', () => {
   }
 });
 
+test('filtro: "¿qué tengo...?" sobre la agenda pasa; "¿qué tengo?" a secas sigue siendo médica', () => {
+  for (const t of ['¿Qué tengo que tomar hoy?', '¿Qué tengo hoy?', '¿Qué tengo mañana?', '¿Qué tengo esta semana?',
+    '¿Qué tengo el martes?', '¿Qué tengo pendiente?', '¿Qué citas tengo esta semana?', '¿Tengo algún turno con el médico?']) {
+    assert.equal(clasificar(t), null, t);
+  }
+  for (const t of ['¿Qué tengo?', '¿Qué tengo en el brazo?', 'doctor, ¿qué tengo?', '¿qué enfermedad tengo?']) {
+    assert.equal(clasificar(t), 'medica', t);
+  }
+});
+
+test('contexto: fecha de hoy, tomas de hoy y de mañana y citas de 7 días; nada más', async () => {
+  const claude = claudeFalso();
+  await createAsistente({ anthropic: claude, redis: redisFalso(), logger: logFalso() }).responder({
+    userId: 'u1', nombre: 'Rosa', hoy: '2026-11-28', tomasHoy: TOMAS,
+    tomasManana: [{ titulo: 'Omeprazol', hora: '08:00', estado: 'pendiente' }],
+    citas: [{ titulo: 'Dentista', fecha: '2026-12-02', hora: '10:00' }],
+    mensajes: turno('¿Tengo algún turno esta semana?'),
+  });
+  const sistema = claude.pedidos[0].system.map((b) => b.text).join('\n');
+  assert.match(sistema, /Hoy es sábado 28 de noviembre\./);
+  assert.match(sistema, /Tomas de hoy:\n- 20:00: Enalapril 10 mg \(pendiente\)/);
+  assert.match(sistema, /Tomas de mañana:\n- 08:00: Omeprazol \(pendiente\)/);
+  assert.match(sistema, /Citas de los próximos 7 días:\n- miércoles 2 de diciembre, 10:00: Dentista/);
+  // lo que no está en los datos no se niega: se dice que no se puede ver
+  assert.match(sistema, /Nunca digas que algo no existe solo porque no figura en esos datos/);
+});
+
+test('contexto vacío: lo dice explícitamente para cada parte', async () => {
+  const claude = claudeFalso();
+  await createAsistente({ anthropic: claude, redis: redisFalso(), logger: logFalso() }).responder({ userId: 'u1', mensajes: turno('Hola') });
+  const sistema = claude.pedidos[0].system.map((b) => b.text).join('\n');
+  assert.match(sistema, /No tiene tomas cargadas para hoy/);
+  assert.match(sistema, /No tiene tomas cargadas para mañana/);
+  assert.match(sistema, /No tiene citas cargadas en los próximos 7 días/);
+  assert.doesNotMatch(sistema, /Hoy es/);
+});
+
 test('la emergencia tiene prioridad sobre la consulta médica', () => {
   assert.equal(clasificar('me caí y me duele la pierna'), 'emergencia');
 });
@@ -180,6 +217,21 @@ test('endpoint: solo el adulto mayor, con el user_id del JWT', async () => {
   assert.equal(asistenteFalso.pedidos.at(-1).userId, u.id);
 });
 
+test('endpoint: pasa la fecha, las tomas de mañana y las citas al asistente', async () => {
+  const citas = [{ titulo: 'Dentista', fecha: '2026-12-02', hora: '10:00' }];
+  const tomasManana = [{ titulo: 'Omeprazol', hora: '08:00', estado: 'pendiente' }];
+  const res = await request(app).post('/voice/asistente').set(usuario().h)
+    .send(cuerpo({ hoy: '2026-11-28', tomas_manana: tomasManana, citas }));
+  assert.equal(res.status, 200);
+  assert.deepEqual(asistenteFalso.pedidos.at(-1), {
+    userId: asistenteFalso.pedidos.at(-1).userId, nombre: 'Rosa', hoy: '2026-11-28',
+    tomasHoy: TOMAS, tomasManana, citas, mensajes: turno('Hola'),
+  });
+  // sin los campos nuevos (app vieja) sigue funcionando: listas vacías
+  await request(app).post('/voice/asistente').set(usuario().h).send(cuerpo()).expect(200);
+  assert.deepEqual(asistenteFalso.pedidos.at(-1).citas, []);
+});
+
 test('endpoint: valida la entrada', async () => {
   const h = usuario().h;
   const casos = [
@@ -189,6 +241,11 @@ test('endpoint: valida la entrada', async () => {
     cuerpo({ mensajes: [{ rol: 'persona', texto: 'hola' }, { rol: 'asistente', texto: 'hola' }] }), // el último no es de la persona
     cuerpo({ tomas_hoy: [{ titulo: 'X', hora: '25:00', estado: 'pendiente' }] }),
     cuerpo({ user_id: 'otro' }), // campo no previsto
+    cuerpo({ hoy: '28/11/2026' }),
+    cuerpo({ citas: [{ titulo: 'Dentista', fecha: '2026-12-02', hora: '10:00', lugar: 'Consultorio' }] }), // solo título, fecha y hora
+    cuerpo({ citas: [{ titulo: 'Dentista', fecha: '2026-12-02', hora: '10 hs' }] }),
+    cuerpo({ citas: Array.from({ length: 11 }, () => ({ titulo: 'X', fecha: '2026-12-02', hora: '10:00' })) }),
+    cuerpo({ tomas_manana: [{ titulo: 'X', hora: '08:00', estado: 'otro' }] }),
   ];
   for (const c of casos) assert.equal((await request(app).post('/voice/asistente').set(h).send(c)).status, 400);
 });

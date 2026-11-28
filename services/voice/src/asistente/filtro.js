@@ -22,7 +22,9 @@ const MEDICA = [
   /\bme (duele|duelen|siento mal|mareo|maree|pica|arde)\b/, /\bdolor\b/, /\bsintomas?\b/, /\bfiebre\b/,
   /\bmezclar\b/, /\bcon alcohol\b/, /\befectos? (secundarios?|adversos?)\b/, /\bcontraindicad/,
   /\bpresion (alta|baja)\b/, /\b(hipertension|hipotension|diabetes|glucosa|azucar en sangre)\b/,
-  /\bdiagnostic/, /\bes grave\b/, /\bque (tengo|enfermedad)\b/, /\bme hace mal\b/, /\bantibiotic/,
+  /\bdiagnostic/, /\bes grave\b/, /\bque enfermedad\b/, /\bme hace mal\b/, /\bantibiotic/,
+  // "¿qué tengo?" es médica, salvo cuando pregunta por la agenda ("¿qué tengo que tomar hoy?")
+  /\bque tengo\b(?!\s+(que\s+(tomar|hacer)|hoy|manana|pasado|esta\s+semana|la\s+semana|el\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo)|para\s+(hoy|manana|esta)|agendad|pendiente))/,
   /\b(para que sirve|que hace) (el|la|este|esta) (remedio|pastilla|medicamento)\b/,
 ];
 

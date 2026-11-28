@@ -445,7 +445,7 @@ Decisiones:
   - `POST /voice/asistente` con `@anthropic-ai/sdk` y `claude-haiku-5-5` (esfuerzo bajo, 400 tokens);
   - defensa en dos capas: filtro por reglas sin modelo para emergencias y consultas médicas, y prompt restrictivo;
   - sin guardar texto, solo un contador diario (50 por persona);
-  - a Claude solo viajan el nombre de pila y las tomas de hoy;
+  - a Claude solo viajan el nombre de pila y las tomas de hoy (ampliado el 2026-11-28: también la fecha, las tomas de mañana y las citas de 7 días con título, fecha y hora; lo que no figura, "no lo puede ver", nunca "no existe"; ver `docs/fase-7-ia.md`);
   - la clave solo en el entorno de `voice`;
   - pantalla "Asistente" en la app (multiplataforma, validada en Android), con voz opcional y llamada al acompañante sin red.
 

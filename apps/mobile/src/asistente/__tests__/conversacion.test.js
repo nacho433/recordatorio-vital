@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ApiError } from '@rv/client';
 import { Conversacion, MAX_VUELTAS } from '../Conversacion';
-import { tomasDeHoy } from '../contexto';
+import { tomasDeHoy, citasProximas, rangosAsistente } from '../contexto';
 
 function montar(props = {}) {
   const p = {
@@ -83,5 +83,33 @@ describe('contexto mínimo de la pantalla', () => {
       { id: 'i2', user_id: 'u1', tipo_origen: 'cita', titulo: 'Cardiólogo — 15:00', programado_para: new Date(2026, 9, 20, 15, 0).toISOString(), estado: 'notificado' },
     ];
     expect(tomasDeHoy(filas)).toEqual([{ titulo: 'Enalapril 10 mg', hora: '20:00', estado: 'pendiente' }]);
+  });
+
+  it('citas próximas: solo título, fecha local y hora, ordenadas y sin canceladas', () => {
+    const citas = [
+      { id: 'c2', user_id: 'u1', titulo: 'Dentista', fecha_hora: new Date(2026, 11, 2, 10, 0).toISOString(), estado: 'agendada', lugar: 'Consultorio', notas: 'llevar estudios' },
+      { id: 'c1', user_id: 'u1', titulo: 'Cardiólogo', fecha_hora: new Date(2026, 10, 28, 23, 30).toISOString(), estado: 'agendada' },
+      { id: 'c3', user_id: 'u1', titulo: 'Análisis', fecha_hora: new Date(2026, 10, 30, 8, 0).toISOString(), estado: 'cancelada' },
+    ];
+    expect(citasProximas(citas)).toEqual([
+      { titulo: 'Cardiólogo', fecha: '2026-11-28', hora: '23:30' },
+      { titulo: 'Dentista', fecha: '2026-12-02', hora: '10:00' },
+    ]);
+  });
+
+  it('rangos: hoy, mañana y 7 días desde el inicio de hoy, con la fecha local', () => {
+    const r = rangosAsistente(new Date(2026, 10, 28, 23, 50));
+    expect(r.hoy).toBe('2026-11-28');
+    expect(r.hoyDesde).toBe(new Date(2026, 10, 28).toISOString());
+    expect(r.mananaDesde).toBe(new Date(2026, 10, 29).toISOString());
+    expect(r.mananaHasta).toBe(new Date(2026, 10, 30).toISOString());
+    expect(r.citasHasta).toBe(new Date(2026, 11, 6).toISOString());
+  });
+
+  it('manda todo el contexto que arma la pantalla, no solo las tomas de hoy', async () => {
+    const ctx = { nombre: 'Rosa', hoy: '2026-11-28', tomas_hoy: [], tomas_manana: [], citas: [{ titulo: 'Dentista', fecha: '2026-11-28', hora: '18:00' }] };
+    const p = montar({ contexto: jest.fn(async () => ctx) });
+    await decir('¿Tengo algún turno hoy?');
+    await waitFor(() => expect(p.enviar).toHaveBeenCalledWith({ ...ctx, mensajes: [{ rol: 'persona', texto: '¿Tengo algún turno hoy?' }] }));
   });
 });

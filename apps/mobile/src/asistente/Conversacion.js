@@ -38,8 +38,8 @@ export function Conversacion({ enviar, contexto, hablar, detener, acompanantes, 
     setError(null);
     detener?.();
     try {
-      const { nombre, tomas_hoy } = await contexto();
-      const { respuesta } = await enviar({ nombre, tomas_hoy, mensajes: historial.slice(-MAX_VUELTAS) });
+      const datos = await contexto();
+      const { respuesta } = await enviar({ ...datos, mensajes: historial.slice(-MAX_VUELTAS) });
       setSinRed(false);
       setMensajes([...historial, { rol: 'asistente', texto: respuesta }]);
       if (enVoz === 'si') hablar(respuesta);
