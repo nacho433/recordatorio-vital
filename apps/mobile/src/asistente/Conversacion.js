@@ -15,6 +15,20 @@ export const MAX_VUELTAS = 6;
 export const MAX_CARACTERES = 500;
 const BIENVENIDA = '¡Hola! Puedo contarte qué remedios tenés hoy y ayudarte con la app. Para dudas de salud, lo mejor es tu médico.';
 
+// Lo que se lee en voz alta: sin viñetas ("- ", "• ", "1. "), asteriscos ni
+// numerales de formato, que la voz lee como "menos", "asterisco"...
+export function textoParaVoz(texto) {
+  return String(texto ?? '')
+    .split('\n')
+    .map((l) => l.replace(/^\s*(?:[-–—•*+]|\d{1,2}[.)])\s+/, '').trim())
+    .filter(Boolean)
+    .map((l) => (/[.!?:;,]$/.test(l) ? l : `${l}.`))
+    .join(' ')
+    .replace(/[*_#`]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function Conversacion({ enviar, contexto, hablar, detener, acompanantes, llamar }) {
   const styles = useEstilos(crearEstilos);
   const { colors } = useTema();
@@ -42,7 +56,7 @@ export function Conversacion({ enviar, contexto, hablar, detener, acompanantes, 
       const { respuesta } = await enviar({ ...datos, mensajes: historial.slice(-MAX_VUELTAS) });
       setSinRed(false);
       setMensajes([...historial, { rol: 'asistente', texto: respuesta }]);
-      if (enVoz === 'si') hablar(respuesta);
+      if (enVoz === 'si') hablar(textoParaVoz(respuesta));
     } catch (err) {
       if (err?.isNetwork) {
         setSinRed(true);

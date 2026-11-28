@@ -101,6 +101,8 @@ test('contexto: fecha de hoy, tomas de hoy y de mañana y citas de 7 días; nada
   assert.match(sistema, /Citas de los próximos 7 días:\n- miércoles 2 de diciembre, 10:00: Dentista/);
   // lo que no está en los datos no se niega: se dice que no se puede ver
   assert.match(sistema, /Nunca digas que algo no existe solo porque no figura en esos datos/);
+  // se lee en voz alta: texto plano, sin viñetas
+  assert.match(sistema, /sin listas, viñetas, guiones/);
 });
 
 test('contexto vacío: lo dice explícitamente para cada parte', async () => {

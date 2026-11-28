@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ApiError } from '@rv/client';
-import { Conversacion, MAX_VUELTAS } from '../Conversacion';
+import { Conversacion, MAX_VUELTAS, textoParaVoz } from '../Conversacion';
 import { tomasDeHoy, citasProximas, rangosAsistente } from '../contexto';
 
 function montar(props = {}) {
@@ -40,6 +40,23 @@ describe('conversación con el asistente', () => {
     fireEvent.press(screen.getByRole('radio', { name: 'Sí' }));
     await decir('Hola');
     await waitFor(() => expect(p.hablar).toHaveBeenCalledWith('Hoy te toca el Enalapril a las 20:00.'));
+  });
+
+  it('en voz alta no lee las viñetas ni el formato (decía "menos a las 8:00")', async () => {
+    const respuesta = 'Rosa, hoy tenés que tomar estos remedios:\n\n- A las 08:00: Omeprazol, una pastilla (todavía pendiente).\n- A las 10:00: **Losartán 50 mg**\n1. Algo más';
+    const p = montar({ enviar: jest.fn(async () => ({ respuesta, origen: 'modelo' })) });
+    fireEvent.press(screen.getByRole('radio', { name: 'Sí' }));
+    await decir('¿Qué tomo hoy?');
+    await waitFor(() => expect(p.hablar).toHaveBeenCalledWith(
+      'Rosa, hoy tenés que tomar estos remedios: A las 08:00: Omeprazol, una pastilla (todavía pendiente). A las 10:00: Losartán 50 mg. Algo más.',
+    ));
+    // en pantalla se muestra tal cual llegó
+    expect(screen.getByText(respuesta)).toBeTruthy();
+  });
+
+  it('textoParaVoz conserva los guiones dentro del texto y las horas', () => {
+    expect(textoParaVoz('Tu turno es el 2-12 a las 10:30.')).toBe('Tu turno es el 2-12 a las 10:30.');
+    expect(textoParaVoz('')).toBe('');
   });
 
   it('manda como máximo las últimas 6 vueltas', async () => {
