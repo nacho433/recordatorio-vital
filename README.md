@@ -46,6 +46,8 @@ Reglas de diseño que el código respeta y las pruebas verifican:
 
 ## Arquitectura
 
+El diagrama completo, con los clientes, los servicios, el bus y el tipo de cada camino de comunicación, es la **Figura 1 de la tesina** ("Arquitectura del sistema", capítulo de desarrollo).
+
 Microservicios sobre una única instancia de PostgreSQL, **con un esquema por servicio**; entre servicios no hay claves foráneas, solo identificadores. Tres formas de comunicación:
 
 - **REST** por el gateway, cuando el cliente necesita una respuesta inmediata;
@@ -147,6 +149,8 @@ recordatorio-vital/
 
 Con el backend levantado (`docker compose up -d`). Las pruebas de los servicios usan PostgreSQL y Redis reales, en una base de prueba propia (`recordatorio_vital_test`) que crean ellas mismas.
 
+Todos los comandos de esta sección, juntos, forman la **corrida de verificación** de la tesina: 1301 pruebas en el registro `2df2543` (Tabla 8). Cómo repetirla exactamente se explica en [Reproducir los números de la tesina](#reproducir-los-números-de-la-tesina).
+
 | Qué | Comando (desde la raíz) | Herramienta |
 |---|---|---|
 | Servicios Node, paquetes compartidos y panel | `npm test` | node:test y Vitest |
@@ -244,13 +248,13 @@ El registro de las 17 filas, las 15 fallas encontradas, sus correcciones y los p
 
 ## Desarrollo asistido por IA
 
-El código se desarrolló con **Claude Code** (Anthropic) como agente de programación, siguiendo una metodología declarada en la tesina (sección "Agentes de IA en la Metodología de Desarrollo"):
+El sistema se construyó junto con una herramienta de IA, **Claude Code** (Anthropic), usada como agente de programación **bajo la dirección del autor**. La herramienta no es autora del trabajo: el autor fijó los objetivos, las reglas y el modelo de datos, decidió cada etapa y responde por el resultado. La metodología está declarada en la tesina (sección "Agentes de IA en la Metodología de Desarrollo"):
 
 - [`CLAUDE.md`](CLAUDE.md) es la carta del proyecto: fija las reglas que no se negocian, el modelo de datos, las convenciones y el plan de fases.
 - Se trabajó por fases y pasos chicos: el agente proponía el enfoque, el autor lo aprobaba o lo corregía, y cada etapa se cerraba con sus pruebas en verde y un commit.
 - Los planes aprobados quedaron en [`docs/`](docs/).
 - El modelo de datos de cada fase y las decisiones de diseño las definió el autor; el agente no improvisó columnas ni reglas.
-- La participación del agente quedó registrada en el historial de versiones: desde la Fase 2 (8 de octubre de 2026), los commits llevan la línea `Co-Authored-By: Claude`. Los cuatro primeros, de las fases 0 y 1, no la llevan.
+- La participación del agente quedó registrada en el historial de versiones: desde la Fase 2 (8 de octubre de 2026), los commits llevan la línea `Co-Authored-By: Claude`. Los cuatro primeros, de las fases 0 y 1, no la llevan. Esa línea es la convención de git para dejar constancia de que la herramienta intervino; no le atribuye la autoría del trabajo.
 - La verificación en dispositivo la hizo el autor.
 
 ## Video
