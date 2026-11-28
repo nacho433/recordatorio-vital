@@ -65,6 +65,8 @@ Microservicios sobre una única instancia de PostgreSQL, **con un esquema por se
 | `prediction` | Python / FastAPI | 8001 | Modelo de adherencia y alerta proactiva |
 | `health` | Python / FastAPI | 8002 | Presión, pulso, caídas, ubicación; tendencia de la presión; cifrado |
 
+"Puerto en la PC" es el que publica el compose. Dentro de la red del compose, los dos servicios Python escuchan en el 8000 (el gateway los llama `health:8000` y `prediction:8000`). PostgreSQL queda en `localhost:5432` y Redis en `localhost:6380`.
+
 El reconocimiento y la síntesis de voz corren **en el teléfono**; el motor de accesibilidad, también. La clave de la API de Claude vive solo en el servicio `voice`, nunca en el dispositivo.
 
 Documentación de diseño por fase en [`docs/`](docs/) (por ejemplo, [`docs/fase-7-ia.md`](docs/fase-7-ia.md) y [`docs/fase-6u-ubicacion.md`](docs/fase-6u-ubicacion.md)); cada servicio documenta sus endpoints en su propio `README.md`.
@@ -240,6 +242,7 @@ El registro de las 17 filas, las 15 fallas encontradas, sus correcciones y los p
 - **No se evaluó con usuarios.** No hubo pruebas con personas mayores ni con acompañantes: la facilidad de uso, la utilidad del motor de accesibilidad y el efecto sobre la adherencia quedan para un piloto. La app trae el instrumento para medirlo, pero no se usó con participantes.
 - **Corre solo en local.** No hay despliegue: el backend corre con Docker en la PC del desarrollador, y la app se conecta a ella por la red local. El despliegue en la nube es la fase siguiente, no realizada.
 - **Solo Android.** No hay versión de iOS; las caídas y el pulso requieren un Galaxy Watch con Wear OS, y la presión automática, el ecosistema Samsung.
+- **El aislamiento de la base de datos de salud es todavía parcial.** El esquema `health` corre en la misma instancia de PostgreSQL que los demás y tiene su propio usuario de base, que no puede leer los otros esquemas. Pero los demás servicios comparten un usuario con permisos amplios, que podría acceder al esquema de salud. Hasta que haya un usuario por servicio, lo que protege esos datos es el cifrado, no el aislamiento.
 - **Verificado en un solo equipo:** un Galaxy A52 y un Galaxy Watch 4, por el propio autor.
 - **El detector de caídas es un prototipo:** calibrado con caídas simuladas sobre un colchón, apunta a caídas duras, puede perder caídas lentas y dio falsas alarmas con golpes fuertes de la mano. **No es un dispositivo médico.**
 - **La ubicación del teléfono es de mejor esfuerzo** con la app cerrada, con la última posición conocida como respaldo. No puede ser el único resguardo de una persona que deambula.
@@ -260,3 +263,7 @@ El sistema se construyó junto con una herramienta de IA, **Claude Code** (Anthr
 ## Video
 
 [pendiente: enlace de Drive]
+
+---
+
+Licencia MIT (ver [`LICENSE`](LICENSE)). No cubre el SDK de Samsung, que no se incluye en el repositorio.
