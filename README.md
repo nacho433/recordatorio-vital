@@ -4,7 +4,7 @@ Sistema de asistencia diaria para adultos mayores. Recuerda la toma de medicamen
 
 Es el **prototipo de factibilidad técnica** de la tesina de la Licenciatura en Sistemas de Información de la Universidad Champagnat (Ignacio Javier Nuñez, 2026). La tesina sostiene que es técnicamente factible construir este sistema con los recursos de un desarrollador único y dispositivos de consumo; **no** sostiene que el sistema mejore la adherencia de personas reales, algo que queda para un piloto (ver [Alcance y límites](#alcance-y-límites)).
 
-**Video de demostración:** [pendiente: enlace de Drive]
+**Videos de demostración:** [carpeta en Google Drive](https://drive.google.com/drive/folders/1uzFAVegSMC9vR0b7OyTAxKf8FNzhHLfr?usp=sharing)
 
 ---
 
@@ -262,7 +262,7 @@ El sistema se construyó junto con una herramienta de IA, **Claude Code** (Anthr
 
 ## Video
 
-[pendiente: enlace de Drive]
+Los videos del flujo operativo, grabados en el Galaxy A52, el Galaxy Watch 4 y el panel web con datos de prueba, están en esta [carpeta de Google Drive](https://drive.google.com/drive/folders/1uzFAVegSMC9vR0b7OyTAxKf8FNzhHLfr?usp=sharing).
 
 ---
 
