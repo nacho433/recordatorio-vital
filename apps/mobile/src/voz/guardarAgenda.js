@@ -4,9 +4,13 @@ import { fechaHoraLocalAISO } from '@rv/client';
 
 export function crearGuardadoAgenda({ endpoints, userId, alGuardar = () => {} }) {
   return {
-    guardarMedicacion: async ({ nombre, dosis, horarios }) => {
+    // fecha_inicio y fecha_fin solo en un tratamiento por un tiempo (5c)
+    guardarMedicacion: async ({ nombre, dosis, horarios, fecha_inicio, fecha_fin }) => {
       await endpoints.createMedication(userId, {
-        nombre, ...(dosis ? { dosis } : {}), horarios: horarios.map((hora) => ({ hora })),
+        nombre,
+        ...(dosis ? { dosis } : {}),
+        ...(fecha_fin ? { fecha_inicio, fecha_fin } : {}),
+        horarios: horarios.map((hora) => ({ hora })),
       });
       alGuardar();
     },

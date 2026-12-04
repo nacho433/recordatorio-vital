@@ -25,9 +25,11 @@ const ERRORES_MEDICACION = {
   frecuencia_dias: TEXTOS_AGENDA.frecuenciaDias,
   frecuencia_invalida: TEXTOS_AGENDA.frecuenciaInvalida,
   demasiados_horarios: TEXTOS_AGENDA.demasiadosHorarios,
+  duracion_mes: TEXTOS_AGENDA.duracionMes,
+  duracion_invalida: TEXTOS_AGENDA.duracionInvalida,
 };
 
-const BORRADOR_MEDICACION = { nombre: '', dosis: '', horas: [], frecuenciaH: null, error: null };
+const BORRADOR_MEDICACION = { nombre: '', dosis: '', horas: [], frecuenciaH: null, duracion: null, error: null };
 const BORRADOR_CITA = { titulo: '', categoria: 'consulta', fecha: null, hora: null };
 
 // "8" a secas, como respuesta a "¿A qué hora…?", es "a las 8"
@@ -106,7 +108,7 @@ export function createAgendaPorVoz({ tts, stt, guardarMedicacion, guardarCita, a
 
   // ---- paso 2: los datos, pidiendo lo que falte
   function siguienteMedicacion(b) {
-    const c = completarMedicacion(b);
+    const c = completarMedicacion(b, ahora());
     if (c.falta === 'error') return { ...c, pregunta: ERRORES_MEDICACION[c.error] };
     const pregunta = {
       nombre: b.horas.length || b.frecuenciaH ? TEXTOS_AGENDA.pedirNombre : TEXTOS_AGENDA.pedirMedicacion,
@@ -122,11 +124,15 @@ export function createAgendaPorVoz({ tts, stt, guardarMedicacion, guardarCita, a
       const franja = interpretarFranja(texto);
       return franja ? aplicarFranjaMedicacion(b, c.indice, franja) : b;
     }
+    if (c.falta === 'error' && c.error.startsWith('duracion')) {
+      // se descarta la duración que no se admite ("por un mes") y se escucha de nuevo
+      return combinarMedicacion({ ...b, duracion: null }, interpretarMedicacion(texto, ahora()));
+    }
     if (c.falta === 'error') {
       // se descarta la frecuencia que no se admite y se escucha de nuevo
-      return combinarMedicacion({ ...b, frecuenciaH: null, horas: c.error === 'demasiados_horarios' ? [] : b.horas }, interpretarMedicacion(texto));
+      return combinarMedicacion({ ...b, frecuenciaH: null, horas: c.error === 'demasiados_horarios' ? [] : b.horas }, interpretarMedicacion(texto, ahora()));
     }
-    const leido = interpretarMedicacion(['hora', 'primera_hora'].includes(c.falta) ? conHora(texto) : texto);
+    const leido = interpretarMedicacion(['hora', 'primera_hora'].includes(c.falta) ? conHora(texto) : texto, ahora());
     if (c.falta === 'nombre' && !leido.nombre && (b.horas.length || b.frecuenciaH)) {
       return { ...b, nombre: interpretarNombre(texto) };
     }
@@ -161,7 +167,7 @@ export function createAgendaPorVoz({ tts, stt, guardarMedicacion, guardarCita, a
     const responder = esMedicacion ? responderMedicacion : responderCita;
     // Si ya lo dijo todo junto ("turno con el dentista el martes a las 10"), se usa
     let b = esMedicacion
-      ? combinarMedicacion(BORRADOR_MEDICACION, interpretarMedicacion(primeraFrase))
+      ? combinarMedicacion(BORRADOR_MEDICACION, interpretarMedicacion(primeraFrase, ahora()))
       : combinarCita(BORRADOR_CITA, interpretarCita(primeraFrase, ahora()));
     let fallos = 0;
     let previa = null;
@@ -193,7 +199,7 @@ export function createAgendaPorVoz({ tts, stt, guardarMedicacion, guardarCita, a
 
   // ---- paso 3: lectura y confirmación
   async function pasoConfirmar(tipo, datos, idioma) {
-    const resumen = tipo === TIPOS_AGENDA.MEDICACION ? describirMedicacion(datos) : describirCita(datos, ahora());
+    const resumen = tipo === TIPOS_AGENDA.MEDICACION ? describirMedicacion(datos, ahora()) : describirCita(datos, ahora());
     set({ resumen, datos, paso: 'confirmar' });
     let texto = resumen;
     for (let intento = 1; intento <= MAX_INTENTOS; intento += 1) {

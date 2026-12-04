@@ -4,7 +4,7 @@
 import {
   createApiClient, createEndpoints, createSession, aFilaLocal, rangoDelDia, NIVELES_ORDEN, perfilDeNivel, nivelDePerfil,
   RANGOS_LECTURA, lecturaManualDesdeFormulario, validarLecturaManual, lecturaDesdeSamsung, FUENTE_SAMSUNG,
-  controlDesdeFormulario,
+  controlDesdeFormulario, fechaISOLocal, fechaFinDeDuracion,
 } from '@rv/client';
 import { crearDbDePrueba } from '../testing/sqlJsDb';
 import { createMotor } from '../sync/motor';
@@ -255,6 +255,21 @@ describe('contrato app ↔ backend', () => {
     const pantoprazol = (await adulto.endpoints.medications(rosa.id)).find((m) => m.nombre === 'Pantoprazol');
     expect(pantoprazol).toMatchObject({ dosis: 'una pastilla' });
     expect(pantoprazol.horarios.map((h) => h.hora)).toEqual(['08:00']);
+
+    // 5c: "por dos semanas" llega con fecha_inicio = hoy y fecha_fin = hoy + 13;
+    // "por un día" no genera tomas después de hoy
+    const hoy = fechaISOLocal(new Date());
+    const dosSemanas = createAgendaPorVoz({ ...voz(['medicación', 'Amoxicilina a las 9 de la noche por dos semanas', 'sí']), ...guardado });
+    expect((await dosSemanas.iniciar()).fase).toBe('guardado');
+    const amoxicilina = (await adulto.endpoints.medications(rosa.id)).find((m) => m.nombre === 'Amoxicilina');
+    expect(amoxicilina.fecha_inicio.slice(0, 10)).toBe(hoy);
+    expect(amoxicilina.fecha_fin.slice(0, 10)).toBe(fechaFinDeDuracion(hoy, 2, 'semanas'));
+    const unDia = createAgendaPorVoz({ ...voz(['medicación', 'Cefalexina a las 11 de la noche por un día', 'sí']), ...guardado });
+    expect((await unDia.iniciar()).fase).toBe('guardado');
+    const cefalexina = (await adulto.endpoints.medications(rosa.id)).find((m) => m.nombre === 'Cefalexina');
+    const feed48 = await adulto.endpoints.feed(rosa.id, { from: rangoDelDia().desde, to: new Date(Date.now() + 48 * 3600 * 1000).toISOString() });
+    const tomasCefalexina = feed48.filter((i) => i.origen_id === cefalexina.id);
+    expect(tomasCefalexina.every((i) => fechaISOLocal(new Date(i.programado_para)) === hoy)).toBe(true);
 
     const turno = createAgendaPorVoz({ ...voz(['turno con el dentista el martes a las 10 de la mañana', 'sí']), ...guardado });
     const fin = await turno.iniciar();

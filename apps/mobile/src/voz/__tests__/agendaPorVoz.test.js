@@ -239,3 +239,22 @@ describe('falla inesperada', () => {
     error.mockRestore();
   });
 });
+
+describe('tratamiento por un tiempo con la voz (5c)', () => {
+  it('"por dos semanas": lee el último día y guarda con las fechas', async () => {
+    const d = dobles({ respuestas: oir('medicación', 'Omeprazol a las 8 de la mañana por dos semanas', 'sí') });
+    const { agenda, guardarMedicacion } = crear(d);
+    expect((await agenda.iniciar()).fase).toBe('guardado');
+    const datos = { nombre: 'Omeprazol', horarios: ['08:00'], fecha_inicio: '2026-11-25', fecha_fin: '2026-12-08' };
+    expect(guardarMedicacion).toHaveBeenCalledWith(datos);
+    expect(d.dicho[2]).toBe('Vas a agendar Omeprazol, todos los días hasta el martes 8 de diciembre, a las 8 de la mañana. ¿Está bien?');
+  });
+
+  it('"por un mes" pide la duración en días o semanas y sigue con la respuesta', async () => {
+    const d = dobles({ respuestas: oir('medicación', 'Omeprazol a las 8 de la mañana por un mes', 'cuatro semanas', 'sí') });
+    const { agenda, guardarMedicacion } = crear(d);
+    expect((await agenda.iniciar()).fase).toBe('guardado');
+    expect(d.dicho[2]).toBe(TEXTOS_AGENDA.duracionMes);
+    expect(guardarMedicacion).toHaveBeenCalledWith({ nombre: 'Omeprazol', horarios: ['08:00'], fecha_inicio: '2026-11-25', fecha_fin: '2026-12-22' });
+  });
+});

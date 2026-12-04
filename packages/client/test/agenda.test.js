@@ -357,3 +357,79 @@ describe('compatibilidad con el motor del teléfono', () => {
     expect(interpretarHoras('20 hs')).toEqual([{ h: 20, m: 0, ambigua: false }]);
   });
 });
+
+// Fase 5c: tratamientos por un tiempo. AHORA es el miércoles 25 de noviembre de 2026.
+describe('duración del tratamiento (5c)', () => {
+  const datos = (texto) => completarMedicacion(interpretarMedicacion(texto, AHORA), AHORA);
+
+  it('"por dos semanas": empieza hoy y termina el día 14 contando hoy', () => {
+    expect(datos('Omeprazol, una pastilla, a las 8 de la mañana por dos semanas')).toEqual({
+      falta: null,
+      datos: { nombre: 'Omeprazol', dosis: 'una pastilla', horarios: ['08:00'], fecha_inicio: '2026-11-25', fecha_fin: '2026-12-08' },
+    });
+  });
+
+  it.each([
+    ['Amoxicilina cada 8 horas desde las 8 de la mañana durante 10 días', '2026-12-04', ['08:00', '16:00', '00:00']],
+    ['Ibuprofeno a las 9 de la noche por una semana', '2026-12-01', ['21:00']],
+    ['agregá Omeprazol a las 8 de la mañana durante los próximos 15 días', '2026-12-09', ['08:00']],
+    ['Omeprazol a las 8 de la mañana 14 días', '2026-12-08', ['08:00']],
+    ['Omeprazol a las 8 de la mañana por 2 semanas', '2026-12-08', ['08:00']],
+    ['Omeprazol a las 8 de la mañana hasta el 15 de diciembre', '2026-12-15', ['08:00']],
+    ['Omeprazol hasta el viernes a las 8 de la mañana', '2026-11-27', ['08:00']],
+  ])('%s', (texto, fin, hs) => {
+    const r = datos(texto);
+    expect(r.falta).toBeNull();
+    expect(r.datos).toMatchObject({ fecha_inicio: '2026-11-25', fecha_fin: fin, horarios: hs });
+    expect(r.datos.nombre).not.toMatch(/d[ií]as|semana|hasta|durante/i);
+  });
+
+  it('el número de la duración no se toma como hora ni entra en el nombre', () => {
+    const b = interpretarMedicacion('Losartán 50 mg a las 9 de la mañana por 10 días', AHORA);
+    expect(b.nombre).toBe('Losartán 50 mg');
+    expect(b.horas).toEqual([hora(9)]);
+    expect(b.duracion).toEqual({ cantidad: 10, unidad: 'dias' });
+  });
+
+  it('sin duración, todo sigue como antes (sin fechas)', () => {
+    expect(datos('Omeprazol a las 8 de la mañana todos los días').datos)
+      .toEqual({ nombre: 'Omeprazol', horarios: ['08:00'] });
+    expect(datos('Enalapril dos veces por día desde las 8 de la mañana').datos).not.toHaveProperty('fecha_fin');
+  });
+
+  it('D5: "por un mes" no se admite y se pide en días o semanas', () => {
+    for (const t of ['Omeprazol a las 8 de la mañana por un mes', 'Omeprazol a las 8 de la mañana durante 2 meses', 'Omeprazol a las 8 de la mañana por un año']) {
+      const r = datos(t);
+      expect(r).toEqual({ falta: 'error', error: 'duracion_mes' });
+    }
+    expect(TEXTOS_AGENDA.duracionMes).toMatch(/días o en semanas/);
+  });
+
+  it('una duración fuera de rango pide revisarla', () => {
+    expect(datos('Omeprazol a las 8 de la mañana por 400 días')).toEqual({ falta: 'error', error: 'duracion_invalida' });
+    expect(datos('Omeprazol a las 8 de la mañana por 0 días')).toEqual({ falta: 'error', error: 'duracion_invalida' });
+  });
+
+  it('"cada 2 días" sigue siendo una frecuencia no admitida, no una duración', () => {
+    expect(interpretarMedicacion('Omeprazol cada 2 días a las 8', AHORA)).toMatchObject({ error: 'frecuencia_dias', duracion: null });
+  });
+
+  it('la duración se puede decir en una respuesta aparte y se combina', () => {
+    let b = interpretarMedicacion('Omeprazol a las 8 de la mañana por un mes', AHORA);
+    b = combinarMedicacion({ ...b, duracion: null }, interpretarMedicacion('dos semanas', AHORA));
+    expect(completarMedicacion(b, AHORA).datos).toMatchObject({ nombre: 'Omeprazol', fecha_fin: '2026-12-08' });
+  });
+
+  it('D2: la lectura nombra el último día, no la cuenta', () => {
+    expect(describirMedicacion({ nombre: 'Omeprazol', dosis: 'una pastilla', horarios: ['08:00'], fecha_inicio: '2026-11-25', fecha_fin: '2026-12-08' }, AHORA))
+      .toBe('Vas a agendar Omeprazol, una pastilla, todos los días hasta el martes 8 de diciembre, a las 8 de la mañana. ¿Está bien?');
+    expect(describirMedicacion({ nombre: 'Omeprazol', horarios: ['20:00'], fecha_inicio: '2026-11-25', fecha_fin: '2026-11-25' }, AHORA))
+      .toBe('Vas a agendar Omeprazol, solo por hoy, a las 8 de la noche. ¿Está bien?');
+  });
+
+  it('los datos pasan la validación del formulario y del servidor', () => {
+    const { datos: d } = datos('Omeprazol a las 8 de la mañana por dos semanas');
+    expect(validarMedicamento({ nombre: d.nombre, horarios: d.horarios })).toEqual({});
+    expect(d.fecha_fin >= d.fecha_inicio).toBe(true);
+  });
+});

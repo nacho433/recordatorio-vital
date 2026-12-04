@@ -29,6 +29,9 @@ export const TEXTOS_AGENDA = {
   frecuenciaDias: 'Por ahora, con la voz solo se agendan remedios de todos los días. Para otros casos, usá el formulario.',
   frecuenciaInvalida: 'No entendí cada cuántas horas. Podés decir cada 4, 6, 8, 12 o 24 horas.',
   demasiadosHorarios: 'Son demasiados horarios. Se pueden agendar hasta 6 por día.',
+  // Tratamientos por un tiempo (5c): "por un mes" es ambiguo (D5)
+  duracionMes: 'Decímelo en días o en semanas. ¿Por cuánto tiempo lo tomás?',
+  duracionInvalida: 'Revisá cuánto tiempo: puede ser de 1 a 365 días. ¿Por cuánto tiempo lo tomás?',
   noEntendi: 'No te entendí bien. Probá de nuevo.',
   reintentoConfirmacion: 'No te entendí. ¿Está bien así? Decí sí o no.',
   negado: 'De acuerdo, empecemos de nuevo.',

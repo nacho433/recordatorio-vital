@@ -12,6 +12,7 @@
 //   (describirMedicacion y describirCita arman esa lectura).
 
 import { normalizarHora } from '../validaciones.js';
+import { diasDeDuracion, fechaFinDeDuracion, fechaISOLocal, fechaLarga } from '../tratamiento.js';
 
 // ---------------------------------------------------------------- texto
 
@@ -251,13 +252,42 @@ function buscarFrecuencia(t) {
   return null;
 }
 
+// Duración del tratamiento (Fase 5c): "por 2 semanas", "durante 10 días", "14 días",
+// "por una semana", "hasta el 15 de diciembre". "Por un mes" no se admite (D5: es
+// ambiguo) y se pide en días o semanas. Devuelve { duracion, tramo } o { error, tramo }.
+const RE_DURACION_MES = /\b(?:(?:por|durante)\s+(?:los\s+proximos\s+)?)?(?:\d{1,2}|un|una|medio)\s+(?:mes|meses|ano|anos)\b/;
+const RE_DURACION = /\b(?:(?:por|durante)\s+(?:los\s+proximos\s+|las\s+proximas\s+)?(\d{1,3}|una|un)|(\d{1,3}))\s+(dias|dia|semanas|semana)\b/;
+
+function buscarDuracion(t, ahora) {
+  const mes = t.match(RE_DURACION_MES);
+  if (mes) return { error: 'duracion_mes', tramo: [mes.index, mes.index + mes[0].length] };
+  const d = t.match(RE_DURACION);
+  if (d) {
+    const cantidad = /^\d+$/.test(d[1] ?? d[2]) ? Number(d[1] ?? d[2]) : 1;
+    const unidad = d[3].startsWith('semana') ? 'semanas' : 'dias';
+    const tramo = [d.index, d.index + d[0].length];
+    return diasDeDuracion(cantidad, unidad) ? { duracion: { cantidad, unidad }, tramo } : { error: 'duracion_invalida', tramo };
+  }
+  const hasta = t.match(/\bhasta\s+(?:el\s+)?/);
+  if (hasta) {
+    const f = buscarFecha(t.slice(hasta.index), ahora);
+    if (f && f.tramo[0] <= hasta[0].length) {
+      return { duracion: { hasta: f.fecha }, tramo: [hasta.index, hasta.index + f.tramo[1]] };
+    }
+  }
+  return null;
+}
+
 // Borrador de un remedio a partir de lo dicho. Campos:
-//   nombre (o ''), horas [{h, m, ambigua}], frecuenciaH (o null), error (o null)
-export function interpretarMedicacion(texto) {
+//   nombre (o ''), horas [{h, m, ambigua}], frecuenciaH (o null), error (o null),
+//   duracion ({cantidad, unidad} | {hasta: 'AAAA-MM-DD'} | null)
+export function interpretarMedicacion(texto, ahora = new Date()) {
   const t = normalizarAgenda(texto);
-  // Primero la frecuencia ("dos veces por día"), después se descarta "todos los días"
+  // Primero la frecuencia ("dos veces por día"), después la duración y se descarta "todos los días"
   const frecuencia = buscarFrecuencia(t);
-  const sinFrec = quitarTramos(t, frecuencia ? [frecuencia.tramo] : []);
+  const sinFrecuenciaH = quitarTramos(t, frecuencia ? [frecuencia.tramo] : []);
+  const duracion = buscarDuracion(sinFrecuenciaH, ahora);
+  const sinFrec = quitarTramos(sinFrecuenciaH, duracion ? [duracion.tramo] : []);
   const dosis = buscarDosis(sinFrec);
   const sinFrecuencia = quitarTramos(sinFrec, dosis ? [dosis.tramo] : [])
     .replace(/\b(todos los dias|diariamente|por dia|al dia|cada dia)\b/g, ' | ');
@@ -271,7 +301,8 @@ export function interpretarMedicacion(texto) {
     dosis: dosis ? conTildesOriginales(dosis.texto, texto, false) : '',
     horas,
     frecuenciaH: frecuencia?.frecuenciaH ?? null,
-    error: frecuencia?.error ?? null,
+    duracion: duracion?.duracion ?? null,
+    error: frecuencia?.error ?? duracion?.error ?? null,
   };
 }
 
@@ -288,13 +319,22 @@ export function combinarMedicacion(base, nuevo) {
     dosis: nuevo.dosis || base.dosis || '',
     horas: nuevo.horas.length ? nuevo.horas : base.horas,
     frecuenciaH: nuevo.frecuenciaH ?? base.frecuenciaH,
+    duracion: nuevo.duracion ?? base.duracion ?? null,
     error: nuevo.error ?? null,
   };
 }
 
-// Qué falta para guardar y, si no falta nada, los horarios "HH:MM".
+// Fechas del tratamiento: empieza hoy (D4); null si la duración no es válida
+function fechasDeDuracion(duracion, ahora) {
+  const fecha_inicio = fechaISOLocal(ahora);
+  const fecha_fin = duracion.hasta ?? fechaFinDeDuracion(fecha_inicio, duracion.cantidad, duracion.unidad);
+  return fecha_fin && fecha_fin >= fecha_inicio ? { fecha_inicio, fecha_fin } : null;
+}
+
+// Qué falta para guardar y, si no falta nada, los horarios "HH:MM" (y las fechas
+// si es un tratamiento por un tiempo).
 // falta ∈ 'error' | 'nombre' | 'hora' | 'primera_hora' | 'franja' | null
-export function completarMedicacion(b) {
+export function completarMedicacion(b, ahora = new Date()) {
   if (b.error) return { falta: 'error', error: b.error };
   if (!b.nombre) return { falta: 'nombre' };
   if (!b.horas.length) return { falta: b.frecuenciaH ? 'primera_hora' : 'hora' };
@@ -309,7 +349,9 @@ export function completarMedicacion(b) {
     horarios = [...new Set(usadas.map(aHHMM))];
   }
   if (horarios.length > MAX_HORARIOS) return { falta: 'error', error: 'demasiados_horarios' };
-  return { falta: null, datos: { nombre: b.nombre, ...(b.dosis ? { dosis: b.dosis } : {}), horarios } };
+  const fechas = b.duracion ? fechasDeDuracion(b.duracion, ahora) : {};
+  if (!fechas) return { falta: 'error', error: 'duracion_invalida' };
+  return { falta: null, datos: { nombre: b.nombre, ...(b.dosis ? { dosis: b.dosis } : {}), horarios, ...fechas } };
 }
 
 // Resuelve la hora ambigua que señaló completarMedicacion
@@ -456,8 +498,12 @@ export function horaHablada(hhmm) {
 const enumerar = (partes) => (partes.length <= 1 ? partes.join('')
   : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`);
 
-export function describirMedicacion({ nombre, dosis, horarios }) {
-  return `Vas a agendar ${nombre}${dosis ? `, ${dosis}` : ''}, todos los días, ${enumerar(horarios.map((h) => `a ${horaHablada(h)}`))}. ¿Está bien?`;
+// Con fecha_fin se lee el último día (5c, D2), nunca la cuenta
+export function describirMedicacion({ nombre, dosis, horarios, fecha_fin }, ahora = new Date()) {
+  const cuando = !fecha_fin ? 'todos los días'
+    : fecha_fin === fechaISOLocal(ahora) ? 'solo por hoy'
+      : `todos los días hasta el ${fechaLarga(fecha_fin, ahora)}`;
+  return `Vas a agendar ${nombre}${dosis ? `, ${dosis}` : ''}, ${cuando}, ${enumerar(horarios.map((h) => `a ${horaHablada(h)}`))}. ¿Está bien?`;
 }
 
 export function fechaHablada(fecha, ahora = new Date()) {
