@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ApiError } from '@rv/client';
+import { ApiError, fechaISOLocal } from '@rv/client';
 import { CUIDADOR, crearControlador, renderPanel } from '../testing/render';
 
 const rel = (nivel_permiso) => ({
@@ -125,6 +125,35 @@ describe('remedios', () => {
     await user.type(await screen.findByLabelText('Nombre del remedio'), 'X');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No tenés permiso para hacer esto.');
+  });
+});
+
+describe('tratamientos por un tiempo (5c)', () => {
+  const dia = (n) => { const d = new Date(); return fechaISOLocal(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
+  const corta = (iso) => { const [, m, d] = iso.split('-'); return `${Number(d)}/${Number(m)}`; };
+
+  it('en curso: muestra el período, sin "terminado"', async () => {
+    const remedio = { ...REMEDIO, nombre: 'Omeprazol', fecha_inicio: dia(0), fecha_fin: dia(13) };
+    const { controller } = setup('lectura', { medications: vi.fn().mockResolvedValue([remedio]) });
+    renderPanel('/personas/a1', controller);
+    expect(await screen.findByText(`Del ${corta(dia(0))} al ${corta(dia(13))}`)).toBeInTheDocument();
+    expect(screen.queryByText('Tratamiento terminado')).not.toBeInTheDocument();
+  });
+
+  it('después del último día: "Tratamiento terminado", y el remedio sigue en la lista', async () => {
+    const remedio = { ...REMEDIO, nombre: 'Amoxicilina', fecha_inicio: dia(-14), fecha_fin: dia(-1) };
+    const { controller } = setup('gestion_completa', { medications: vi.fn().mockResolvedValue([remedio]) });
+    renderPanel('/personas/a1', controller);
+    expect(await screen.findByText('Tratamiento terminado')).toBeInTheDocument();
+    expect(screen.getByText('Amoxicilina')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Editar Amoxicilina' })).toBeInTheDocument();
+  });
+
+  it('sin fechas no muestra período (como hasta ahora)', async () => {
+    const { controller } = setup('lectura');
+    renderPanel('/personas/a1', controller);
+    await screen.findByText('Enalapril');
+    expect(screen.queryByText(/^(Del|Hasta el|Desde el) /)).not.toBeInTheDocument();
   });
 });
 

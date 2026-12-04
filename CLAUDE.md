@@ -518,6 +518,7 @@ Decisiones:
 - Hecho: T.0 (documentación).
 - Hecho: T.1, regla de la duración en `@rv/client` (`src/tratamiento.js`: fecha final que cuenta el día de inicio, validación que no juzga la duración, fecha larga y período para las listas) y "¿Por cuánto tiempo?" en el formulario de la app ("Sin fecha de fin", marcada, o "Por un tiempo" con cantidad, días o semanas y "Empieza hoy. Última toma: …").
 - Hecho: T.2, voz: el intérprete reconoce "por / durante N días o semanas", "por una semana", "N días" y "hasta el <fecha>" (antes que las horas, así el número no se toma como hora ni entra en el nombre); "por un mes" o "por un año" piden la duración en días o semanas; la lectura nombra el último día ("todos los días hasta el martes 8 de diciembre", o "solo por hoy"); se guarda con `fecha_inicio` y `fecha_fin`. Caso de contrato: "por dos semanas" llega con las fechas y "por un día" no genera tomas después de hoy.
+- Hecho: T.3, panel: la lista de remedios muestra el período ("Del 4/12 al 17/12") y, después del último día, "Tratamiento terminado"; el remedio sigue en la lista con su historial.
 
 **Próximo paso:** terminar la Fase 5c y después proponer el plan de la Fase 9 (despliegue), ya habilitada por la línea base. Pendientes menores registrados: el texto "Posible caída" también para el botón de ayuda, y los botones visibles mientras la voz termina de hablar.
 

@@ -4,7 +4,7 @@
 // lectura solo se ven (el gateway lo exige igual en cada pedido).
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { aFilaLocal, mensajeDeError, rangoDelDia } from '@rv/client';
+import { aFilaLocal, mensajeDeError, periodoDeTratamiento, rangoDelDia } from '@rv/client';
 import { useAuth } from '@rv/client/react';
 import { useEndpoints } from '../servicios-contexto';
 import { useDatos } from '../useDatos';
@@ -126,12 +126,18 @@ export function Persona() {
         {gestiona ? <p><Link className="enlace-boton" to={`/personas/${rel.adulto_mayor_id}/remedios/nuevo`}>Agregar remedio</Link></p> : null}
         {remedios.length === 0 ? <p>No tiene remedios cargados.</p> : (
           <ul className="lista">
-            {remedios.map((m) => (
+            {remedios.map((m) => {
+              // Fase 5c: un tratamiento por un tiempo muestra su período; al
+              // terminar no se borra (conserva el historial y la adherencia)
+              const periodo = periodoDeTratamiento(m);
+              return (
               <li key={m.id}>
                 <strong>{m.nombre}</strong>{m.dosis ? ` — ${m.dosis}` : ''}
+                {periodo.terminado ? <> <span className="etiqueta">Tratamiento terminado</span></> : null}
                 <div className="suave">
                   {m.horarios.map((h) => `${h.hora} (${diasDeLaSemana(h.dias_semana)})`).join(' · ')}
                 </div>
+                {periodo.texto ? <div className="suave">{periodo.texto}</div> : null}
                 {gestiona ? (
                   <div className="acciones">
                     <Link className="enlace-boton" to={`/personas/${rel.adulto_mayor_id}/remedios/${m.id}`} aria-label={`Editar ${m.nombre}`}>Editar</Link>
@@ -142,7 +148,8 @@ export function Persona() {
                   </div>
                 ) : null}
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </section>
