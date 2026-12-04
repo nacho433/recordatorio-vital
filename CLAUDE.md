@@ -514,6 +514,9 @@ Decisiones:
 - Hecho en código: V.4, "Tomar presión arterial" en el reloj (`apps/watch/.../presion/`): abre Samsung Health Monitor con su intent de lanzamiento (`<queries>` en el manifiesto) y, si no está, lo dice; aviso de medición aproximada (regla 7.5); sin camino de datos nuevo. Verificado con adb en el Watch 4 (2026-11-25): Samsung no exporta una actividad directa de la medición (solo `MainActivity`; la presión expone tiles), así que `ACTIVIDAD_PRESION` queda en `null` y se abre la pantalla principal.
 - Hecho: V.5 en el A52 y el Watch 4 (2026-11-25): agenda por voz (remedio "cada 8 horas" y turno), popups y atajo del reloj en verde. Corregidas dos fallas de dispositivo: grupos con nombre vacíos en Hermes (la agenda se trababa al leer la hora; ahora grupos numerados y una falla inesperada ofrece el formulario) y el aviso pasó a un popup centrado en un `Modal` ("Guardado correctamente" / "Hubo un error").
 
-**Próximo paso:** terminar la Fase 5b y después proponer el plan de la Fase 9 (despliegue), ya habilitada por la línea base. Pendientes menores registrados: el texto "Posible caída" también para el botón de ayuda, y los botones visibles mientras la voz termina de hablar.
+**Fase 5c: tratamientos temporales (aprobada el 2026-12-04), en curso antes de la Fase 9.** Agendar un remedio por un tiempo ("por dos semanas"), con las columnas `fecha_inicio` y `fecha_fin` que `medications` ya tenía (sin migración). La duración cuenta el día de inicio, siempre se lee la fecha final, no hay duración por defecto, empieza hoy y la voz no admite "por un mes". Plan y etapas T.0 a T.4 en [`docs/fase-5c-tratamientos-temporales.md`](docs/fase-5c-tratamientos-temporales.md).
+- Hecho: T.0 (documentación).
+
+**Próximo paso:** terminar la Fase 5c y después proponer el plan de la Fase 9 (despliegue), ya habilitada por la línea base. Pendientes menores registrados: el texto "Posible caída" también para el botón de ayuda, y los botones visibles mientras la voz termina de hablar.
 
 **Planes de fase:** cada plan aprobado se guarda en `docs/fase-N-<tema>.md` (UTF-8 sin BOM) y se referencia desde acá.
