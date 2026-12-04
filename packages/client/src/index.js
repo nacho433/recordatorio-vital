@@ -27,6 +27,10 @@ export {
   medicamentoDesdeFormulario, formularioDeMedicamento, citaDesdeFormulario, formularioDeCita, isoAFechaYHoraLocal,
   reglaDesdeFormulario, CATEGORIAS_CITA, CONDICIONES_REGLA, ACCIONES_REGLA, MAX_DEMORA_MINUTOS,
 } from './formularios.js';
+export {
+  UNIDADES_DURACION, MAX_DURACION_DIAS, diasDeDuracion, validarDuracion, fechaFinDeDuracion, fechaLarga,
+  fechasDeTratamiento, periodoDeTratamiento, fechaISOLocal,
+} from './tratamiento.js';
 export { interpretarRespuesta, normalizar as normalizarRespuesta, INTENCIONES } from './voz/interprete.js';
 export { TEXTOS_VOZ, TEXTOS_AGENDA } from './voz/textos.js';
 export {

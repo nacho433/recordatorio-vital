@@ -516,6 +516,7 @@ Decisiones:
 
 **Fase 5c: tratamientos temporales (aprobada el 2026-12-04), en curso antes de la Fase 9.** Agendar un remedio por un tiempo ("por dos semanas"), con las columnas `fecha_inicio` y `fecha_fin` que `medications` ya tenía (sin migración). La duración cuenta el día de inicio, siempre se lee la fecha final, no hay duración por defecto, empieza hoy y la voz no admite "por un mes". Plan y etapas T.0 a T.4 en [`docs/fase-5c-tratamientos-temporales.md`](docs/fase-5c-tratamientos-temporales.md).
 - Hecho: T.0 (documentación).
+- Hecho: T.1, regla de la duración en `@rv/client` (`src/tratamiento.js`: fecha final que cuenta el día de inicio, validación que no juzga la duración, fecha larga y período para las listas) y "¿Por cuánto tiempo?" en el formulario de la app ("Sin fecha de fin", marcada, o "Por un tiempo" con cantidad, días o semanas y "Empieza hoy. Última toma: …").
 
 **Próximo paso:** terminar la Fase 5c y después proponer el plan de la Fase 9 (despliegue), ya habilitada por la línea base. Pendientes menores registrados: el texto "Posible caída" también para el botón de ayuda, y los botones visibles mientras la voz termina de hablar.
 

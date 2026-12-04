@@ -19,9 +19,9 @@ Faltaba: la duración en el formulario de la app, en la agenda por voz y mostrar
 ## Decisiones
 
 - **D1. La duración cuenta el día de inicio.** "Por N días" termina N − 1 días después del
-  inicio; "por N semanas", 7·N − 1 días después. Omeprazol por 2 semanas desde el jueves
-  4 de diciembre → `fecha_fin` = miércoles 17 de diciembre.
-- **D2. Siempre se muestra o se lee la fecha final** ("hasta el miércoles 17 de
+  inicio; "por N semanas", 7·N − 1 días después. Omeprazol por 2 semanas desde el viernes
+  4 de diciembre → `fecha_fin` = jueves 17 de diciembre.
+- **D2. Siempre se muestra o se lee la fecha final** ("hasta el jueves 17 de
   diciembre"). La persona confirma una fecha concreta, no una cuenta.
 - **D3. Sin duración por defecto.** Vacío significa "sin fecha de fin", como hasta ahora:
   la app no sugiere cuánto dura un tratamiento (regla 7.1).

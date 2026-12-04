@@ -62,6 +62,56 @@ describe('alta de remedio', () => {
     expect(motor.sincronizar).not.toHaveBeenCalled();
   });
 
+  it('sin elegir duración guarda sin fecha de fin, como siempre (5c, D3)', async () => {
+    endpoints.createMedication.mockResolvedValue({ id: 'm1' });
+    montar(<MedicamentoNuevo />);
+    fireEvent.changeText(screen.getByLabelText('Nombre del remedio'), 'Enalapril');
+    expect(screen.getByRole('radio', { name: 'Sin fecha de fin' }).props.accessibilityState.selected).toBe(true);
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(endpoints.createMedication).toHaveBeenCalled());
+    const cuerpo = endpoints.createMedication.mock.calls[0][1];
+    expect(cuerpo).not.toHaveProperty('fecha_inicio');
+    expect(cuerpo).not.toHaveProperty('fecha_fin');
+  });
+
+  describe('por un tiempo (5c)', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ doNotFake: ['setTimeout', 'setInterval', 'nextTick', 'setImmediate', 'clearTimeout', 'clearInterval'] });
+      jest.setSystemTime(new Date(2026, 11, 4, 10, 0));
+    });
+    afterEach(() => { jest.useRealTimers(); });
+
+    it('"Omeprazol por 2 semanas": muestra la última toma y manda las fechas (empieza hoy)', async () => {
+      endpoints.createMedication.mockResolvedValue({ id: 'm1' });
+      montar(<MedicamentoNuevo />);
+      fireEvent.changeText(screen.getByLabelText('Nombre del remedio'), 'Omeprazol');
+      fireEvent.press(screen.getByRole('radio', { name: 'Por un tiempo' }));
+      fireEvent.changeText(screen.getByLabelText('¿Cuántos?'), '2');
+      fireEvent.press(screen.getByRole('radio', { name: 'Semanas' }));
+      expect(screen.getByText('Empieza hoy. Última toma: jueves 17 de diciembre.')).toBeTruthy();
+      fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+      await waitFor(() => expect(endpoints.createMedication).toHaveBeenCalledWith('u1', {
+        nombre: 'Omeprazol', fecha_inicio: '2026-12-04', fecha_fin: '2026-12-17', horarios: [{ hora: '08:00' }],
+      }));
+    });
+
+    it('sin la cantidad no guarda y lo pide', async () => {
+      montar(<MedicamentoNuevo />);
+      fireEvent.changeText(screen.getByLabelText('Nombre del remedio'), 'Omeprazol');
+      fireEvent.press(screen.getByRole('radio', { name: 'Por un tiempo' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+      expect(await screen.findByText('¿Por cuántos días o semanas?')).toBeTruthy();
+      expect(endpoints.createMedication).not.toHaveBeenCalled();
+    });
+
+    it('el campo de cantidad solo acepta números', () => {
+      montar(<MedicamentoNuevo />);
+      fireEvent.press(screen.getByRole('radio', { name: 'Por un tiempo' }));
+      fireEvent.changeText(screen.getByLabelText('¿Cuántos?'), '1o4');
+      expect(screen.getByLabelText('¿Cuántos?').props.value).toBe('14');
+    });
+  });
+
   it('con datos inválidos no llama al servidor ni muestra aviso', async () => {
     montar(<MedicamentoNuevo />);
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
